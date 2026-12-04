@@ -170,6 +170,13 @@ sidebar: total tokens and cost, plus per-model rows when expanded. It uses the u
 session-tokens formula (`input + output + reasoning + cache.write`), deduplicates
 messages by id and persists the open state in `context.storage.store`.
 
+## vscode
+
+`plugins/vscode` is a TUI plugin. It appends one clickable line to the sidebar that opens
+the session folder in Visual Studio Code on macOS. It prefers the `code` CLI and falls
+back to `open -a "Visual Studio Code"`. Path resolution and the launch plan are pure
+functions in `src/logic.ts`; the plugin never builds a shell string.
+
 ## Packages and dependencies
 
 - Every directory under `plugins/` is a workspace package.

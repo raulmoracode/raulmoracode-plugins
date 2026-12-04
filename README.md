@@ -53,6 +53,7 @@ export when the directory is listed in `plugins` (or when it sits directly under
 | [`git`](plugins/git/)         | `raulmoracode.git`     | Requires `git-workflow` for git changes and `safe-git` for destructive ones.     |
 | [`context`](plugins/context/) | `raulmoracode.context` | Shows context usage, window and cost in the TUI sidebar.                         |
 | [`tokens`](plugins/tokens/)   | `raulmoracode.tokens`  | Shows session token totals and per-model breakdown in the TUI sidebar.           |
+| [`vscode`](plugins/vscode/)   | `raulmoracode.vscode`  | Opens the session folder in Visual Studio Code from the TUI sidebar.             |
 
 ## Adding a plugin
 

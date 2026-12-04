@@ -1,0 +1,53 @@
+# vscode
+
+OpenCode TUI sidebar plugin that opens the current session folder in Visual Studio Code
+with one click.
+
+## What it does
+
+- Appends a single `Open in VS Code` line to the sidebar.
+- Opens the session folder in an existing or new VS Code window, depending on the editor's
+  own setting.
+- Uses the `code` CLI when it is on `PATH`; otherwise it runs
+  `open -a "Visual Studio Code" <path>`.
+- Shows an error toast when the folder cannot be resolved or VS Code cannot be launched.
+- Holds a per-session busy flag so repeated clicks do not launch several windows.
+
+macOS and Visual Studio Code only. There is no Zed, Cursor, Linux or WSL support.
+
+## How it resolves the folder
+
+1. The session's `subpath` is used when present. An absolute subpath is used as is; a
+   relative subpath is resolved against the session's `location.directory`.
+2. Without a subpath, the session's `location.directory` is the target.
+3. If the session has no directory, the plugin falls back to the current OpenCode
+   location, then to the default location.
+
+If no target can be resolved, the plugin shows an error toast instead of guessing.
+
+## Install
+
+Requires OpenCode 2.0 or newer. From this workspace, point the config at the package:
+
+```json
+{
+  "package": "../plugins/vscode"
+}
+```
+
+The published package is `@raulmoracode/opencode-vscode`.
+
+## Package
+
+- Name: `@raulmoracode/opencode-vscode`
+- Plugin ID: `raulmoracode.vscode`
+- Source entrypoint: `src/index.tsx`
+- Package entrypoint: `dist/tui.tsx`
+- Shared runtime: none. TUI plugins are copied without bundling; Solid and `@opentui/*`
+  are provided by OpenCode at runtime.
+
+## Derivative work
+
+The sidebar component and launch approach are adapted from
+[`streetturtle/opencode-better-sidebar`](https://github.com/streetturtle/opencode-better-sidebar)
+(`plugins/open-in`, MIT).
