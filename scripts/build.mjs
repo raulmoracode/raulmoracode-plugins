@@ -22,11 +22,25 @@ for (const entry of await readdir(pluginsDir, { withFileTypes: true })) {
   }
 
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  const serverExport = manifest.exports?.["."];
   const tuiExport = manifest.exports?.["./tui"];
-  const sourcePath = join(sourceDir, tuiExport ? "index.tsx" : "index.ts");
+  const hasServer = typeof serverExport === "string";
+  const hasTui = typeof tuiExport === "string";
+
+  if (!hasServer && !hasTui) {
+    continue;
+  }
+
+  const serverSource = join(sourceDir, "index.ts");
+  const tuiSource = join(sourceDir, "index.tsx");
 
   try {
-    await stat(sourcePath);
+    if (hasServer) {
+      await stat(serverSource);
+    }
+    if (hasTui) {
+      await stat(tuiSource);
+    }
   } catch {
     continue;
   }
@@ -34,9 +48,10 @@ for (const entry of await readdir(pluginsDir, { withFileTypes: true })) {
   entries.push({
     name: manifest.name,
     sourceDir,
-    sourcePath,
-    outputDir: join(dir, "dist"),
-    tuiOutputPath: typeof tuiExport === "string" ? join(dir, tuiExport) : null,
+    serverSource: hasServer ? serverSource : null,
+    tuiSource: hasTui ? tuiSource : null,
+    serverOutputPath: hasServer ? join(dir, serverExport) : null,
+    tuiOutputPath: hasTui ? join(dir, tuiExport) : null,
   });
 }
 
@@ -53,29 +68,30 @@ await Promise.all(
       await mkdir(distDir, { recursive: true });
 
       for (const file of await readdir(entry.sourceDir, { withFileTypes: true })) {
-        if (!file.isFile()) {
+        if (!file.isFile() || file.name === "index.ts" || file.name === "index.tsx") {
           continue;
         }
-        const target = file.name === "index.tsx" ? entry.tuiOutputPath : join(distDir, file.name);
-        await copyFile(join(entry.sourceDir, file.name), target);
+        await copyFile(join(entry.sourceDir, file.name), join(distDir, file.name));
       }
 
+      await copyFile(entry.tuiSource, entry.tuiOutputPath);
       console.log(`Copied ${entry.name} -> ${entry.tuiOutputPath}`);
-      return;
     }
 
-    const outputPath = join(entry.outputDir, "index.js");
-    await build({
-      entryPoints: [entry.sourcePath],
-      outfile: outputPath,
-      bundle: true,
-      format: "esm",
-      platform: "node",
-      target: "node24",
-      external: ["@opencode/plugin"],
-      sourcemap: true,
-      logLevel: "info",
-    });
-    console.log(`Built ${entry.name} -> ${outputPath}`);
+    if (entry.serverOutputPath !== null) {
+      await mkdir(dirname(entry.serverOutputPath), { recursive: true });
+      await build({
+        entryPoints: [entry.serverSource],
+        outfile: entry.serverOutputPath,
+        bundle: true,
+        format: "esm",
+        platform: "node",
+        target: "node24",
+        external: ["@opencode/plugin"],
+        sourcemap: true,
+        logLevel: "info",
+      });
+      console.log(`Built ${entry.name} -> ${entry.serverOutputPath}`);
+    }
   }),
 );

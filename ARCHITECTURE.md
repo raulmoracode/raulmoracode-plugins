@@ -75,8 +75,12 @@ runtime.
 TUI plugins export `dist/tui.tsx` instead. They are TypeScript and Solid JSX copied from
 `src/index.tsx` without bundling, because OpenCode supplies `solid-js`, `@opentui/core`
 and `@opentui/solid` at runtime. A TUI plugin must be self-contained: a `packages/core`
-import would reach the loader raw. `scripts/build.mjs` detects `exports["./tui"]` and
-copies the whole `src/` directory, renaming `index.tsx` to `tui.tsx`.
+import would reach the loader raw. `scripts/build.mjs` copies `src/index.tsx` to
+`dist/tui.tsx` and the other source files beside it.
+
+A TUI package also exports `"."` as a no-op server entrypoint (`src/index.ts`, bundled to
+`dist/index.js`). OpenCode's plugin loader rejects a package with no server or GUI
+entrypoint before it reads `./tui`, so a TUI-only manifest never loads.
 
 Editing a loaded plugin's source requires `pnpm build` and `opencode reload`. Adding or
 removing a plugin directory requires a service restart: the loader discovers new paths at

@@ -9,12 +9,14 @@ opens the current session folder in Visual Studio Code on macOS.
 
 - Package: `@raulmoracode/opencode-vscode`
 - Plugin ID: `raulmoracode.vscode`
-- Source entrypoint: `src/index.tsx`
-- Package entrypoint: `dist/tui.tsx`
+- Source entrypoints: `src/index.tsx` (TUI) and `src/index.ts` (no-op server)
+- Package entrypoints: `dist/tui.tsx` (TUI) and `dist/index.js` (server)
 - Shared runtime: none. TUI plugins are copied, not bundled.
 
 ## Invariants
 
+- Keep the no-op server entrypoint. OpenCode rejects a package with no server or GUI
+  entrypoint before it reads `./tui`.
 - Keep the plugin self-contained. Do not import `packages/core` or another plugin: the
   build copies `src/` to `dist/`, and a relative core import would reach the runtime
   loader raw.
