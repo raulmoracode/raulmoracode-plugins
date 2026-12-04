@@ -1,5 +1,5 @@
-import { readdir, readFile, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { copyFile, mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { build } from "esbuild";
 
 const root = process.cwd();
@@ -13,20 +13,30 @@ for (const entry of await readdir(pluginsDir, { withFileTypes: true })) {
 
   const dir = join(pluginsDir, entry.name);
   const manifestPath = join(dir, "package.json");
-  const sourcePath = join(dir, "src", "index.ts");
+  const sourceDir = join(dir, "src");
 
   try {
     await stat(manifestPath);
-    await stat(sourcePath);
   } catch {
     continue;
   }
 
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  const tuiExport = manifest.exports?.["./tui"];
+  const sourcePath = join(sourceDir, tuiExport ? "index.tsx" : "index.ts");
+
+  try {
+    await stat(sourcePath);
+  } catch {
+    continue;
+  }
+
   entries.push({
     name: manifest.name,
+    sourceDir,
     sourcePath,
-    outputPath: join(dir, "dist", "index.js"),
+    outputDir: join(dir, "dist"),
+    tuiOutputPath: typeof tuiExport === "string" ? join(dir, tuiExport) : null,
   });
 }
 
@@ -37,9 +47,27 @@ if (entries.length === 0) {
 
 await Promise.all(
   entries.map(async (entry) => {
+    if (entry.tuiOutputPath !== null) {
+      const distDir = dirname(entry.tuiOutputPath);
+      await rm(distDir, { recursive: true, force: true });
+      await mkdir(distDir, { recursive: true });
+
+      for (const file of await readdir(entry.sourceDir, { withFileTypes: true })) {
+        if (!file.isFile()) {
+          continue;
+        }
+        const target = file.name === "index.tsx" ? entry.tuiOutputPath : join(distDir, file.name);
+        await copyFile(join(entry.sourceDir, file.name), target);
+      }
+
+      console.log(`Copied ${entry.name} -> ${entry.tuiOutputPath}`);
+      return;
+    }
+
+    const outputPath = join(entry.outputDir, "index.js");
     await build({
       entryPoints: [entry.sourcePath],
-      outfile: entry.outputPath,
+      outfile: outputPath,
       bundle: true,
       format: "esm",
       platform: "node",
@@ -48,6 +76,6 @@ await Promise.all(
       sourcemap: true,
       logLevel: "info",
     });
-    console.log(`Built ${entry.name} -> ${entry.outputPath}`);
+    console.log(`Built ${entry.name} -> ${outputPath}`);
   }),
 );

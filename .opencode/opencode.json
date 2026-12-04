@@ -6,7 +6,8 @@
     "../plugins/path",
     "../plugins/doctor",
     "../plugins/usage",
-    "../plugins/git"
+    "../plugins/git",
+    "../plugins/context"
   ],
   "skills": ["https://raulmoracode.github.io/raulmoracode-skills/"]
 }

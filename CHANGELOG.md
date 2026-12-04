@@ -26,5 +26,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `usage` plugin with a local skill/error log and a `/usage` summary.
 - `git` plugin requiring `git-workflow` for git changes and `safe-git` for destructive
   operations.
+- `context` TUI plugin showing the context bar, window and session cost in the sidebar.
+- TUI plugin support in the build: `exports["./tui"]` is copied to `dist/tui.tsx` without
+  bundling, with catalog entries for `solid-js`, `@opentui/core` and `@opentui/solid`.
 
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main

@@ -16,6 +16,8 @@ loading model. Read [CONTRIBUTING.md](CONTRIBUTING.md) before preparing a change
 - Run `pnpm check` before opening a pull request. If a check cannot run, say so.
 - Use pnpm. Do not run npm or yarn installs in this repository.
 - Keep plugin packages independent. Do not import one plugin from another.
+- TUI plugins are copied, not bundled. Keep them self-contained; they must not import
+  `packages/core`.
 - Put shared dependency versions in the `catalog` section of `pnpm-workspace.yaml`, not in
   individual package manifests.
 - Do not bypass `minimumReleaseAge`. Add an exclusion only with a concrete reason.

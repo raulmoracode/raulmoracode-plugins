@@ -51,11 +51,17 @@ For each plugin, OpenCode:
    transforms.
 4. Calls the cleanup function returned by `setup`, if any, when the plugin unloads.
 
-Each plugin exports `dist/index.js`. `scripts/build.mjs` builds it with esbuild from
+Server plugins export `dist/index.js`. `scripts/build.mjs` builds them with esbuild from
 `src/index.ts`, bundles `packages/core` into the output and leaves `@opencode/plugin`
 external. OpenCode's local loader resolves relative source imports but not arbitrary
 workspace packages, so the build step is what makes the shared core available at
 runtime.
+
+TUI plugins export `dist/tui.tsx` instead. They are TypeScript and Solid JSX copied from
+`src/index.tsx` without bundling, because OpenCode supplies `solid-js`, `@opentui/core`
+and `@opentui/solid` at runtime. A TUI plugin must be self-contained: a `packages/core`
+import would reach the loader raw. `scripts/build.mjs` detects `exports["./tui"]` and
+copies the whole `src/` directory, renaming `index.tsx` to `tui.tsx`.
 
 Plugins run inside the OpenCode server. They can use `ctx` to read skills, sessions,
 tools and configuration, but they do not receive the HTTP server or the terminal UI.
@@ -125,6 +131,17 @@ file content or credentials.
 git is allowed by default; mutating git and `gh` commands require `git-workflow`; destructive
 commands also require `safe-git`. The parser lives in `packages/core` and handles `git -C`,
 chained commands and common `gh` namespaces. It is a guardrail, not a security boundary.
+
+## context
+
+`plugins/context` is a TUI plugin. It appends a context-usage block to the sidebar:
+
+- a 24-cell bar and the percentage used;
+- consumed tokens, model context window and session cost.
+
+It reads the latest assistant message with token data and the active model metadata. The
+view lives in `src/index.tsx`; the calculations live in `src/logic.ts` and are unit
+tested. It does not use `packages/core`.
 
 ## Packages and dependencies
 

@@ -1,0 +1,41 @@
+# context
+
+## What it does
+
+Renders context usage in the OpenCode TUI sidebar: a 24-cell bar, the percentage used,
+consumed tokens, the model context window and the session cost.
+
+## Entrypoint
+
+- Package: `@raulmoracode/opencode-context`
+- Plugin ID: `raulmoracode.context`
+- Source entrypoint: `src/index.tsx`
+- Package entrypoint: `dist/tui.tsx`
+- Shared runtime: none. TUI plugins are copied, not bundled.
+
+## Invariants
+
+- Keep the plugin self-contained. Do not import `packages/core`: the build copies `src/`
+  to `dist/`, and a relative core import would reach the runtime loader raw.
+- Pure math lives in `src/logic.ts` and is covered by `test/logic.test.ts`.
+- Use `append: "sidebar.content"`; do not replace the slot.
+- Theme colors come from `context.theme`, never hardcoded.
+- Do not do network or filesystem work in `setup`.
+- Never record prompt text, file content or credentials.
+
+## Testing
+
+```sh
+pnpm test
+pnpm build
+opencode plugin list
+opencode reload
+```
+
+The rendered UI is a manual check: `pnpm check` does not cover the TUI.
+
+## Change guidance
+
+- Add a test for every change in `src/logic.ts`.
+- Keep the view thin; move calculations to `logic.ts`.
+- Update `README.md` and the root `CHANGELOG.md` for user-visible changes.
