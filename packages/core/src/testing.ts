@@ -124,7 +124,7 @@ export function createMockContext(options: MockContextOptions = {}): MockContext
       scan: async () => ({ entries: [] }),
     },
     plugin: {
-      list: async () => plugins,
+      list: async () => ({ data: plugins }),
     },
   } as unknown as Plugin.Context;
 

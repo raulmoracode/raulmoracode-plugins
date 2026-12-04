@@ -105,6 +105,13 @@ uses the first matching rule, warns by default and blocks in `mode: "block"`. A 
 references an unknown skill warns and allows the write so a bad configuration cannot trap
 the session. Shell commands and read-only tools are not gated.
 
+## doctor
+
+`plugins/doctor` registers `/doctor`, an offline validation command. It checks duplicate
+skill IDs, missing content, malformed composition blocks, required skills and path rules,
+then reports the active plugins and policy mode. It reads the options registered by the
+other plugins in `packages/core`.
+
 ## Packages and dependencies
 
 - Every directory under `plugins/` is a workspace package.
