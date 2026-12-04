@@ -177,6 +177,13 @@ the session folder in Visual Studio Code on macOS. It prefers the `code` CLI and
 back to `open -a "Visual Studio Code"`. Path resolution and the launch plan are pure
 functions in `src/logic.ts`; the plugin never builds a shell string.
 
+## skills
+
+`plugins/skills` is a TUI plugin. It appends the skills activated for the current chat
+turn to the sidebar. It seeds from the latest user message and `SessionMessageSkill`
+entries, follows `session.skill.activated` live, resets on `session.execution.started`
+and supports an `ignore` option. The reducer lives in `src/logic.ts` and is unit tested.
+
 ## Packages and dependencies
 
 - Every directory under `plugins/` is a workspace package.

@@ -54,6 +54,7 @@ export when the directory is listed in `plugins` (or when it sits directly under
 | [`context`](plugins/context/) | `raulmoracode.context` | Shows context usage, window and cost in the TUI sidebar.                         |
 | [`tokens`](plugins/tokens/)   | `raulmoracode.tokens`  | Shows session token totals and per-model breakdown in the TUI sidebar.           |
 | [`vscode`](plugins/vscode/)   | `raulmoracode.vscode`  | Opens the session folder in Visual Studio Code from the TUI sidebar.             |
+| [`skills`](plugins/skills/)   | `raulmoracode.skills`  | Lists the skills activated for the current turn in the TUI sidebar.              |
 
 ## Adding a plugin
 
