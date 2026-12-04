@@ -4,7 +4,7 @@
 
 This repository is a pnpm workspace of OpenCode plugins. Each directory under `plugins/`
 is an independent package with its own `package.json`, `README.md`, `AGENTS.md` and
-`src/index.ts`.
+`src/index.ts`. Shared runtime code lives in `packages/core`.
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the workspace layout or the plugin
 loading model. Read [CONTRIBUTING.md](CONTRIBUTING.md) before preparing a change.
@@ -32,7 +32,9 @@ loading model. Read [CONTRIBUTING.md](CONTRIBUTING.md) before preparing a change
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm check
+pnpm lint
+pnpm typecheck
+pnpm test
 ```
 
 `opencode plugin list` should show the local plugin after a change. Use

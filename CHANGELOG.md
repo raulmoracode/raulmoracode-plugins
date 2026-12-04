@@ -17,5 +17,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   one-day minimum release age.
 - Husky and commitlint validation for the 16 workflow prefixes.
 - CI checks, tag-driven npm publishing and Dependabot updates.
+- Shared plugin core with session state, skill composition parsing, path matching and git
+  command classification, plus a Vitest test suite.
 
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main

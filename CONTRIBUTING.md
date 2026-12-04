@@ -22,10 +22,11 @@ Run the repository checks before opening a pull request:
 ```sh
 pnpm lint
 pnpm typecheck
+pnpm test
 ```
 
-`pnpm check` runs both. Biome uses the shared `biome.json`; run `pnpm lint:fix` to apply
-safe fixes.
+`pnpm check` runs all three. Biome uses the shared `biome.json`; run `pnpm lint:fix` to
+apply safe fixes.
 
 ## Adding a plugin
 

@@ -1,0 +1,21 @@
+{
+  "name": "@raulmoracode/opencode-core",
+  "version": "0.1.0",
+  "description": "Shared runtime for raulmoracode OpenCode plugins.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@opencode/plugin": "catalog:"
+  }
+}

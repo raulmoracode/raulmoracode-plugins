@@ -16,8 +16,10 @@ A pnpm workspace of OpenCode plugins.
 ```text
 .
 ├── .opencode/opencode.json        # loads this repo's local plugins
-├── pnpm-workspace.yaml            # plugins/* are workspace packages
+├── pnpm-workspace.yaml            # plugins/* and packages/* are workspace packages
 ├── tsconfig.base.json             # shared TypeScript settings
+├── packages/
+│   └── core/                      # shared runtime for plugins
 └── plugins/
     └── require-orchestrator/      # one package per plugin
         ├── package.json
