@@ -23,5 +23,6 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `policy` plugin for orchestrator uniqueness, the support budget and subagent depth.
 - `path` plugin for glob-to-skill rules on mutating file tools.
 - `doctor` plugin with an offline `/doctor` catalog and configuration check.
+- `usage` plugin with a local skill/error log and a `/usage` summary.
 
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main

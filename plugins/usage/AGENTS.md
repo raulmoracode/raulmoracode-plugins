@@ -1,0 +1,46 @@
+# usage
+
+## What it does
+
+This plugin keeps a local usage log and exposes it through `/usage`:
+
+- skill selected from a prompt;
+- skill loaded with the `skill` tool;
+- tool errors, truncated to 200 characters.
+
+Events are deduplicated per session and skill and stored in `ctx.storage`. Nothing leaves
+the machine.
+
+## Entrypoint
+
+- Package: `@raulmoracode/opencode-usage`
+- Plugin ID: `raulmoracode.usage`
+- Source entrypoint: `src/index.ts`
+- Package entrypoint: `dist/index.js`
+- Shared runtime: `@raulmoracode/opencode-core` (bundled at build time)
+
+## Invariants
+
+- Never record prompt text, file content, credentials or full tool output.
+- Deduplicate skill events per session so a prompt mention and a tool load count once.
+- Serialize writes through one promise chain; do not interleave read-modify-write cycles.
+- A storage failure must not fail the tool call. Usage is advisory.
+- Apply `retentionDays` and `maxEvents` on every write and on load.
+- `enabled: false` disables recording and makes `/usage` say so.
+
+## Testing
+
+```sh
+pnpm test
+pnpm build
+opencode plugin list
+/usage
+```
+
+`opencode plugin list` should report `raulmoracode.usage` after a service restart.
+
+## Change guidance
+
+- Add a test for every new event type and every retention rule.
+- Keep the report compact; the command is for humans, not a data export.
+- Do not add network calls to this plugin.
