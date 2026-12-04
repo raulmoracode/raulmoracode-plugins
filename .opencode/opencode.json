@@ -7,7 +7,8 @@
     "../plugins/doctor",
     "../plugins/usage",
     "../plugins/git",
-    "../plugins/context"
+    "../plugins/context",
+    "../plugins/tokens"
   ],
   "skills": ["https://raulmoracode.github.io/raulmoracode-skills/"]
 }
