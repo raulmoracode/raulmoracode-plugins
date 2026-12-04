@@ -1,5 +1,5 @@
-import { markPromptSkills, markSkillLoaded } from "./session-store.js";
-import { getSkillID } from "./tool-input.js";
+import { markPromptSkills, markSkillLoaded } from "./session-store";
+import { getSkillID } from "./tool-input";
 
 export function trackPromptSkills(sessionID: string, skills: unknown): string[] {
   return markPromptSkills(sessionID, skills);

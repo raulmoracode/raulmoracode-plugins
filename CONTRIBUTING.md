@@ -12,8 +12,12 @@ pnpm install
 pnpm check
 ```
 
-OpenCode loads the local plugin through `.opencode/opencode.json`. After changing a
-plugin, run `opencode reload` or `/reload` in the TUI.
+OpenCode loads the local plugin through `.opencode/opencode.json`. Each plugin exports
+`dist/index.js`, which `scripts/build.mjs` produces with esbuild. The build bundles
+`packages/core` into the plugin; only `@opencode/plugin` stays external.
+
+After changing a plugin source, run `pnpm build` and `opencode reload` (or `/reload` in
+the TUI).
 
 ## Checks
 
@@ -32,10 +36,11 @@ apply safe fixes.
 
 1. Create `plugins/<name>/` with `package.json`, `tsconfig.json`, `README.md`,
    `AGENTS.md` and `src/index.ts`.
-2. Point `exports["."]` at the TypeScript entrypoint. OpenCode loads it directly.
-3. Declare `@opencode/plugin` with `catalog:` so the version stays shared.
+2. Point `exports["."]` at `dist/index.js`; the build produces it from `src/index.ts`.
+3. Declare `@opencode/plugin` with `catalog:` and add `@raulmoracode/opencode-core` as a
+   workspace dev dependency.
 4. Add the directory to `plugins` in `.opencode/opencode.json`.
-5. Run `pnpm install`, `pnpm check` and verify the plugin with
+5. Run `pnpm install`, `pnpm build`, `pnpm check` and verify the plugin with
    `opencode plugin list`.
 
 Keep one behavior per plugin. Do not import another plugin package; extract shared code

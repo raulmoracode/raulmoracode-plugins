@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getFilePath, getSkillID, prefixTextFields, relativeToolPath } from "../src/tool-input.js";
+import { getFilePath, getSkillID, prefixTextFields, relativeToolPath } from "../src/tool-input";
 
 describe("tool input", () => {
   it("reads common path fields", () => {

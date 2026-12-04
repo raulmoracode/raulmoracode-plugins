@@ -10,8 +10,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Added
 
 - pnpm workspace for OpenCode plugins.
-- `require-orchestrator` plugin, which requires the `raulmoracode-mode` skill before
-  file changes and subagent launches.
+- `require` plugin (formerly `require-orchestrator`), which requires the
+  `raulmoracode-mode` skill before file changes and subagent launches.
 - Repository documentation, security policy, code ownership and agent instructions.
 - Biome, editor settings, a pinned Node version and a shared dependency catalog with a
   one-day minimum release age.
@@ -19,5 +19,6 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - CI checks, tag-driven npm publishing and Dependabot updates.
 - Shared plugin core with session state, skill composition parsing, path matching and git
   command classification, plus a Vitest test suite.
+- esbuild plugin bundles in `dist/`, with the shared core bundled into each plugin.
 
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main

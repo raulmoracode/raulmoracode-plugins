@@ -9,7 +9,7 @@ import {
   markSkillLoaded,
   resetSessionStore,
   setSessionFlag,
-} from "../src/session-store.js";
+} from "../src/session-store";
 
 describe("session store", () => {
   beforeEach(() => {

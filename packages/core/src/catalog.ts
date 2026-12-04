@@ -1,5 +1,5 @@
-import { parseComposition } from "./skills.js";
-import type { Composition, PluginContext, SkillInfo } from "./types.js";
+import { parseComposition } from "./skills";
+import type { Composition, PluginContext, SkillInfo } from "./types";
 
 export class SkillCatalog {
   private cache: readonly SkillInfo[] | null = null;

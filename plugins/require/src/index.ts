@@ -1,36 +1,25 @@
 import { Plugin } from "@opencode/plugin";
+import {
+  isApproved,
+  MUTATING_TOOLS,
+  markApproved,
+  markSkillLoaded,
+  PROMPT_FIELDS,
+  prefixTextFields,
+  SUBAGENT_TOOLS,
+  trackPromptSkills,
+  trackToolResult,
+} from "../../../packages/core/src/index";
 
-// The prompt hook cannot reject a message with a custom error, so this adds the
-// orchestrator skill to every prompt. The context hook covers child sessions
-// (subagents), which do not always pass through the prompt hook. The tool hook
-// gates subagent launches and file changes.
 const ORCHESTRATOR = "raulmoracode-mode";
-const MUTATING_TOOLS = new Set(["write", "edit", "apply_patch"]);
-const SUBAGENT_TOOLS = new Set(["subagent", "task"]);
-const PROMPT_FIELDS = ["prompt", "task", "message"];
 
 function mentionsOrchestrator(text: string): boolean {
   return text.toLowerCase().includes(`@${ORCHESTRATOR}`);
 }
 
-function withOrchestrator(input: unknown): void {
-  if (!input || typeof input !== "object") {
-    return;
-  }
-
-  const record = input as Record<string, unknown>;
-  for (const field of PROMPT_FIELDS) {
-    const value = record[field];
-    if (typeof value === "string" && !mentionsOrchestrator(value)) {
-      record[field] = `@${ORCHESTRATOR}\n\n${value}`;
-    }
-  }
-}
-
 export default Plugin.define({
-  id: "raulmoracode.require-orchestrator",
+  id: "raulmoracode.require",
   async setup(ctx) {
-    const approved = new Set<string>();
     let orchestratorContent: string | null = null;
 
     async function loadOrchestrator(): Promise<string | null> {
@@ -51,6 +40,8 @@ export default Plugin.define({
     await ctx.session.hook("prompt", (event) => {
       const text = event.prompt.text ?? "";
       const selected = event.prompt.skills ?? [];
+      trackPromptSkills(event.sessionID, selected);
+
       const hasSkill =
         mentionsOrchestrator(text) || selected.some((skill) => skill.id === ORCHESTRATOR);
 
@@ -58,11 +49,12 @@ export default Plugin.define({
         event.prompt.text = `@${ORCHESTRATOR}\n\n${text}`;
       }
 
-      approved.add(event.sessionID);
+      markSkillLoaded(event.sessionID, ORCHESTRATOR);
+      markApproved(event.sessionID);
     });
 
     await ctx.session.hook("context", async (event) => {
-      if (approved.has(event.sessionID)) {
+      if (isApproved(event.sessionID)) {
         return;
       }
 
@@ -81,35 +73,39 @@ export default Plugin.define({
         type: "text",
         text: `<mandatory_skill id="${ORCHESTRATOR}">\n${content}\n</mandatory_skill>`,
       });
-      approved.add(event.sessionID);
+      markSkillLoaded(event.sessionID, ORCHESTRATOR);
+      markApproved(event.sessionID);
     });
 
     await ctx.tool.hook("execute.before", (event) => {
       if (event.tool === "skill") {
-        const input = event.input as { id?: unknown };
-        if (input?.id === ORCHESTRATOR) {
-          approved.add(event.sessionID);
-        }
         return;
       }
 
       if (SUBAGENT_TOOLS.has(event.tool)) {
-        if (!approved.has(event.sessionID)) {
+        if (!isApproved(event.sessionID)) {
           throw new Error(
             `This repository requires the ${ORCHESTRATOR} skill before launching a subagent. ` +
               `Load it with skill({ id: "${ORCHESTRATOR}" }) and retry.`,
           );
         }
 
-        withOrchestrator(event.input);
+        prefixTextFields(event.input, `@${ORCHESTRATOR}`, PROMPT_FIELDS);
         return;
       }
 
-      if (MUTATING_TOOLS.has(event.tool) && !approved.has(event.sessionID)) {
+      if (MUTATING_TOOLS.has(event.tool) && !isApproved(event.sessionID)) {
         throw new Error(
           `This repository requires the ${ORCHESTRATOR} skill before changing files. ` +
             `Load it with skill({ id: "${ORCHESTRATOR}" }) and retry.`,
         );
+      }
+    });
+
+    await ctx.tool.hook("execute.after", (event) => {
+      const skillID = trackToolResult(event);
+      if (skillID === ORCHESTRATOR) {
+        markApproved(event.sessionID);
       }
     });
   },

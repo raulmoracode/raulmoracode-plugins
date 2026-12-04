@@ -21,7 +21,7 @@ A pnpm workspace of OpenCode plugins.
 ├── packages/
 │   └── core/                      # shared runtime for plugins
 └── plugins/
-    └── require-orchestrator/      # one package per plugin
+    └── require/                   # one package per plugin
         ├── package.json
         ├── tsconfig.json
         └── src/index.ts
@@ -34,9 +34,9 @@ export when the directory is listed in `plugins` (or when it sits directly under
 
 ## Plugins
 
-| Plugin                                                  | ID                                  | Purpose                                                                          |
-| ------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------- |
-| [`require-orchestrator`](plugins/require-orchestrator/) | `raulmoracode.require-orchestrator` | Requires the `raulmoracode-mode` skill before file changes or subagent launches. |
+| Plugin                        | ID                     | Purpose                                                                          |
+| ----------------------------- | ---------------------- | -------------------------------------------------------------------------------- |
+| [`require`](plugins/require/) | `raulmoracode.require` | Requires the `raulmoracode-mode` skill before file changes or subagent launches. |
 
 ## Adding a plugin
 
@@ -47,10 +47,11 @@ export when the directory is listed in `plugins` (or when it sits directly under
      "name": "@raulmoracode/opencode-<name>",
      "version": "0.1.0",
      "type": "module",
-     "exports": { ".": "./src/index.ts" },
-     "files": ["src"],
+     "exports": { ".": "./dist/index.js" },
+     "files": ["dist"],
      "scripts": { "typecheck": "tsc --project tsconfig.json" },
-     "dependencies": { "@opencode/plugin": "catalog:" }
+     "dependencies": { "@opencode/plugin": "catalog:" },
+     "devDependencies": { "@raulmoracode/opencode-core": "workspace:*" }
    }
    ```
 
@@ -61,10 +62,11 @@ export when the directory is listed in `plugins` (or when it sits directly under
    [`.opencode/opencode.json`](.opencode/opencode.json). Paths are relative to
    that config file.
 
-4. Install and run the checks:
+4. Install, build and run the checks:
 
    ```sh
    pnpm install
+   pnpm build
    pnpm check
    ```
 
@@ -75,7 +77,9 @@ pnpm install
 pnpm check
 ```
 
-`pnpm check` runs Biome and the workspace type check.
+`pnpm check` runs Biome, the workspace type check, the tests and the plugin
+build. Run `pnpm build` alone after changing a plugin source file, then reload
+OpenCode.
 
 OpenCode reloads project config and local plugins when watched files change.
 Use `/reload` in the TUI or `opencode reload` after changing a plugin.
