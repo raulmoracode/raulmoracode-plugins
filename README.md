@@ -15,20 +15,29 @@ A pnpm workspace of OpenCode plugins.
 
 ```text
 .
-├── .opencode/opencode.json        # loads this repo's local plugins
-├── pnpm-workspace.yaml            # plugins/* and packages/* are workspace packages
-├── tsconfig.base.json             # shared TypeScript settings
-├── packages/
-│   └── core/                      # shared runtime for plugins
-└── plugins/
-    └── require/                   # one package per plugin
-        ├── package.json
-        ├── tsconfig.json
-        └── src/index.ts
+├── .github/                       # CI, release and Dependabot configuration
+├── .opencode/opencode.json        # loads the six local plugins
+├── .editorconfig
+├── .node-version
+├── biome.json                     # formatter and linter
+├── commitlint.config.mjs          # commit-msg validation
+├── packages/core/                 # shared runtime, bundled into each plugin
+├── plugins/
+│   ├── require/                   # one package per plugin
+│   ├── policy/
+│   ├── path/
+│   ├── doctor/
+│   ├── usage/
+│   └── git/
+├── scripts/build.mjs              # esbuild bundles for the plugins
+├── package.json                   # workspace scripts and shared tooling
+├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
+└── tsconfig.base.json             # shared TypeScript settings
 ```
 
 Each directory under `plugins/` is an independent plugin package. Its
-`package.json` `exports` points at the plugin entrypoint; OpenCode loads that
+`package.json` `exports` points at `dist/index.js`; `scripts/build.mjs` produces
+that bundle from `src/index.ts` and embeds `packages/core`. OpenCode loads the
 export when the directory is listed in `plugins` (or when it sits directly under
 `.opencode/plugins/`).
 
@@ -56,18 +65,19 @@ export when the directory is listed in `plugins` (or when it sits directly under
      "type": "module",
      "exports": { ".": "./dist/index.js" },
      "files": ["dist"],
+     "license": "MIT",
      "scripts": { "typecheck": "tsc --project tsconfig.json" },
      "dependencies": { "@opencode/plugin": "catalog:" },
      "devDependencies": { "@raulmoracode/opencode-core": "workspace:*" }
    }
    ```
 
-2. Add the same `tsconfig.json` the existing plugin uses, and implement the
-   plugin in `src/index.ts` with `Plugin.define`.
+2. Add the same `tsconfig.json` the existing plugin uses, a `README.md`, an
+   `AGENTS.md` and the plugin in `src/index.ts` with `Plugin.define`.
 
 3. Add the directory to the `plugins` array in
-   [`.opencode/opencode.json`](.opencode/opencode.json). Paths are relative to
-   that config file.
+   [`.opencode/opencode.json`](.opencode/opencode.json), after `require` and before
+   `doctor`. Paths are relative to that config file.
 
 4. Install, build and run the checks:
 
@@ -88,5 +98,6 @@ pnpm check
 build. Run `pnpm build` alone after changing a plugin source file, then reload
 OpenCode.
 
-OpenCode reloads project config and local plugins when watched files change.
-Use `/reload` in the TUI or `opencode reload` after changing a plugin.
+OpenCode reloads project config and local plugin files when watched files change.
+Use `/reload` in the TUI or `opencode reload` after changing a plugin. Adding or removing
+a plugin directory needs a service restart so the loader discovers the new path.
