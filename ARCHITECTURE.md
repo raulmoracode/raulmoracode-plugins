@@ -87,6 +87,17 @@ Each plugin owns one behavior and stays independent from the others:
 The skill itself must be available from the configured skills catalog. This repository
 uses `https://raulmoracode.github.io/raulmoracode-skills/`.
 
+## policy
+
+`plugins/policy` enforces the orchestrator composition:
+
+- one orchestrator skill per session;
+- no nested subagents when `max-depth` is 1;
+- the `support-limit` budget, warning by default and blocking in `mode: "block"`.
+
+It reads composition metadata through `SkillCatalog`, records successful skill loads in
+`execute.after`, and treats the first non-orchestrator skill as the primary skill.
+
 ## Packages and dependencies
 
 - Every directory under `plugins/` is a workspace package.
