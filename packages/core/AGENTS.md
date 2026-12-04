@@ -1,0 +1,20 @@
+# @raulmoracode/opencode-core
+
+Shared runtime for the plugins in this repository.
+
+## Rules
+
+- Keep the public API small. Add a helper only when at least two plugins need it.
+- Do not import any plugin package. The dependency direction is plugins -> core.
+- Keep state per session ID. Never share approval or loaded-skill state across sessions.
+- Fail open when skill metadata is missing or malformed. The plugins must not block work
+  because a skill does not have a composition block.
+- Do not perform network or filesystem work at module load time.
+- Add a unit test under `test/` for every parser or state transition.
+
+## Checks
+
+```sh
+pnpm --filter @raulmoracode/opencode-core typecheck
+pnpm test
+```

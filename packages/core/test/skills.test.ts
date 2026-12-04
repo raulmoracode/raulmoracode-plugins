@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { isOrchestrator, parseComposition } from "../src/skills.js";
+
+const SKILL = `# Skill: example
+
+## Composition
+
+\`\`\`yaml
+role: orchestrator
+direct-invocation: yes
+support-limit: 0-2
+max-depth: 1
+supports: []
+\`\`\`
+
+## Process
+
+Do the thing.
+`;
+
+describe("parseComposition", () => {
+  it("parses the orchestrator composition block", () => {
+    const composition = parseComposition(SKILL);
+    expect(composition).not.toBeNull();
+    expect(composition?.role).toBe("orchestrator");
+    expect(composition?.directInvocation).toBe(true);
+    expect(composition?.supportLimit).toEqual({ min: 0, max: 2 });
+    expect(composition?.maxDepth).toBe(1);
+    expect(composition?.supports).toEqual([]);
+    expect(isOrchestrator(composition)).toBe(true);
+  });
+
+  it("parses inline supports", () => {
+    const composition = parseComposition(`## Composition
+
+\`\`\`yaml
+support-limit: 1
+supports: [git-branch, git-pr]
+\`\`\`
+`);
+    expect(composition?.supportLimit).toEqual({ min: 0, max: 1 });
+    expect(composition?.supports).toEqual(["git-branch", "git-pr"]);
+  });
+
+  it("parses multiline supports", () => {
+    const composition = parseComposition(`## Composition
+
+\`\`\`yaml
+supports:
+  - git-branch
+  - git-pr
+\`\`\`
+`);
+    expect(composition?.supports).toEqual(["git-branch", "git-pr"]);
+  });
+
+  it("returns null without a composition block", () => {
+    expect(parseComposition("# Skill: no composition")).toBeNull();
+    expect(parseComposition(undefined)).toBeNull();
+  });
+
+  it("ignores invalid values instead of throwing", () => {
+    const composition = parseComposition(`## Composition
+
+\`\`\`yaml
+role:
+support-limit: many
+max-depth: deep
+\`\`\`
+`);
+    expect(composition?.role).toBeNull();
+    expect(composition?.supportLimit).toBeNull();
+    expect(composition?.maxDepth).toBeNull();
+  });
+});

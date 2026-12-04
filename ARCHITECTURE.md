@@ -21,6 +21,8 @@ copying shared tooling into every project that uses it.
 ├── package.json                   # workspace scripts and shared dev tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
 ├── tsconfig.base.json             # shared TypeScript compiler options
+├── packages/
+│   └── core/                      # shared runtime for the plugin suite
 ├── ARCHITECTURE.md
 ├── CONTRIBUTING.md
 └── README.md
@@ -91,11 +93,24 @@ uses `https://raulmoracode.github.io/raulmoracode-skills/`.
   provides the runtime copy.
 - The root package stays private. Plugin packages can be published independently.
 
+## Shared core
+
+`packages/core` owns the state and parsers that more than one plugin needs:
+
+- Per-session loaded skills, approval flags and plugin flags.
+- A cached skill catalog and the `## Composition` parser.
+- Glob matching and tool input normalization.
+- Git and GitHub command classification.
+- A plugin option registry and a mock context for tests.
+
+Plugins depend on `@raulmoracode/opencode-core` with `workspace:*`. The dependency
+direction is always plugins -> core; the core never imports a plugin.
+
 ## Tooling
 
 Biome is the formatter and linter. `pnpm lint` checks the repository, `pnpm lint:fix`
-applies safe fixes and `pnpm format` rewrites formatting. `pnpm check` runs Biome and the
-workspace type check.
+applies safe fixes and `pnpm format` rewrites formatting. `pnpm typecheck` checks the
+workspace and `pnpm test` runs the Vitest suite. `pnpm check` runs all three.
 
 `.node-version` pins the Node version used locally and in CI. `.editorconfig` and
 `.vscode/settings.json` keep editors aligned with the same rules.
@@ -133,11 +148,12 @@ its complexity when there are several packages with expensive build or test task
 CI cache saves real time. Revisit when the workspace has multiple plugins and the check
 job becomes the bottleneck.
 
-### No shared runtime package yet
+### Shared runtime is now justified
 
-There is no `packages/` workspace for shared runtime helpers. One consumer is not enough
-to justify an abstraction. Extract shared code only when a second plugin needs the same
-behavior and the boundary is stable.
+The plugin suite has several consumers for session state, skill metadata and tool input
+parsing. Keeping that logic in each plugin would desynchronize state and produce
+conflicting gates, so `packages/core` is now the shared runtime. Keep its API small; add a
+helper only when at least two plugins need it.
 
 ### Manual changelog
 
