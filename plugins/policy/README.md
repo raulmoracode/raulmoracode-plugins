@@ -6,8 +6,9 @@ OpenCode plugin that enforces the `raulmoracode-mode` skill composition.
 
 - **One orchestrator:** rejects a second skill whose composition declares
   `role: orchestrator`.
-- **Depth limit:** rejects subagents launched from a child session when the
-  orchestrator declares `max-depth: 1`.
+- **Depth limit:** rejects a subagent when its child would exceed the orchestrator's
+  `max-depth` (default `1`). A root session can create one subagent; a child can create
+  another only when the limit is at least `2`.
 - **Support budget:** warns by default when a session exceeds the
   `support-limit`; set `mode: "block"` to reject the extra skill instead.
 - **State:** successful skill loads are recorded through
@@ -24,13 +25,16 @@ are supports.
   "options": {
     "mode": "warn",
     "defaultSupportLimit": 2,
+    "maxDepth": 1,
     "enforceDepth": true
   }
 }
 ```
 
 `mode` defaults to `warn`. `defaultSupportLimit` defaults to `2` and is used when the
-orchestrator does not expose a `support-limit`. `enforceDepth` defaults to `true`.
+orchestrator does not expose a `support-limit`. `maxDepth` overrides the orchestrator's
+`max-depth`; when absent, the composition value is used, then `1`. `enforceDepth` defaults
+to `true`; set it to `false` to disable the depth gate.
 
 ## Package
 

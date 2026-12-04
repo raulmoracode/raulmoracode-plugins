@@ -26,6 +26,7 @@ export interface MockContextOptions {
   options?: Record<string, unknown>;
   directory?: string;
   parentID?: string;
+  sessionParents?: Record<string, string | undefined>;
   storage?: Map<string, unknown>;
   plugins?: Array<{ id: string }>;
 }
@@ -77,9 +78,9 @@ export function createMockContext(options: MockContextOptions = {}): MockContext
         hooks[name].push(callback);
         return registration;
       },
-      get: async () => ({
-        id: "session",
-        parentID: options.parentID,
+      get: async ({ sessionID }: { sessionID: string }) => ({
+        id: sessionID,
+        parentID: options.sessionParents ? options.sessionParents[sessionID] : options.parentID,
         projectID: "project",
         cost: 0,
         tokens: {},

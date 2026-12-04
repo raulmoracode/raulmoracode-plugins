@@ -27,8 +27,21 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `git` plugin requiring `git-workflow` for git changes and `safe-git` for destructive
   operations.
 - `context` TUI plugin showing the context bar, window and session cost in the sidebar.
+- `tokens` TUI plugin with session token totals, cost and a per-model breakdown.
+- `vscode` TUI plugin that opens the session folder in Visual Studio Code.
+- `skills` TUI plugin listing the skills activated for the current chat turn.
 - `branch` TUI plugin showing the current branch with PR and issue links.
 - TUI plugin support in the build: `exports["./tui"]` is copied to `dist/tui.tsx` without
   bundling, with catalog entries for `solid-js`, `@opentui/core` and `@opentui/solid`.
+
+### Fixed
+
+- `policy` now honors the orchestrator `max-depth` and supports a `maxDepth` override.
+- The release workflow runs the test suite before publishing.
+
+### Changed
+
+- Documentation now matches the six-plugin suite, the esbuild bundle step, the service
+  restart needed for a new plugin directory, and the CI/release check set.
 
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main
