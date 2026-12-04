@@ -12,7 +12,7 @@ pnpm install
 pnpm check
 ```
 
-OpenCode loads the local plugin through `.opencode/opencode.json`. Each plugin exports
+OpenCode loads the local plugins through `.opencode/opencode.json`. Each plugin exports
 `dist/index.js`, which `scripts/build.mjs` produces with esbuild. The build bundles
 `packages/core` into the plugin; only `@opencode/plugin` stays external.
 
@@ -27,9 +27,10 @@ Run the repository checks before opening a pull request:
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm build
 ```
 
-`pnpm check` runs all three. Biome uses the shared `biome.json`; run `pnpm lint:fix` to
+`pnpm check` runs all four. Biome uses the shared `biome.json`; run `pnpm lint:fix` to
 apply safe fixes.
 
 ## Adding a plugin
@@ -39,12 +40,14 @@ apply safe fixes.
 2. Point `exports["."]` at `dist/index.js`; the build produces it from `src/index.ts`.
 3. Declare `@opencode/plugin` with `catalog:` and add `@raulmoracode/opencode-core` as a
    workspace dev dependency.
-4. Add the directory to `plugins` in `.opencode/opencode.json`.
+4. Add the directory to `plugins` in `.opencode/opencode.json`, after `require` and before
+   `doctor`.
 5. Run `pnpm install`, `pnpm build`, `pnpm check` and verify the plugin with
-   `opencode plugin list`.
+   `opencode plugin list`. A new plugin directory needs a service restart before the
+   loader discovers it.
 
-Keep one behavior per plugin. Do not import another plugin package; extract shared code
-only when a second consumer exists.
+Keep one behavior per plugin. Do not import another plugin package; put shared code in
+`packages/core`.
 
 ## Commits
 
@@ -87,8 +90,9 @@ Releases are driven by a `v*` tag. Before tagging:
 1. Update `CHANGELOG.md` and the affected package versions.
 2. Run `pnpm check`.
 3. Tag the merge commit and push the tag.
-4. The release workflow publishes the workspace packages to npm using the `NPM_TOKEN`
-   repository secret.
+4. The release workflow runs the same lint, typecheck and test checks and publishes the
+   public plugin packages to npm using the `NPM_TOKEN` repository secret. The private
+   `packages/core` is bundled into each plugin and is not published.
 
 Do not tag a commit that has not passed CI. A manual dispatch of the release workflow is
 available for a deliberate re-run, but it publishes the current package versions.

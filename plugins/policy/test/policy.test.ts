@@ -31,12 +31,18 @@ supports: []
 \`\`\`
 `;
 
-function createMock(options: Record<string, unknown> = {}, parentID?: string) {
+function createMock(
+  options: Record<string, unknown> = {},
+  context: { parentID?: string; sessionParents?: Record<string, string | undefined> } = {},
+  orchestratorMaxDepth = 1,
+) {
+  const orchestrator = ORCHESTRATOR.replace("max-depth: 1", `max-depth: ${orchestratorMaxDepth}`);
+
   return createMockContext({
-    parentID,
+    ...context,
     options,
     skills: [
-      { id: "raulmoracode-mode", content: ORCHESTRATOR },
+      { id: "raulmoracode-mode", content: orchestrator },
       { id: "other-orchestrator", content: OTHER_ORCHESTRATOR },
       { id: "code", content: "# Skill: code" },
       { id: "git-workflow", content: "# Skill: git-workflow" },
@@ -88,8 +94,8 @@ describe("policy plugin", () => {
     ).rejects.toThrow(/already has an orchestrator/);
   });
 
-  it("blocks nested subagents", async () => {
-    const mock = createMock({}, "parent-session");
+  it("blocks nested subagents at max-depth 1", async () => {
+    const mock = createMock({}, { sessionParents: { s1: "root", root: undefined } });
     await plugin.setup(mock.ctx);
 
     await expect(
@@ -99,6 +105,48 @@ describe("policy plugin", () => {
 
   it("allows a subagent from a root session", async () => {
     const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, { tool: "subagent", sessionID: "s1", input: { prompt: "review" } }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("reads max-depth from the orchestrator composition", async () => {
+    const mock = createMock({}, { sessionParents: { s1: "root", root: undefined } }, 2);
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, { tool: "subagent", sessionID: "s1", input: { prompt: "review" } }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("allows a child subagent when maxDepth is 2", async () => {
+    const mock = createMock({ maxDepth: 2 }, { sessionParents: { s1: "root", root: undefined } });
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, { tool: "subagent", sessionID: "s1", input: { prompt: "review" } }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("blocks a grandchild at max-depth 2", async () => {
+    const mock = createMock(
+      { maxDepth: 2 },
+      { sessionParents: { s2: "s1", s1: "root", root: undefined } },
+    );
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, { tool: "subagent", sessionID: "s2", input: { prompt: "review" } }),
+    ).rejects.toThrow(/max-depth is 2/);
+  });
+
+  it("allows nested subagents when depth enforcement is disabled", async () => {
+    const mock = createMock(
+      { enforceDepth: false },
+      { sessionParents: { s1: "root", root: undefined } },
+    );
     await plugin.setup(mock.ctx);
 
     await expect(

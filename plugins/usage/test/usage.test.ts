@@ -75,4 +75,30 @@ describe("usage plugin", () => {
     await command?.execute({ sessionID: "s1" });
     expect(mock.messages[0]).toContain("1 event(s)");
   });
+
+  it("trims the event log when it is loaded from storage", async () => {
+    const now = Date.now();
+    const storage = new Map<string, unknown>([
+      [
+        "events",
+        [
+          {
+            at: now - 40 * 24 * 60 * 60 * 1000,
+            sessionID: "s1",
+            type: "skill",
+            skill: "old",
+          },
+          { at: now, sessionID: "s1", type: "skill", skill: "new" },
+        ],
+      ],
+    ]);
+    const mock = createMockContext({ options: { maxEvents: 1 }, storage });
+    await plugin.setup(mock.ctx);
+
+    const command = mock.commands.get("usage");
+    await command?.execute({ sessionID: "s1" });
+    expect(mock.messages[0]).toContain("1 event(s)");
+    expect(mock.messages[0]).toContain("new");
+    expect(mock.messages[0]).not.toContain("old");
+  });
 });

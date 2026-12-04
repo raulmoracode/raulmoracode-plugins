@@ -28,6 +28,9 @@ It reports:
 
 `requiredSkills` defaults to `["raulmoracode-mode"]`.
 
+Load `doctor` after `policy` and `path` in `.opencode/opencode.json`; it reads the plugin
+options those plugins register during setup.
+
 ## Package
 
 - Name: `@raulmoracode/opencode-doctor`
