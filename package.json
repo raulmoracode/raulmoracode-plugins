@@ -8,6 +8,7 @@
     "pnpm": ">=12"
   },
   "scripts": {
+    "prepare": "husky",
     "typecheck": "pnpm --recursive typecheck",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
@@ -16,7 +17,10 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@types/node": "catalog:",
+    "husky": "^9.1.7",
     "typescript": "catalog:"
   }
 }

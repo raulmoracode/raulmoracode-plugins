@@ -57,6 +57,10 @@ fix: keep the session approval across prompts
 docs: explain how to add a plugin
 ```
 
+Husky runs commitlint on the `commit-msg` hook. A commit whose type is outside the list,
+whose header exceeds 100 characters or whose format is invalid is rejected before it is
+created.
+
 ## Pull requests
 
 - Every change goes through an issue, a branch and a pull request. Do not commit directly
