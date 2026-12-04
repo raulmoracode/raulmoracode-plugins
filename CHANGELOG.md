@@ -16,5 +16,6 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Biome, editor settings, a pinned Node version and a shared dependency catalog with a
   one-day minimum release age.
 - Husky and commitlint validation for the 16 workflow prefixes.
+- CI checks, tag-driven npm publishing and Dependabot updates.
 
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main

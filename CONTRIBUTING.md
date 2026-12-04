@@ -74,6 +74,19 @@ created.
 The project follows the raulmoracode `git-workflow` flow. If a stage cannot run, stop and
 report it instead of skipping it silently.
 
+## Releases
+
+Releases are driven by a `v*` tag. Before tagging:
+
+1. Update `CHANGELOG.md` and the affected package versions.
+2. Run `pnpm check`.
+3. Tag the merge commit and push the tag.
+4. The release workflow publishes the workspace packages to npm using the `NPM_TOKEN`
+   repository secret.
+
+Do not tag a commit that has not passed CI. A manual dispatch of the release workflow is
+available for a deliberate re-run, but it publishes the current package versions.
+
 ## Security
 
 Do not open a public issue for a vulnerability. Follow [SECURITY.md](SECURITY.md).

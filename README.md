@@ -1,5 +1,7 @@
 # raulmoracode-plugins
 
+[![CI](https://github.com/raulmoracode/raulmoracode-plugins/actions/workflows/ci.yml/badge.svg)](https://github.com/raulmoracode/raulmoracode-plugins/actions/workflows/ci.yml)
+
 A pnpm workspace of OpenCode plugins.
 
 ## Documentation
