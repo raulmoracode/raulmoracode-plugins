@@ -2,6 +2,13 @@
 
 A pnpm workspace of OpenCode plugins.
 
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — workspace layout, runtime model and decisions.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — setup, checks, commits and pull requests.
+- [SECURITY.md](SECURITY.md) — private vulnerability reporting.
+- [CHANGELOG.md](CHANGELOG.md) — notable changes.
+
 ## Layout
 
 ```text

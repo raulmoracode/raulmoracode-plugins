@@ -1,0 +1,116 @@
+# Architecture
+
+## Purpose
+
+This repository hosts OpenCode plugins as independent packages in one pnpm
+workspace. The goal is to keep each plugin small, testable and publishable without
+copying shared tooling into every project that uses it.
+
+## Repository layout
+
+```text
+.
+├── .opencode/opencode.json        # loads local plugins from this workspace
+├── plugins/
+│   └── require-orchestrator/      # one package per plugin
+│       ├── AGENTS.md              # agent instructions for this plugin
+│       ├── package.json           # package metadata and OpenCode entrypoint
+│       ├── README.md              # user-facing behavior and installation
+│       ├── src/index.ts           # server-side plugin implementation
+│       └── tsconfig.json
+├── package.json                   # workspace scripts and shared dev tooling
+├── pnpm-workspace.yaml            # workspace globs and dependency catalog
+├── tsconfig.base.json             # shared TypeScript compiler options
+├── ARCHITECTURE.md
+├── CONTRIBUTING.md
+└── README.md
+```
+
+## Runtime model
+
+OpenCode loads a plugin from a directory listed in `plugins` in `opencode.json`.
+The directory must contain a `package.json` with a `name` and an `exports` field.
+This repository uses the explicit path in `.opencode/opencode.json`:
+
+```json
+{
+  "plugins": ["../plugins/require-orchestrator"]
+}
+```
+
+The path is relative to the config file, so `.opencode/opencode.json` resolves to
+`plugins/require-orchestrator` at the repository root.
+
+For each plugin, OpenCode:
+
+1. Reads the package `exports` map and imports the `.` server entrypoint.
+2. Imports the default export created by `Plugin.define`.
+3. Calls `setup(ctx)` and lets the plugin register hooks, tools, commands or
+   transforms.
+4. Calls the cleanup function returned by `setup`, if any, when the plugin unloads.
+
+Plugins run inside the OpenCode server. They can use `ctx` to read skills, sessions,
+tools and configuration, but they do not receive the HTTP server or the terminal UI.
+
+## Plugin responsibilities
+
+Each plugin owns one behavior and stays independent from the others:
+
+- It must not import another plugin package.
+- It should keep shared code in its own package until a second consumer proves the
+  abstraction is real.
+- It must not require secrets at load time. Read credentials only when an action needs
+  them and keep them out of logs, prompts and errors.
+- It must be cheap to load. Do network or filesystem work inside a hook or an explicit
+  action, not in `setup`, unless the behavior needs it at startup.
+
+## require-orchestrator
+
+`plugins/require-orchestrator` enforces the `raulmoracode-mode` skill:
+
+- The `prompt` hook prefixes every prompt with `@raulmoracode-mode` unless the prompt
+  already selects the skill.
+- The `context` hook injects the skill content into child sessions that bypass the
+  prompt hook.
+- The `execute.before` tool hook rejects `write`, `edit`, `apply_patch`, `subagent` and
+  `task` calls until the session has loaded the skill.
+- Approved sessions are tracked in memory, per session ID.
+
+The skill itself must be available from the configured skills catalog. This repository
+uses `https://raulmoracode.github.io/raulmoracode-skills/`.
+
+## Packages and dependencies
+
+- Every directory under `plugins/` is a workspace package.
+- TypeScript and Node types are root development dependencies. The OpenCode plugin SDK is
+  declared by each plugin because it is part of that package's public surface; OpenCode
+  provides the runtime copy.
+- The root package stays private. Plugin packages can be published independently.
+
+## Adding a plugin
+
+1. Create `plugins/<name>/` with the package layout described in the README.
+2. Add an `AGENTS.md` that explains the plugin's behavior, entrypoint and invariants.
+3. Add the directory to `.opencode/opencode.json`.
+4. Add a typecheck script, install, and run `pnpm typecheck`.
+5. Open an issue, branch and pull request through `git-workflow`.
+
+## Decisions
+
+### Turborepo is deferred
+
+A pnpm workspace with recursive scripts is enough for one plugin package. Turborepo earns
+its complexity when there are several packages with expensive build or test tasks and the
+CI cache saves real time. Revisit when the workspace has multiple plugins and the check
+job becomes the bottleneck.
+
+### No shared runtime package yet
+
+There is no `packages/` workspace for shared runtime helpers. One consumer is not enough
+to justify an abstraction. Extract shared code only when a second plugin needs the same
+behavior and the boundary is stable.
+
+### Manual changelog
+
+`CHANGELOG.md` follows Keep a Changelog and is updated by hand. Changesets are a better fit
+once several packages are published on independent release cycles.
