@@ -91,6 +91,16 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
 
+  plugins/usage:
+    dependencies:
+      '@opencode/plugin':
+        specifier: 'catalog:'
+        version: 2.4.4(redis@6.4.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+    devDependencies:
+      '@raulmoracode/opencode-core':
+        specifier: workspace:*
+        version: link:../../packages/core
+
 packages:
 
   '@ai-sdk/provider@3.0.19':

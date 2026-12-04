@@ -1,5 +1,11 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["../plugins/require", "../plugins/policy", "../plugins/path", "../plugins/doctor"],
+  "plugins": [
+    "../plugins/require",
+    "../plugins/policy",
+    "../plugins/path",
+    "../plugins/doctor",
+    "../plugins/usage"
+  ],
   "skills": ["https://raulmoracode.github.io/raulmoracode-skills/"]
 }

@@ -112,6 +112,13 @@ skill IDs, missing content, malformed composition blocks, required skills and pa
 then reports the active plugins and policy mode. It reads the options registered by the
 other plugins in `packages/core`.
 
+## usage
+
+`plugins/usage` keeps a local usage log in `ctx.storage` and registers `/usage`. It records
+prompt-selected skills, successful `skill` tool calls and tool errors, deduplicates skill
+events per session and trims the log by retention and size. It never records prompt text,
+file content or credentials.
+
 ## Packages and dependencies
 
 - Every directory under `plugins/` is a workspace package.

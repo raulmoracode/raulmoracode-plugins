@@ -40,6 +40,7 @@ export when the directory is listed in `plugins` (or when it sits directly under
 | [`policy`](plugins/policy/)   | `raulmoracode.policy`  | Enforces one orchestrator, the support budget and the subagent depth limit.      |
 | [`path`](plugins/path/)       | `raulmoracode.path`    | Requires a domain skill before editing files that match a glob.                  |
 | [`doctor`](plugins/doctor/)   | `raulmoracode.doctor`  | Validates the skill catalog and plugin configuration through `/doctor`.          |
+| [`usage`](plugins/usage/)     | `raulmoracode.usage`   | Records local skill usage and recent tool errors through `/usage`.               |
 
 ## Adding a plugin
 
