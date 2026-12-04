@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { APP_NAME, formatError, LABEL, launchPlan, resolveTargetPath } from "../src/logic";
+
+describe("resolveTargetPath", () => {
+  it("keeps an absolute subpath", () => {
+    expect(resolveTargetPath("/Users/me/other", "/Users/me/project")).toBe("/Users/me/other");
+  });
+
+  it("resolves a relative subpath against the directory", () => {
+    expect(resolveTargetPath("packages/app", "/Users/me/project")).toBe(
+      "/Users/me/project/packages/app",
+    );
+    expect(resolveTargetPath("./packages/app", "/Users/me/project")).toBe(
+      "/Users/me/project/packages/app",
+    );
+  });
+
+  it("uses the directory when there is no subpath", () => {
+    expect(resolveTargetPath(undefined, "/Users/me/project")).toBe("/Users/me/project");
+    expect(resolveTargetPath("", "/Users/me/project")).toBe("/Users/me/project");
+    expect(resolveTargetPath("   ", "/Users/me/project")).toBe("/Users/me/project");
+  });
+
+  it("returns undefined when nothing can be resolved", () => {
+    expect(resolveTargetPath(undefined, undefined)).toBeUndefined();
+    expect(resolveTargetPath(undefined, "")).toBeUndefined();
+    expect(resolveTargetPath("packages/app", undefined)).toBeUndefined();
+    expect(resolveTargetPath("packages/app", "")).toBeUndefined();
+  });
+
+  it("ignores non-string values", () => {
+    expect(resolveTargetPath(42, "/Users/me/project")).toBe("/Users/me/project");
+    expect(resolveTargetPath(null, 42)).toBeUndefined();
+  });
+});
+
+describe("launchPlan", () => {
+  it("uses the code CLI when it is available", () => {
+    expect(launchPlan("/Users/me/project", "/opt/homebrew/bin/code")).toEqual({
+      command: "/opt/homebrew/bin/code",
+      args: ["/Users/me/project"],
+    });
+  });
+
+  it("falls back to the Visual Studio Code application", () => {
+    expect(launchPlan("/Users/me/project")).toEqual({
+      command: "open",
+      args: ["-a", APP_NAME, "/Users/me/project"],
+    });
+  });
+
+  it("ignores a blank code CLI path", () => {
+    expect(launchPlan("/Users/me/project", "  ")).toEqual({
+      command: "open",
+      args: ["-a", APP_NAME, "/Users/me/project"],
+    });
+  });
+});
+
+describe("formatError", () => {
+  it("prefixes the error message", () => {
+    expect(formatError(new Error("boom"))).toBe("VS Code: boom");
+    expect(formatError("boom")).toBe("VS Code: boom");
+  });
+
+  it("falls back for empty or unknown errors", () => {
+    expect(formatError(undefined)).toBe("VS Code: could not open the session folder");
+    expect(formatError("   ")).toBe("VS Code: could not open the session folder");
+    expect(formatError({})).toBe("VS Code: could not open the session folder");
+  });
+});
+
+describe("label", () => {
+  it("renders a single action line", () => {
+    expect(LABEL).toBe("Open in VS Code");
+  });
+});

@@ -1,0 +1,52 @@
+# vscode
+
+## What it does
+
+Appends one clickable `Open in VS Code` line to the OpenCode TUI sidebar. Clicking it
+opens the current session folder in Visual Studio Code on macOS.
+
+## Entrypoint
+
+- Package: `@raulmoracode/opencode-vscode`
+- Plugin ID: `raulmoracode.vscode`
+- Source entrypoint: `src/index.tsx`
+- Package entrypoint: `dist/tui.tsx`
+- Shared runtime: none. TUI plugins are copied, not bundled.
+
+## Invariants
+
+- Keep the plugin self-contained. Do not import `packages/core` or another plugin: the
+  build copies `src/` to `dist/`, and a relative core import would reach the runtime
+  loader raw.
+- Use `append: "sidebar.content"`; never replace the slot.
+- Render one line only. Do not add an `Open In` header.
+- Launch with `spawn`/`spawnSync` and argument arrays. Never build a shell command from a
+  path a user controls.
+- Keep path resolution and launch planning in `src/logic.ts`; keep filesystem and PATH
+  probing in the view.
+- Use `context.theme` colors, never hardcoded colors.
+- Do not log paths, prompts, file content or credentials.
+- Keep the scope to macOS and Visual Studio Code. No Zed, Cursor, Linux or WSL paths.
+- Show `context.ui.toast.show({ variant: "error", ... })` when the target cannot be
+  resolved or the launch fails; do not swallow the failure.
+- Do not do filesystem work in `setup`; probe only when the line is clicked.
+- Keep the per-session busy guard so a double click cannot start two launches.
+
+## Testing
+
+```sh
+pnpm --filter @raulmoracode/opencode-vscode typecheck
+pnpm test
+pnpm build
+opencode plugin list
+opencode reload
+```
+
+The rendered UI and the actual VS Code launch are a manual check: `pnpm check` does not
+cover the TUI.
+
+## Change guidance
+
+- Add a test for every change in `src/logic.ts`.
+- Keep the view thin; move resolution and formatting to `logic.ts`.
+- Update `README.md` and the root `CHANGELOG.md` for user-visible changes.

@@ -143,6 +143,13 @@ It reads the latest assistant message with token data and the active model metad
 view lives in `src/index.tsx`; the calculations live in `src/logic.ts` and are unit
 tested. It does not use `packages/core`.
 
+## vscode
+
+`plugins/vscode` is a TUI plugin. It appends one clickable line to the sidebar that opens
+the session folder in Visual Studio Code on macOS. It prefers the `code` CLI and falls
+back to `open -a "Visual Studio Code"`. Path resolution and the launch plan are pure
+functions in `src/logic.ts`; the plugin never builds a shell string.
+
 ## Packages and dependencies
 
 - Every directory under `plugins/` is a workspace package.

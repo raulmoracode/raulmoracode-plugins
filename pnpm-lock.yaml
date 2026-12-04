@@ -136,6 +136,22 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
 
+  plugins/vscode:
+    dependencies:
+      '@opencode/plugin':
+        specifier: 'catalog:'
+        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@1.9.20)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+    devDependencies:
+      '@opentui/core':
+        specifier: 'catalog:'
+        version: 0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10)
+      '@opentui/solid':
+        specifier: 'catalog:'
+        version: 0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10)
+      solid-js:
+        specifier: 'catalog:'
+        version: 1.9.20
+
 packages:
 
   '@ai-sdk/provider@3.0.19':
