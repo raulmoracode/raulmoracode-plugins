@@ -9,7 +9,7 @@ Requirements:
 
 ```sh
 pnpm install
-pnpm typecheck
+pnpm check
 ```
 
 OpenCode loads the local plugin through `.opencode/opencode.json`. After changing a
@@ -17,20 +17,24 @@ plugin, run `opencode reload` or `/reload` in the TUI.
 
 ## Checks
 
-Run the type check before opening a pull request:
+Run the repository checks before opening a pull request:
 
 ```sh
+pnpm lint
 pnpm typecheck
 ```
+
+`pnpm check` runs both. Biome uses the shared `biome.json`; run `pnpm lint:fix` to apply
+safe fixes.
 
 ## Adding a plugin
 
 1. Create `plugins/<name>/` with `package.json`, `tsconfig.json`, `README.md`,
    `AGENTS.md` and `src/index.ts`.
 2. Point `exports["."]` at the TypeScript entrypoint. OpenCode loads it directly.
-3. Declare `@opencode/plugin` in `dependencies`.
+3. Declare `@opencode/plugin` with `catalog:` so the version stays shared.
 4. Add the directory to `plugins` in `.opencode/opencode.json`.
-5. Run `pnpm install`, `pnpm typecheck` and verify the plugin with
+5. Run `pnpm install`, `pnpm check` and verify the plugin with
    `opencode plugin list`.
 
 Keep one behavior per plugin. Do not import another plugin package; extract shared code

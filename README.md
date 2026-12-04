@@ -30,8 +30,8 @@ export when the directory is listed in `plugins` (or when it sits directly under
 
 ## Plugins
 
-| Plugin | ID | Purpose |
-| --- | --- | --- |
+| Plugin                                                  | ID                                  | Purpose                                                                          |
+| ------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------- |
 | [`require-orchestrator`](plugins/require-orchestrator/) | `raulmoracode.require-orchestrator` | Requires the `raulmoracode-mode` skill before file changes or subagent launches. |
 
 ## Adding a plugin
@@ -46,7 +46,7 @@ export when the directory is listed in `plugins` (or when it sits directly under
      "exports": { ".": "./src/index.ts" },
      "files": ["src"],
      "scripts": { "typecheck": "tsc --project tsconfig.json" },
-     "dependencies": { "@opencode/plugin": "latest" }
+     "dependencies": { "@opencode/plugin": "catalog:" }
    }
    ```
 
@@ -57,19 +57,21 @@ export when the directory is listed in `plugins` (or when it sits directly under
    [`.opencode/opencode.json`](.opencode/opencode.json). Paths are relative to
    that config file.
 
-4. Install and typecheck:
+4. Install and run the checks:
 
    ```sh
    pnpm install
-   pnpm typecheck
+   pnpm check
    ```
 
 ## Development
 
 ```sh
 pnpm install
-pnpm typecheck
+pnpm check
 ```
+
+`pnpm check` runs Biome and the workspace type check.
 
 OpenCode reloads project config and local plugins when watched files change.
 Use `/reload` in the TUI or `opencode reload` after changing a plugin.
