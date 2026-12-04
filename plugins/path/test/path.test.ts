@@ -1,0 +1,101 @@
+import { markSkillLoaded, resetSessionStore } from "@raulmoracode/opencode-core";
+import { createMockContext, runToolBefore } from "@raulmoracode/opencode-core/testing";
+import { beforeEach, describe, expect, it } from "vitest";
+import plugin from "../src/index";
+
+const RULES = [
+  { glob: "**/*.kicad_pcb", skill: "kicad" },
+  { glob: "web/**", skill: "frontend-engineering" },
+];
+
+function createMock(options: Record<string, unknown> = {}) {
+  return createMockContext({
+    directory: "/repo",
+    options: { rules: RULES, ...options },
+    skills: [
+      { id: "kicad", content: "# Skill: kicad" },
+      { id: "frontend-engineering", content: "# Skill: frontend-engineering" },
+    ],
+  });
+}
+
+describe("path plugin", () => {
+  beforeEach(() => {
+    resetSessionStore();
+  });
+
+  it("warns when a matching file is edited without the skill", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await runToolBefore(mock, {
+      tool: "write",
+      sessionID: "s1",
+      input: { path: "hardware/board.kicad_pcb" },
+    });
+
+    expect(mock.instructions.get("plugin.path.warning")).toMatch(/requires the kicad skill/);
+  });
+
+  it("blocks in block mode", async () => {
+    const mock = createMock({ mode: "block" });
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, {
+        tool: "write",
+        sessionID: "s1",
+        input: { path: "hardware/board.kicad_pcb" },
+      }),
+    ).rejects.toThrow(/requires the kicad skill/);
+  });
+
+  it("allows the write after the skill is loaded", async () => {
+    const mock = createMock({ mode: "block" });
+    await plugin.setup(mock.ctx);
+    markSkillLoaded("s1", "kicad");
+
+    await expect(
+      runToolBefore(mock, {
+        tool: "edit",
+        sessionID: "s1",
+        input: { path: "hardware/board.kicad_pcb" },
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("ignores non-matching paths and non-file tools", async () => {
+    const mock = createMock({ mode: "block" });
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, { tool: "write", sessionID: "s1", input: { path: "README.md" } }),
+    ).resolves.toBeUndefined();
+
+    await expect(
+      runToolBefore(mock, {
+        tool: "shell",
+        sessionID: "s1",
+        input: { command: "kicad-cli pcb render hardware/board.kicad_pcb" },
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("warns instead of trapping on an unknown skill", async () => {
+    const mock = createMock({
+      mode: "block",
+      rules: [{ glob: "**/*.kicad_pcb", skill: "missing-skill" }],
+    });
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, {
+        tool: "write",
+        sessionID: "s1",
+        input: { path: "board.kicad_pcb" },
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(mock.instructions.get("plugin.path.warning")).toMatch(/unknown skill missing-skill/);
+  });
+});

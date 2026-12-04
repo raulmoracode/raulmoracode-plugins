@@ -21,5 +21,6 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   command classification, plus a Vitest test suite.
 - esbuild plugin bundles in `dist/`, with the shared core bundled into each plugin.
 - `policy` plugin for orchestrator uniqueness, the support budget and subagent depth.
+- `path` plugin for glob-to-skill rules on mutating file tools.
 
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main

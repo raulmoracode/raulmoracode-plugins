@@ -98,6 +98,13 @@ uses `https://raulmoracode.github.io/raulmoracode-skills/`.
 It reads composition metadata through `SkillCatalog`, records successful skill loads in
 `execute.after`, and treats the first non-orchestrator skill as the primary skill.
 
+## path
+
+`plugins/path` maps globs to required skills. It checks `write`, `edit` and `apply_patch`,
+uses the first matching rule, warns by default and blocks in `mode: "block"`. A rule that
+references an unknown skill warns and allows the write so a bad configuration cannot trap
+the session. Shell commands and read-only tools are not gated.
+
 ## Packages and dependencies
 
 - Every directory under `plugins/` is a workspace package.
