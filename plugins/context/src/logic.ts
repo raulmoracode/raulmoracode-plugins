@@ -1,0 +1,65 @@
+export const BAR_WIDTH = 24;
+
+export function safeNumber(value: unknown): number {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+}
+
+export function outputTokens(tokens: unknown): number {
+  if (!tokens || typeof tokens !== "object") {
+    return 0;
+  }
+  return safeNumber((tokens as { output?: unknown }).output);
+}
+
+export function messageTokenCount(tokens: unknown): number {
+  if (!tokens || typeof tokens !== "object") {
+    return 0;
+  }
+
+  const value = tokens as {
+    input?: unknown;
+    output?: unknown;
+    reasoning?: unknown;
+    cache?: { read?: unknown; write?: unknown };
+  };
+
+  return (
+    safeNumber(value.input) +
+    safeNumber(value.output) +
+    safeNumber(value.reasoning) +
+    safeNumber(value.cache?.read) +
+    safeNumber(value.cache?.write)
+  );
+}
+
+export function contextPercent(tokens: number, contextWindow: number): number {
+  if (!Number.isFinite(tokens) || !Number.isFinite(contextWindow) || contextWindow <= 0) {
+    return 0;
+  }
+  return Math.round((Math.max(0, tokens) / contextWindow) * 100);
+}
+
+export function buildBar(percent: number): { bar: string; clamped: number } {
+  const clamped = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
+  const filled = Math.max(0, Math.min(BAR_WIDTH, Math.round((clamped / 100) * BAR_WIDTH)));
+
+  return {
+    bar: `${"█".repeat(filled)}${"░".repeat(BAR_WIDTH - filled)}`,
+    clamped,
+  };
+}
+
+export function formatInt(value: number): string {
+  return new Intl.NumberFormat("en-US").format(Math.max(0, Math.round(safeNumber(value))));
+}
+
+export function formatMoney(value: number): string {
+  return `$${safeNumber(value).toFixed(2)}`;
+}

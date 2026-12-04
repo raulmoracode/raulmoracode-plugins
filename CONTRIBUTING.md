@@ -16,6 +16,9 @@ OpenCode loads the local plugins through `.opencode/opencode.json`. Each plugin 
 `dist/index.js`, which `scripts/build.mjs` produces with esbuild. The build bundles
 `packages/core` into the plugin; only `@opencode/plugin` stays external.
 
+TUI plugins export `dist/tui.tsx`. The build copies `src/` without bundling, so the plugin
+must be self-contained and must not import `packages/core`.
+
 After changing a plugin source, run `pnpm build` and `opencode reload` (or `/reload` in
 the TUI).
 
@@ -48,6 +51,10 @@ apply safe fixes.
 
 Keep one behavior per plugin. Do not import another plugin package; put shared code in
 `packages/core`.
+
+A TUI plugin uses `src/index.tsx`, exports `{ "./tui": "./dist/tui.tsx" }`, and is copied
+instead of bundled. It must not import `packages/core`. Declare `@opentui/core`,
+`@opentui/solid` and `solid-js` as catalog devDependencies so the typecheck resolves.
 
 ## Commits
 
