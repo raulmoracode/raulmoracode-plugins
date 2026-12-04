@@ -37,6 +37,7 @@ export when the directory is listed in `plugins` (or when it sits directly under
 | Plugin                        | ID                     | Purpose                                                                          |
 | ----------------------------- | ---------------------- | -------------------------------------------------------------------------------- |
 | [`require`](plugins/require/) | `raulmoracode.require` | Requires the `raulmoracode-mode` skill before file changes or subagent launches. |
+| [`policy`](plugins/policy/)   | `raulmoracode.policy`  | Enforces one orchestrator, the support budget and the subagent depth limit.      |
 
 ## Adding a plugin
 

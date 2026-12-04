@@ -1,0 +1,23 @@
+{
+  "name": "@raulmoracode/opencode-policy",
+  "version": "0.1.0",
+  "description": "Enforces the raulmoracode skill composition and subagent depth.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@opencode/plugin": "catalog:"
+  },
+  "devDependencies": {
+    "@raulmoracode/opencode-core": "workspace:*"
+  }
+}
