@@ -1,0 +1,23 @@
+{
+  "name": "@raulmoracode/opencode-git",
+  "version": "0.1.0",
+  "description": "Requires git-workflow for git changes and safe-git for destructive commands.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@opencode/plugin": "catalog:"
+  },
+  "devDependencies": {
+    "@raulmoracode/opencode-core": "workspace:*"
+  }
+}

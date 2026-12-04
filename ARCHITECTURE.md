@@ -119,6 +119,13 @@ prompt-selected skills, successful `skill` tool calls and tool errors, deduplica
 events per session and trims the log by retention and size. It never records prompt text,
 file content or credentials.
 
+## git
+
+`plugins/git` adds a persistent session instruction and gates `shell` commands. Read-only
+git is allowed by default; mutating git and `gh` commands require `git-workflow`; destructive
+commands also require `safe-git`. The parser lives in `packages/core` and handles `git -C`,
+chained commands and common `gh` namespaces. It is a guardrail, not a security boundary.
+
 ## Packages and dependencies
 
 - Every directory under `plugins/` is a workspace package.
