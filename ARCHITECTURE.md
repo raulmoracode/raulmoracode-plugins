@@ -112,6 +112,18 @@ characters.
 4. Add a typecheck script, install, and run `pnpm typecheck`.
 5. Open an issue, branch and pull request through `git-workflow`.
 
+## CI/CD
+
+CI runs `pnpm install --frozen-lockfile`, `pnpm lint` and `pnpm typecheck` on every pull
+request and on `main`. The workflow is `.github/workflows/ci.yml`.
+
+Releases are tag-driven. A `v*` tag or a manual dispatch runs the same checks and publishes
+the workspace packages to npm with provenance. Publishing requires the `NPM_TOKEN`
+repository secret. The workflow is `.github/workflows/release.yml`.
+
+Dependabot checks npm dependencies and GitHub Actions weekly. It opens grouped minor and
+patch updates and keeps major updates separate.
+
 ## Decisions
 
 ### Turborepo is deferred
