@@ -184,6 +184,13 @@ turn to the sidebar. It seeds from the latest user message and `SessionMessageSk
 entries, follows `session.skill.activated` live, resets on `session.execution.started`
 and supports an `ignore` option. The reducer lives in `src/logic.ts` and is unit tested.
 
+## branch
+
+`plugins/branch` is a TUI plugin. It appends the current branch plus PR and issue links
+to the sidebar. The branch comes from the VCS store; the issue number is parsed from
+`<prefix>/<number>-<slug>` and the PR is resolved with `gh pr list --head`. It degrades
+to dimmed icons when the repository, the PR or the tools are unavailable.
+
 ## Packages and dependencies
 
 - Every directory under `plugins/` is a workspace package.
