@@ -1,0 +1,30 @@
+{
+  "name": "@raulmoracode/opencode-branch",
+  "version": "0.1.0",
+  "description": "OpenCode TUI sidebar plugin for the current branch, pull request and issue",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./tui": "./dist/tui.tsx"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@opencode/plugin": "catalog:"
+  },
+  "peerDependencies": {
+    "@opentui/core": "catalog:",
+    "@opentui/solid": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@opentui/core": "catalog:",
+    "@opentui/solid": "catalog:",
+    "solid-js": "catalog:"
+  }
+}

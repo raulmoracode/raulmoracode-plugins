@@ -143,6 +143,13 @@ It reads the latest assistant message with token data and the active model metad
 view lives in `src/index.tsx`; the calculations live in `src/logic.ts` and are unit
 tested. It does not use `packages/core`.
 
+## branch
+
+`plugins/branch` is a TUI plugin. It appends the current branch plus PR and issue links
+to the sidebar. The branch comes from the VCS store; the issue number is parsed from
+`<prefix>/<number>-<slug>` and the PR is resolved with `gh pr list --head`. It degrades
+to dimmed icons when the repository, the PR or the tools are unavailable.
+
 ## Packages and dependencies
 
 - Every directory under `plugins/` is a workspace package.
