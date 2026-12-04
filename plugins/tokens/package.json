@@ -5,6 +5,7 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    ".": "./dist/index.js",
     "./tui": "./dist/tui.tsx"
   },
   "files": [

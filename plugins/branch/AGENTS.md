@@ -11,12 +11,14 @@ clickable.
 
 - Package: `@raulmoracode/opencode-branch`
 - Plugin ID: `raulmoracode.branch`
-- Source entrypoint: `src/index.tsx`
-- Package entrypoint: `dist/tui.tsx`
+- Source entrypoints: `src/index.tsx` (TUI) and `src/index.ts` (no-op server)
+- Package entrypoints: `dist/tui.tsx` (TUI) and `dist/index.js` (server)
 - Shared runtime: none. TUI plugins are copied, not bundled.
 
 ## Invariants
 
+- Keep the no-op server entrypoint. OpenCode rejects a package with no server or GUI
+  entrypoint before it reads `./tui`.
 - Keep the plugin self-contained. Do not import `packages/core`: the build copies `src/`
   to `dist/`, and a relative core import would reach the runtime loader raw.
 - Pure helpers live in `src/logic.ts` and are covered by `test/logic.test.ts`.
