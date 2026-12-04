@@ -23,6 +23,8 @@ blocks, missing required skills and path rules that reference unknown skills.
   valid.
 - The report is sent with `ctx.session.synthetic`, not a model prompt.
 - `requiredSkills` defaults to `["raulmoracode-mode"]`.
+- The command reads options registered during setup. Keep `doctor` after `policy` and
+  `path` in `.opencode/opencode.json`.
 
 ## Testing
 
