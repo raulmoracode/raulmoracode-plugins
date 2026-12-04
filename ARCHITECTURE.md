@@ -100,6 +100,10 @@ workspace type check.
 `.node-version` pins the Node version used locally and in CI. `.editorconfig` and
 `.vscode/settings.json` keep editors aligned with the same rules.
 
+Husky runs commitlint on the `commit-msg` hook. The configuration is
+`commitlint.config.mjs`; it accepts the 16 workflow prefixes and limits the header to 100
+characters.
+
 ## Adding a plugin
 
 1. Create `plugins/<name>/` with the package layout described in the README.

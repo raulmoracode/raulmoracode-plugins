@@ -21,6 +21,8 @@ loading model. Read [CONTRIBUTING.md](CONTRIBUTING.md) before preparing a change
 - Do not bypass `minimumReleaseAge`. Add an exclusion only with a concrete reason.
 - Do not add secrets, tokens, customer data or internal hostnames to code, docs, prompts or
   tests.
+- Commit messages are validated by commitlint. Use one of the 16 workflow prefixes and keep
+  the header under 100 characters.
 - Prefer the existing conventions over new abstractions. A shared runtime package is
   justified only when a second plugin needs it.
 - Update `CHANGELOG.md` for user-visible changes.
