@@ -1,0 +1,71 @@
+# Contributing
+
+## Setup
+
+Requirements:
+
+- Node.js from `.node-version`
+- pnpm 12 or newer
+
+```sh
+pnpm install
+pnpm typecheck
+```
+
+OpenCode loads the local plugin through `.opencode/opencode.json`. After changing a
+plugin, run `opencode reload` or `/reload` in the TUI.
+
+## Checks
+
+Run the type check before opening a pull request:
+
+```sh
+pnpm typecheck
+```
+
+## Adding a plugin
+
+1. Create `plugins/<name>/` with `package.json`, `tsconfig.json`, `README.md`,
+   `AGENTS.md` and `src/index.ts`.
+2. Point `exports["."]` at the TypeScript entrypoint. OpenCode loads it directly.
+3. Declare `@opencode/plugin` in `dependencies`.
+4. Add the directory to `plugins` in `.opencode/opencode.json`.
+5. Run `pnpm install`, `pnpm typecheck` and verify the plugin with
+   `opencode plugin list`.
+
+Keep one behavior per plugin. Do not import another plugin package; extract shared code
+only when a second consumer exists.
+
+## Commits
+
+Use Conventional Commits and one of the workflow prefixes:
+
+```text
+feat, fix, hotfix, bugfix, chore, refactor, docs, test, style, perf, build, ci,
+revert, release, spike, experiment
+```
+
+Examples:
+
+```text
+feat: add the skill-policy plugin
+fix: keep the session approval across prompts
+docs: explain how to add a plugin
+```
+
+## Pull requests
+
+- Every change goes through an issue, a branch and a pull request. Do not commit directly
+  to `main`.
+- Name the branch `<prefix>/<issue-number>-<slug>`.
+- Use `Closes #N` in the pull request body.
+- Include what changed, why, the checks you ran, and any known limitation.
+- Keep the pull request focused on one change. Do not mix formatting sweeps, dependency
+  bumps and behavior changes.
+
+The project follows the raulmoracode `git-workflow` flow. If a stage cannot run, stop and
+report it instead of skipping it silently.
+
+## Security
+
+Do not open a public issue for a vulnerability. Follow [SECURITY.md](SECURITY.md).
