@@ -8,20 +8,22 @@
     "pnpm": ">=12"
   },
   "scripts": {
-    "prepare": "husky",
+    "prepare": "husky && pnpm build",
+    "build": "node scripts/build.mjs",
     "typecheck": "pnpm --recursive typecheck",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "pnpm lint && pnpm typecheck && pnpm test"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@types/node": "catalog:",
+    "esbuild": "^0.28.2",
     "husky": "^9.1.7",
     "typescript": "catalog:",
     "vitest": "^5.1.2"

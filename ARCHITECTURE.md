@@ -12,7 +12,7 @@ copying shared tooling into every project that uses it.
 .
 ├── .opencode/opencode.json        # loads local plugins from this workspace
 ├── plugins/
-│   └── require-orchestrator/      # one package per plugin
+│   └── require/                   # one package per plugin
 │       ├── AGENTS.md              # agent instructions for this plugin
 │       ├── package.json           # package metadata and OpenCode entrypoint
 │       ├── README.md              # user-facing behavior and installation
@@ -36,12 +36,12 @@ This repository uses the explicit path in `.opencode/opencode.json`:
 
 ```json
 {
-  "plugins": ["../plugins/require-orchestrator"]
+  "plugins": ["../plugins/require"]
 }
 ```
 
 The path is relative to the config file, so `.opencode/opencode.json` resolves to
-`plugins/require-orchestrator` at the repository root.
+`plugins/require` at the repository root.
 
 For each plugin, OpenCode:
 
@@ -50,6 +50,12 @@ For each plugin, OpenCode:
 3. Calls `setup(ctx)` and lets the plugin register hooks, tools, commands or
    transforms.
 4. Calls the cleanup function returned by `setup`, if any, when the plugin unloads.
+
+Each plugin exports `dist/index.js`. `scripts/build.mjs` builds it with esbuild from
+`src/index.ts`, bundles `packages/core` into the output and leaves `@opencode/plugin`
+external. OpenCode's local loader resolves relative source imports but not arbitrary
+workspace packages, so the build step is what makes the shared core available at
+runtime.
 
 Plugins run inside the OpenCode server. They can use `ctx` to read skills, sessions,
 tools and configuration, but they do not receive the HTTP server or the terminal UI.
@@ -66,9 +72,9 @@ Each plugin owns one behavior and stays independent from the others:
 - It must be cheap to load. Do network or filesystem work inside a hook or an explicit
   action, not in `setup`, unless the behavior needs it at startup.
 
-## require-orchestrator
+## require
 
-`plugins/require-orchestrator` enforces the `raulmoracode-mode` skill:
+`plugins/require` enforces the `raulmoracode-mode` skill:
 
 - The `prompt` hook prefixes every prompt with `@raulmoracode-mode` unless the prompt
   already selects the skill.
@@ -103,14 +109,17 @@ uses `https://raulmoracode.github.io/raulmoracode-skills/`.
 - Git and GitHub command classification.
 - A plugin option registry and a mock context for tests.
 
-Plugins depend on `@raulmoracode/opencode-core` with `workspace:*`. The dependency
-direction is always plugins -> core; the core never imports a plugin.
+Plugins depend on `@raulmoracode/opencode-core` as a workspace dev dependency. The core
+is private and bundled into each plugin at build time, so published plugins do not carry
+a separate runtime dependency on it. The dependency direction is always plugins -> core;
+the core never imports a plugin.
 
 ## Tooling
 
 Biome is the formatter and linter. `pnpm lint` checks the repository, `pnpm lint:fix`
 applies safe fixes and `pnpm format` rewrites formatting. `pnpm typecheck` checks the
-workspace and `pnpm test` runs the Vitest suite. `pnpm check` runs all three.
+workspace, `pnpm test` runs the Vitest suite and `pnpm build` bundles the plugins.
+`pnpm check` runs all four.
 
 `.node-version` pins the Node version used locally and in CI. `.editorconfig` and
 `.vscode/settings.json` keep editors aligned with the same rules.

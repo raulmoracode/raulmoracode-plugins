@@ -1,4 +1,4 @@
-# require-orchestrator
+# require
 
 OpenCode plugin that requires the `raulmoracode-mode` orchestrator skill.
 
@@ -18,7 +18,7 @@ From a project config, relative paths resolve from the config file:
 
 ```json
 {
-  "plugins": ["../plugins/require-orchestrator"]
+  "plugins": ["../plugins/require"]
 }
 ```
 
@@ -32,6 +32,10 @@ The skill must be available at the same location, for example:
 
 ## Package
 
-- Name: `@raulmoracode/opencode-require-orchestrator`
-- Plugin ID: `raulmoracode.require-orchestrator`
-- Entrypoint: `src/index.ts`
+- Name: `@raulmoracode/opencode-require`
+- Plugin ID: `raulmoracode.require`
+- Source entrypoint: `src/index.ts`
+- Package entrypoint: `dist/index.js`
+- Shared runtime: `@raulmoracode/opencode-core` (bundled at build time)
+
+After editing the source, run `pnpm build` and `opencode reload`.

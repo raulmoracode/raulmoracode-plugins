@@ -40,5 +40,6 @@ Import the mock context from the testing export:
 import { createMockContext, runToolBefore } from "@raulmoracode/opencode-core/testing";
 ```
 
-The package is a workspace dependency. Do not copy its helpers into individual
+The package is private and bundled into each plugin by `scripts/build.mjs`. Do not add it
+as a runtime dependency of a published plugin and do not copy its helpers into individual
 plugins.

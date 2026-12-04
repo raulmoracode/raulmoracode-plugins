@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseGitCommands } from "../src/git-command.js";
+import { parseGitCommands } from "../src/git-command";
 
 function parse(command: string) {
   const commands = parseGitCommands(command);

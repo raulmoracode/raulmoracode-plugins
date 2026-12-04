@@ -1,14 +1,14 @@
 {
-  "name": "@raulmoracode/opencode-require-orchestrator",
+  "name": "@raulmoracode/opencode-require",
   "version": "0.1.0",
   "description": "Requires the raulmoracode-mode orchestrator skill before OpenCode changes files or launches subagents.",
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./dist/index.js"
   },
   "files": [
-    "src",
+    "dist",
     "README.md"
   ],
   "scripts": {
@@ -16,5 +16,8 @@
   },
   "dependencies": {
     "@opencode/plugin": "catalog:"
+  },
+  "devDependencies": {
+    "@raulmoracode/opencode-core": "workspace:*"
   }
 }

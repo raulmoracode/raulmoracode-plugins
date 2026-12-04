@@ -1,4 +1,4 @@
-import type { Composition, SupportLimit } from "./types.js";
+import type { Composition, SupportLimit } from "./types";
 
 const COMPOSITION_HEADING = /##\s+Composition\b/i;
 const FENCED_YAML = /```ya?ml\s*\n([\s\S]*?)```/i;

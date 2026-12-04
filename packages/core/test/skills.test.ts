@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOrchestrator, parseComposition } from "../src/skills.js";
+import { isOrchestrator, parseComposition } from "../src/skills";
 
 const SKILL = `# Skill: example
 

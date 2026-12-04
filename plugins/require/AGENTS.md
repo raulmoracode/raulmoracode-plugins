@@ -1,4 +1,4 @@
-# require-orchestrator
+# require
 
 ## What it does
 
@@ -17,39 +17,45 @@ It has three responsibilities:
 
 ## Entrypoint
 
-- Package: `@raulmoracode/opencode-require-orchestrator`
-- Plugin ID: `raulmoracode.require-orchestrator`
-- Entrypoint: `src/index.ts`
+- Package: `@raulmoracode/opencode-require`
+- Plugin ID: `raulmoracode.require`
+- Source entrypoint: `src/index.ts`
+- Package entrypoint: `dist/index.js`
 - Export: `Plugin.define({ id, setup })`
+- Shared runtime: `@raulmoracode/opencode-core` (bundled at build time)
 
 ## Invariants
 
 - The orchestrator skill ID is `raulmoracode-mode`. Do not hard-code a second skill ID
   without a migration plan.
-- Approval is tracked per session ID in memory. Do not persist it across sessions.
+- Approval and loaded-skill state live in the core session store. Do not add a second
+  in-memory copy inside this plugin.
 - The prompt hook must be idempotent: do not add the mention twice.
 - The tool gate must not block `skill` calls that load the orchestrator, or the session can
   never become approved.
+- Approval happens after a successful `skill` load or when the prompt/context hook injects
+  the orchestrator. Do not approve on a failed load.
 - The plugin must not require network access during `setup`.
 - Errors must name the skill and the action the caller should take.
 
 ## Testing
 
-There is no unit test harness yet. Before opening a pull request:
+Unit tests use the mock context from `@raulmoracode/opencode-core/testing`:
 
 ```sh
-pnpm typecheck
+pnpm test
+pnpm build
 opencode plugin list
 opencode reload
 ```
 
 Check that the plugin loads without errors and that `opencode plugin list` reports
-`raulmoracode.require-orchestrator`. If you change the hooks, test the prompt path and the
-tool-gate path manually in a session.
+`raulmoracode.require`.
 
 ## Change guidance
 
 - Keep the hook logic small and synchronous where possible.
 - Read the current OpenCode plugin API before changing `ctx.skill.list()` or hook
   signatures. The current response shape is `{ data }`.
+- Put shared helpers in `packages/core`, not in this plugin.
 - Update the package `README.md` and the root `CHANGELOG.md` for user-visible changes.

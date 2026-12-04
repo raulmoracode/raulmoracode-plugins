@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { matchAnyGlob, matchGlob } from "../src/glob.js";
+import { matchAnyGlob, matchGlob } from "../src/glob";
 
 describe("matchGlob", () => {
   it("matches a file at the root and nested", () => {
     expect(matchGlob("src/index.ts", "**/*.ts")).toBe(true);
     expect(matchGlob("index.ts", "**/*.ts")).toBe(true);
-    expect(matchGlob("src/index.js", "**/*.ts")).toBe(false);
+    expect(matchGlob("src/index", "**/*.ts")).toBe(false);
   });
 
   it("matches a directory subtree", () => {

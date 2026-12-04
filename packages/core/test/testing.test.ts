@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createMockContext, runPromptHook } from "../src/testing.js";
+import { createMockContext, runPromptHook } from "../src/testing";
 
 describe("createMockContext", () => {
   it("captures hooks, messages, instructions and skills", async () => {
