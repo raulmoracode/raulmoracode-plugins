@@ -143,6 +143,13 @@ It reads the latest assistant message with token data and the active model metad
 view lives in `src/index.tsx`; the calculations live in `src/logic.ts` and are unit
 tested. It does not use `packages/core`.
 
+## skills
+
+`plugins/skills` is a TUI plugin. It appends the skills activated for the current chat
+turn to the sidebar. It seeds from the latest user message and `SessionMessageSkill`
+entries, follows `session.skill.activated` live, resets on `session.execution.started`
+and supports an `ignore` option. The reducer lives in `src/logic.ts` and is unit tested.
+
 ## Packages and dependencies
 
 - Every directory under `plugins/` is a workspace package.

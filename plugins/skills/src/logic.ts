@@ -1,0 +1,128 @@
+export const MAX_SKILLS = 20;
+
+export interface SkillRef {
+  readonly id?: string;
+  readonly name: string;
+}
+
+export interface SkillsState {
+  readonly skills: readonly SkillRef[];
+}
+
+export function emptyState(): SkillsState {
+  return { skills: [] };
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function reset(_state: SkillsState): SkillsState {
+  return emptyState();
+}
+
+export function parseSkill(value: unknown): SkillRef | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+
+  const name = readString(value.name) ?? readString(value.skill);
+  if (!name) {
+    return undefined;
+  }
+
+  const id = readString(value.skill) ?? readString(value.id);
+
+  return id ? { id, name } : { name };
+}
+
+export function addSkill(state: SkillsState, value: unknown): SkillsState {
+  const skill = parseSkill(value);
+  if (!skill) {
+    return state;
+  }
+
+  const index = state.skills.findIndex((entry) => entry.name === skill.name);
+  if (index >= 0) {
+    const existing = state.skills[index];
+    if (existing && !existing.id && skill.id) {
+      const skills = state.skills.slice();
+      skills[index] = { ...existing, id: skill.id };
+      return { skills };
+    }
+    return state;
+  }
+
+  if (state.skills.length >= MAX_SKILLS) {
+    return state;
+  }
+
+  return { skills: [...state.skills, skill] };
+}
+
+export function seedFromMessages(state: SkillsState, messages: unknown): SkillsState {
+  const list = Array.isArray(messages) ? messages : [];
+
+  let userIndex = -1;
+  for (let index = list.length - 1; index >= 0; index--) {
+    const message = list[index];
+    if (isRecord(message) && message.type === "user") {
+      userIndex = index;
+      break;
+    }
+  }
+
+  if (userIndex < 0) {
+    return state;
+  }
+
+  let next = state;
+  const user = list[userIndex];
+  if (isRecord(user) && Array.isArray(user.skills)) {
+    for (const skill of user.skills) {
+      next = addSkill(next, skill);
+    }
+  }
+
+  for (let index = userIndex + 1; index < list.length; index++) {
+    const message = list[index];
+    if (isRecord(message) && message.type === "skill") {
+      next = addSkill(next, message);
+    }
+  }
+
+  return next;
+}
+
+export function visibleSkills(
+  state: SkillsState,
+  ignore: readonly string[] = [],
+): readonly SkillRef[] {
+  const ignored = new Set(ignore);
+  return state.skills.filter((skill) => !ignored.has(skill.name)).slice(0, MAX_SKILLS);
+}
+
+export function parseIgnore(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const names = new Set<string>();
+  for (const item of value) {
+    const name = readString(item);
+    if (name) {
+      names.add(name);
+    }
+  }
+
+  return [...names];
+}
+
+function readString(value: unknown): string | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}

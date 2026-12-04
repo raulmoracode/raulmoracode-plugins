@@ -1,0 +1,55 @@
+# skills
+
+OpenCode TUI sidebar plugin that shows which skills were activated in the current chat turn.
+
+## What it shows
+
+- A `Skills` header followed by one `→ <name>` line per activated skill.
+- Skills in activation order, deduplicated by name.
+- Nothing at all when no skill is active in the current turn.
+
+## How it works
+
+- `session.skill.activated` adds a skill as it loads.
+- `session.execution.started` resets the list at the start of a new turn.
+- On mount and whenever messages change, it seeds the list from the latest user
+  message's prompt-selected skills and every `type: "skill"` message after it.
+- Only skill ids and names are kept. Prompt text and file content are never recorded.
+- State is tracked per session, so switching chats does not mix their skills.
+- At most 20 skills are shown.
+
+## Options
+
+`ignore` hides skill names from the block:
+
+```json
+{
+  "package": "../plugins/skills",
+  "options": {
+    "ignore": ["example-skill"]
+  }
+}
+```
+
+Names are matched exactly and the option defaults to `[]`.
+
+## Install
+
+Requires OpenCode 2.0 or newer. From this workspace, point the config at the package:
+
+```json
+{
+  "package": "../plugins/skills"
+}
+```
+
+The published package is `@raulmoracode/opencode-skills`.
+
+## Package
+
+- Name: `@raulmoracode/opencode-skills`
+- Plugin ID: `raulmoracode.skills`
+- Source entrypoint: `src/index.tsx`
+- Package entrypoint: `dist/tui.tsx`
+- Shared runtime: none. TUI plugins are copied without bundling; Solid and `@opentui/*`
+  are provided by OpenCode at runtime.

@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import {
+  addSkill,
+  emptyState,
+  MAX_SKILLS,
+  parseIgnore,
+  reset,
+  type SkillsState,
+  seedFromMessages,
+  visibleSkills,
+} from "../src/logic";
+
+function names(state: SkillsState): string[] {
+  return state.skills.map((skill) => skill.name);
+}
+
+describe("addSkill", () => {
+  it("keeps skills in load order and deduplicates by name", () => {
+    let state = emptyState();
+    state = addSkill(state, { id: "a", name: "alpha" });
+    state = addSkill(state, { name: "beta" });
+    state = addSkill(state, { id: "a-again", name: "alpha" });
+
+    expect(names(state)).toEqual(["alpha", "beta"]);
+    expect(state.skills[0]?.id).toBe("a");
+  });
+
+  it("fills a missing id without changing the order", () => {
+    let state = emptyState();
+    state = addSkill(state, { name: "alpha" });
+    state = addSkill(state, { id: "beta-id", name: "beta" });
+    state = addSkill(state, { id: "alpha-id", name: "alpha" });
+
+    expect(names(state)).toEqual(["alpha", "beta"]);
+    expect(state.skills[0]?.id).toBe("alpha-id");
+    expect(state.skills[1]?.id).toBe("beta-id");
+  });
+
+  it("reads the skill id from a skill message", () => {
+    const state = addSkill(emptyState(), {
+      id: "message-id",
+      type: "skill",
+      skill: "skill-id",
+      name: "Alpha",
+    });
+
+    expect(state.skills).toEqual([{ id: "skill-id", name: "Alpha" }]);
+  });
+
+  it("ignores malformed entries", () => {
+    let state = emptyState();
+    state = addSkill(state, undefined);
+    state = addSkill(state, { name: "" });
+    state = addSkill(state, { name: 12 });
+    state = addSkill(state, "alpha");
+
+    expect(state.skills).toEqual([]);
+  });
+
+  it("stops at the cap", () => {
+    let state = emptyState();
+    for (let index = 1; index <= MAX_SKILLS + 5; index++) {
+      state = addSkill(state, { name: `skill-${index}` });
+    }
+
+    expect(state.skills).toHaveLength(MAX_SKILLS);
+    expect(state.skills[0]?.name).toBe("skill-1");
+    expect(state.skills[state.skills.length - 1]?.name).toBe(`skill-${MAX_SKILLS}`);
+
+    state = addSkill(state, { name: "extra" });
+    expect(state.skills).toHaveLength(MAX_SKILLS);
+  });
+});
+
+describe("reset", () => {
+  it("clears the accumulated skills", () => {
+    const state = addSkill(emptyState(), { id: "a", name: "alpha" });
+    expect(names(reset(state))).toEqual([]);
+  });
+});
+
+describe("seedFromMessages", () => {
+  it("seeds from the latest user message and later skill messages", () => {
+    const state = seedFromMessages(emptyState(), [
+      { type: "user", skills: [{ id: "old", name: "Old Skill" }] },
+      { type: "assistant" },
+      { type: "skill", id: "message-1", skill: "old-skill", name: "Old Skill" },
+      {
+        type: "user",
+        skills: [
+          { id: "a", name: "Alpha" },
+          { id: "b", name: "Beta" },
+        ],
+      },
+      { type: "skill", id: "message-2", skill: "c", name: "Gamma" },
+      { type: "skill", id: "message-3", skill: "a", name: "Alpha" },
+    ]);
+
+    expect(names(state)).toEqual(["Alpha", "Beta", "Gamma"]);
+    expect(state.skills[0]?.id).toBe("a");
+    expect(state.skills[1]?.id).toBe("b");
+    expect(state.skills[2]?.id).toBe("c");
+  });
+
+  it("returns the state unchanged without a user message", () => {
+    const state = addSkill(emptyState(), { id: "a", name: "alpha" });
+    const messages = [{ type: "skill", id: "message-1", skill: "b", name: "Beta" }];
+
+    expect(seedFromMessages(state, messages)).toBe(state);
+  });
+
+  it("returns the state unchanged for malformed input", () => {
+    const state = emptyState();
+    expect(seedFromMessages(state, undefined)).toBe(state);
+    expect(seedFromMessages(state, "messages")).toBe(state);
+    expect(seedFromMessages(state, [null, 1, { type: "user", skills: "nope" }])).toBe(state);
+  });
+});
+
+describe("visibleSkills", () => {
+  it("filters names in the ignore list", () => {
+    let state = emptyState();
+    state = addSkill(state, { id: "a", name: "alpha" });
+    state = addSkill(state, { id: "b", name: "beta" });
+    state = addSkill(state, { id: "c", name: "gamma" });
+
+    expect(visibleSkills(state, ["beta"]).map((skill) => skill.name)).toEqual(["alpha", "gamma"]);
+    expect(visibleSkills(state)).toHaveLength(3);
+  });
+
+  it("applies the cap to the visible list", () => {
+    let state = emptyState();
+    for (let index = 1; index <= MAX_SKILLS + 5; index++) {
+      state = addSkill(state, { name: `skill-${index}` });
+    }
+
+    expect(visibleSkills(state)).toHaveLength(MAX_SKILLS);
+  });
+});
+
+describe("parseIgnore", () => {
+  it("keeps non-empty string names only", () => {
+    expect(parseIgnore(["alpha", " alpha ", "beta", 1, null, ""])).toEqual(["alpha", "beta"]);
+    expect(parseIgnore(undefined)).toEqual([]);
+  });
+});

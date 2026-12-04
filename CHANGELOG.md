@@ -27,6 +27,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `git` plugin requiring `git-workflow` for git changes and `safe-git` for destructive
   operations.
 - `context` TUI plugin showing the context bar, window and session cost in the sidebar.
+- `skills` TUI plugin listing the skills activated for the current chat turn.
 - TUI plugin support in the build: `exports["./tui"]` is copied to `dist/tui.tsx` without
   bundling, with catalog entries for `solid-js`, `@opentui/core` and `@opentui/solid`.
 
