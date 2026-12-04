@@ -27,4 +27,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `git` plugin requiring `git-workflow` for git changes and `safe-git` for destructive
   operations.
 
+### Fixed
+
+- `policy` now honors the orchestrator `max-depth` and supports a `maxDepth` override.
+- The release workflow runs the test suite before publishing.
+
+### Changed
+
+- Documentation now matches the six-plugin suite, the esbuild bundle step, the service
+  restart needed for a new plugin directory, and the CI/release check set.
+
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main

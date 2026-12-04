@@ -23,8 +23,7 @@ loading model. Read [CONTRIBUTING.md](CONTRIBUTING.md) before preparing a change
   tests.
 - Commit messages are validated by commitlint. Use one of the 16 workflow prefixes and keep
   the header under 100 characters.
-- Prefer the existing conventions over new abstractions. A shared runtime package is
-  justified only when a second plugin needs it.
+- Put shared runtime code in `packages/core`; do not duplicate it across plugins.
 - Update `CHANGELOG.md` for user-visible changes.
 - Update the plugin's `AGENTS.md` when its behavior, entrypoint or invariants change.
 
@@ -32,10 +31,9 @@ loading model. Read [CONTRIBUTING.md](CONTRIBUTING.md) before preparing a change
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm lint
-pnpm typecheck
-pnpm test
+pnpm check
 ```
 
-`opencode plugin list` should show the local plugin after a change. Use
-`opencode reload` or `/reload` to reload the server.
+`pnpm check` runs lint, typecheck, tests and the plugin build. `opencode plugin list` should
+show all configured plugins. Editing a loaded plugin needs `pnpm build` and `opencode reload`
+(or `/reload`); adding a new plugin directory needs a service restart.
