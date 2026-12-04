@@ -19,7 +19,7 @@ copying shared tooling into every project that uses it.
 │       ├── src/index.ts           # server-side plugin implementation
 │       └── tsconfig.json
 ├── package.json                   # workspace scripts and shared dev tooling
-├── pnpm-workspace.yaml            # workspace globs and dependency catalog
+├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
 ├── tsconfig.base.json             # shared TypeScript compiler options
 ├── ARCHITECTURE.md
 ├── CONTRIBUTING.md
@@ -82,10 +82,23 @@ uses `https://raulmoracode.github.io/raulmoracode-skills/`.
 ## Packages and dependencies
 
 - Every directory under `plugins/` is a workspace package.
+- `pnpm-workspace.yaml` defines a catalog for shared versions. Plugins reference the
+  catalog with `catalog:` instead of repeating ranges.
+- `minimumReleaseAge: 1440` delays newly published versions by one day as a supply-chain
+  safeguard.
 - TypeScript and Node types are root development dependencies. The OpenCode plugin SDK is
   declared by each plugin because it is part of that package's public surface; OpenCode
   provides the runtime copy.
 - The root package stays private. Plugin packages can be published independently.
+
+## Tooling
+
+Biome is the formatter and linter. `pnpm lint` checks the repository, `pnpm lint:fix`
+applies safe fixes and `pnpm format` rewrites formatting. `pnpm check` runs Biome and the
+workspace type check.
+
+`.node-version` pins the Node version used locally and in CI. `.editorconfig` and
+`.vscode/settings.json` keep editors aligned with the same rules.
 
 ## Adding a plugin
 

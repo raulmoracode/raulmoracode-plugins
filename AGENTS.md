@@ -13,9 +13,12 @@ loading model. Read [CONTRIBUTING.md](CONTRIBUTING.md) before preparing a change
 
 - Every committed change goes through issue, branch and pull request. Use the
   `git-workflow` flow and never commit directly to `main`.
-- Run `pnpm typecheck` before opening a pull request. If a check cannot run, say so.
+- Run `pnpm check` before opening a pull request. If a check cannot run, say so.
 - Use pnpm. Do not run npm or yarn installs in this repository.
 - Keep plugin packages independent. Do not import one plugin from another.
+- Put shared dependency versions in the `catalog` section of `pnpm-workspace.yaml`, not in
+  individual package manifests.
+- Do not bypass `minimumReleaseAge`. Add an exclusion only with a concrete reason.
 - Do not add secrets, tokens, customer data or internal hostnames to code, docs, prompts or
   tests.
 - Prefer the existing conventions over new abstractions. A shared runtime package is
@@ -27,7 +30,7 @@ loading model. Read [CONTRIBUTING.md](CONTRIBUTING.md) before preparing a change
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm typecheck
+pnpm check
 ```
 
 `opencode plugin list` should show the local plugin after a change. Use

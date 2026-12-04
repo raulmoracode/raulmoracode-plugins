@@ -13,5 +13,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `require-orchestrator` plugin, which requires the `raulmoracode-mode` skill before
   file changes and subagent launches.
 - Repository documentation, security policy, code ownership and agent instructions.
+- Biome, editor settings, a pinned Node version and a shared dependency catalog with a
+  one-day minimum release age.
 
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main
