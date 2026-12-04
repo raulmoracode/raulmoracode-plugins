@@ -1,0 +1,19 @@
+{
+  "name": "@raulmoracode/opencode-require-orchestrator",
+  "version": "0.1.0",
+  "description": "Requires the raulmoracode-mode orchestrator skill before OpenCode changes files or launches subagents.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@opencode/plugin": "latest"
+  }
+}
