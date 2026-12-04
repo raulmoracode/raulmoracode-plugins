@@ -1,0 +1,23 @@
+{
+  "name": "@raulmoracode/opencode-path",
+  "version": "0.1.0",
+  "description": "Requires domain skills before OpenCode edits matching paths.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@opencode/plugin": "catalog:"
+  },
+  "devDependencies": {
+    "@raulmoracode/opencode-core": "workspace:*"
+  }
+}

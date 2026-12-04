@@ -1,0 +1,37 @@
+# path
+
+OpenCode plugin that requires a domain skill before editing matching files.
+
+## Behavior
+
+- Checks `write`, `edit` and `apply_patch`.
+- Maps a glob to a required skill.
+- Uses the first matching rule.
+- Warns by default; `mode: "block"` rejects the write until the skill is loaded.
+- Fails open when a rule references a skill that does not exist.
+- Ignores `shell` commands and read-only tools.
+
+## Configuration
+
+```json
+{
+  "package": "../plugins/path",
+  "options": {
+    "mode": "warn",
+    "rules": [
+      { "glob": "**/*.kicad_pcb", "skill": "kicad" },
+      { "glob": "web/**", "skill": "frontend-engineering" }
+    ]
+  }
+}
+```
+
+`mode` defaults to `warn`. Start in `warn`, confirm the rules, then switch to `block`.
+
+## Package
+
+- Name: `@raulmoracode/opencode-path`
+- Plugin ID: `raulmoracode.path`
+- Source entrypoint: `src/index.ts`
+- Package entrypoint: `dist/index.js`
+- Shared runtime: `@raulmoracode/opencode-core` (bundled at build time)
