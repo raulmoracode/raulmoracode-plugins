@@ -27,8 +27,9 @@ as possible.
 In scope:
 
 - the plugin runtime code under `plugins/`
+- the shared runtime code under `packages/core`
 - the loading and configuration examples in this repository
-- the CI and release workflows
+- the build script and the CI and release workflows
 
 Out of scope:
 

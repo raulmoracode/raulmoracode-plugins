@@ -10,19 +10,25 @@ copying shared tooling into every project that uses it.
 
 ```text
 .
+├── .github/                       # CI, release and Dependabot configuration
 ├── .opencode/opencode.json        # loads local plugins from this workspace
+├── .editorconfig
+├── .node-version
+├── biome.json                     # formatter and linter
+├── commitlint.config.mjs          # commit-msg validation
+├── packages/
+│   └── core/                      # shared runtime for the plugin suite
 ├── plugins/
-│   └── require/                   # one package per plugin
-│       ├── AGENTS.md              # agent instructions for this plugin
-│       ├── package.json           # package metadata and OpenCode entrypoint
-│       ├── README.md              # user-facing behavior and installation
-│       ├── src/index.ts           # server-side plugin implementation
-│       └── tsconfig.json
+│   ├── require/                   # one package per plugin
+│   ├── policy/
+│   ├── path/
+│   ├── doctor/
+│   ├── usage/
+│   └── git/
+├── scripts/build.mjs              # esbuild plugin bundles
 ├── package.json                   # workspace scripts and shared dev tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
 ├── tsconfig.base.json             # shared TypeScript compiler options
-├── packages/
-│   └── core/                      # shared runtime for the plugin suite
 ├── ARCHITECTURE.md
 ├── CONTRIBUTING.md
 └── README.md
@@ -36,12 +42,21 @@ This repository uses the explicit path in `.opencode/opencode.json`:
 
 ```json
 {
-  "plugins": ["../plugins/require"]
+  "plugins": [
+    "../plugins/require",
+    "../plugins/policy",
+    "../plugins/path",
+    "../plugins/doctor",
+    "../plugins/usage",
+    "../plugins/git"
+  ]
 }
 ```
 
-The path is relative to the config file, so `.opencode/opencode.json` resolves to
-`plugins/require` at the repository root.
+The paths are relative to the config file, so `.opencode/opencode.json` resolves to the
+six `plugins/*` directories at the repository root. Keep `require` first: it owns the
+prompt/context approval. Keep `doctor` after `policy` and `path` so it can read the
+options they register during setup.
 
 For each plugin, OpenCode:
 
@@ -63,6 +78,10 @@ and `@opentui/solid` at runtime. A TUI plugin must be self-contained: a `package
 import would reach the loader raw. `scripts/build.mjs` detects `exports["./tui"]` and
 copies the whole `src/` directory, renaming `index.tsx` to `tui.tsx`.
 
+Editing a loaded plugin's source requires `pnpm build` and `opencode reload`. Adding or
+removing a plugin directory requires a service restart: the loader discovers new paths at
+startup, not from a config reload alone.
+
 Plugins run inside the OpenCode server. They can use `ctx` to read skills, sessions,
 tools and configuration, but they do not receive the HTTP server or the terminal UI.
 
@@ -71,8 +90,8 @@ tools and configuration, but they do not receive the HTTP server or the terminal
 Each plugin owns one behavior and stays independent from the others:
 
 - It must not import another plugin package.
-- It should keep shared code in its own package until a second consumer proves the
-  abstraction is real.
+- Put code shared by two or more plugins in `packages/core`; do not duplicate it across
+  plugins.
 - It must not require secrets at load time. Read credentials only when an action needs
   them and keep them out of logs, prompts and errors.
 - It must be cheap to load. Do network or filesystem work inside a hook or an explicit
@@ -88,7 +107,7 @@ Each plugin owns one behavior and stays independent from the others:
   prompt hook.
 - The `execute.before` tool hook rejects `write`, `edit`, `apply_patch`, `subagent` and
   `task` calls until the session has loaded the skill.
-- Approved sessions are tracked in memory, per session ID.
+- Approval and loaded-skill state live in the core session store, per session ID.
 
 The skill itself must be available from the configured skills catalog. This repository
 uses `https://raulmoracode.github.io/raulmoracode-skills/`.
@@ -98,7 +117,8 @@ uses `https://raulmoracode.github.io/raulmoracode-skills/`.
 `plugins/policy` enforces the orchestrator composition:
 
 - one orchestrator skill per session;
-- no nested subagents when `max-depth` is 1;
+- the `max-depth` from the orchestrator composition (default `1`), with a `maxDepth`
+  option override; a subagent is rejected when its child would exceed that depth;
 - the `support-limit` budget, warning by default and blocking in `mode: "block"`.
 
 It reads composition metadata through `SkillCatalog`, records successful skill loads in
@@ -116,7 +136,7 @@ the session. Shell commands and read-only tools are not gated.
 `plugins/doctor` registers `/doctor`, an offline validation command. It checks duplicate
 skill IDs, missing content, malformed composition blocks, required skills and path rules,
 then reports the active plugins and policy mode. It reads the options registered by the
-other plugins in `packages/core`.
+other plugins in `packages/core`; load it after `policy` and `path` so those options exist.
 
 ## usage
 
@@ -142,6 +162,20 @@ chained commands and common `gh` namespaces. It is a guardrail, not a security b
 It reads the latest assistant message with token data and the active model metadata. The
 view lives in `src/index.tsx`; the calculations live in `src/logic.ts` and are unit
 tested. It does not use `packages/core`.
+
+## tokens
+
+`plugins/tokens` is a TUI plugin. It appends a collapsible session token summary to the
+sidebar: total tokens and cost, plus per-model rows when expanded. It uses the upstream
+session-tokens formula (`input + output + reasoning + cache.write`), deduplicates
+messages by id and persists the open state in `context.storage.store`.
+
+## vscode
+
+`plugins/vscode` is a TUI plugin. It appends one clickable line to the sidebar that opens
+the session folder in Visual Studio Code on macOS. It prefers the `code` CLI and falls
+back to `open -a "Visual Studio Code"`. Path resolution and the launch plan are pure
+functions in `src/logic.ts`; the plugin never builds a shell string.
 
 ## skills
 
@@ -194,19 +228,21 @@ characters.
 ## Adding a plugin
 
 1. Create `plugins/<name>/` with the package layout described in the README.
-2. Add an `AGENTS.md` that explains the plugin's behavior, entrypoint and invariants.
-3. Add the directory to `.opencode/opencode.json`.
-4. Add a typecheck script, install, and run `pnpm typecheck`.
+2. Add a `README.md` and an `AGENTS.md` that explain the plugin's behavior, entrypoint and
+   invariants.
+3. Add the directory to `.opencode/opencode.json`, after `require` and before `doctor`.
+4. Add a typecheck script, install, build and run `pnpm check`.
 5. Open an issue, branch and pull request through `git-workflow`.
 
 ## CI/CD
 
-CI runs `pnpm install --frozen-lockfile`, `pnpm lint` and `pnpm typecheck` on every pull
-request and on `main`. The workflow is `.github/workflows/ci.yml`.
+CI runs `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck` and `pnpm test` on
+every pull request and on `main`. The workflow is `.github/workflows/ci.yml`.
 
 Releases are tag-driven. A `v*` tag or a manual dispatch runs the same checks and publishes
-the workspace packages to npm with provenance. Publishing requires the `NPM_TOKEN`
-repository secret. The workflow is `.github/workflows/release.yml`.
+the public plugin packages to npm with provenance. The private `packages/core` is bundled
+into each plugin and is not published. Publishing requires the `NPM_TOKEN` repository
+secret. The workflow is `.github/workflows/release.yml`.
 
 Dependabot checks npm dependencies and GitHub Actions weekly. It opens grouped minor and
 patch updates and keeps major updates separate.
@@ -215,10 +251,10 @@ patch updates and keeps major updates separate.
 
 ### Turborepo is deferred
 
-A pnpm workspace with recursive scripts is enough for one plugin package. Turborepo earns
-its complexity when there are several packages with expensive build or test tasks and the
-CI cache saves real time. Revisit when the workspace has multiple plugins and the check
-job becomes the bottleneck.
+A pnpm workspace with recursive scripts is still enough for six small plugin packages with
+a fast typecheck, test and esbuild step. Turborepo earns its complexity when packages have
+expensive build or test tasks and the CI cache saves real time. Revisit when the check job
+becomes the bottleneck.
 
 ### Shared runtime is now justified
 

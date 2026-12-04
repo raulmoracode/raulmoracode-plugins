@@ -16,6 +16,7 @@ const PLUGIN_ID = "raulmoracode.policy";
 interface PolicyOptions {
   mode?: "warn" | "block";
   defaultSupportLimit?: number;
+  maxDepth?: number;
   enforceDepth?: boolean;
 }
 
@@ -36,12 +37,40 @@ export default Plugin.define({
       return composition?.supportLimit?.max ?? defaultSupportLimit;
     }
 
-    async function isChildSession(sessionID: string): Promise<boolean> {
-      try {
-        const session = await ctx.session.get({ sessionID });
-        return Boolean(session.parentID);
-      } catch {
-        return false;
+    async function maxDepth(): Promise<number> {
+      if (typeof options.maxDepth === "number" && options.maxDepth >= 1) {
+        return Math.floor(options.maxDepth);
+      }
+
+      const composition = await catalog.composition(ORCHESTRATOR);
+      return composition?.maxDepth ?? 1;
+    }
+
+    async function sessionDepth(sessionID: string): Promise<number> {
+      let depth = 0;
+      let current = sessionID;
+      const seen = new Set<string>();
+
+      while (true) {
+        if (seen.has(current)) {
+          return depth;
+        }
+        seen.add(current);
+
+        let parentID: string | undefined;
+        try {
+          const session = await ctx.session.get({ sessionID: current });
+          parentID = session.parentID;
+        } catch {
+          return depth;
+        }
+
+        if (!parentID) {
+          return depth;
+        }
+
+        depth += 1;
+        current = parentID;
       }
     }
 
@@ -110,10 +139,13 @@ export default Plugin.define({
       }
 
       if (SUBAGENT_TOOLS.has(event.tool) && enforceDepth) {
-        if (await isChildSession(event.sessionID)) {
+        const limit = await maxDepth();
+        const depth = await sessionDepth(event.sessionID);
+
+        if (depth + 1 > limit) {
           throw new Error(
-            "This session is already a subagent; max-depth is 1. " +
-              "Do not launch another subagent from a child session.",
+            `This session is at depth ${depth}; max-depth is ${limit}. ` +
+              "Do not launch another subagent from this session.",
           );
         }
       }

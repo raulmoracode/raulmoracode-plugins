@@ -44,6 +44,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Test
+        run: pnpm test
+
       - name: Publish
         run: pnpm --recursive publish --access public --no-git-checks --provenance
         env:
