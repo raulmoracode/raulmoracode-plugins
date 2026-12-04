@@ -163,6 +163,13 @@ It reads the latest assistant message with token data and the active model metad
 view lives in `src/index.tsx`; the calculations live in `src/logic.ts` and are unit
 tested. It does not use `packages/core`.
 
+## tokens
+
+`plugins/tokens` is a TUI plugin. It appends a collapsible session token summary to the
+sidebar: total tokens and cost, plus per-model rows when expanded. It uses the upstream
+session-tokens formula (`input + output + reasoning + cache.write`), deduplicates
+messages by id and persists the open state in `context.storage.store`.
+
 ## Packages and dependencies
 
 - Every directory under `plugins/` is a workspace package.
