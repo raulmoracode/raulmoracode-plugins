@@ -72,7 +72,7 @@ export default Plugin.define({
         return events;
       }
       const stored = await ctx.storage.get(STORAGE_KEY);
-      events = Array.isArray(stored) ? stored.filter(isUsageEvent) : [];
+      events = trim(Array.isArray(stored) ? stored.filter(isUsageEvent) : []);
       return events;
     }
 

@@ -50,7 +50,7 @@ opencode reload
 ```
 
 Check that the plugin loads without errors and that `opencode plugin list` reports
-`raulmoracode.require`.
+`raulmoracode.require` after a service restart.
 
 ## Change guidance
 

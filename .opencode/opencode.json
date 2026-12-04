@@ -8,6 +8,7 @@
     "../plugins/usage",
     "../plugins/git",
     "../plugins/context",
+    "../plugins/tokens",
     "../plugins/vscode"
   ],
   "skills": ["https://raulmoracode.github.io/raulmoracode-skills/"]
