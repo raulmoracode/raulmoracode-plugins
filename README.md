@@ -1,2 +1,68 @@
 # raulmoracode-plugins
-OpenCode plugins by raulmoracode
+
+A pnpm workspace of OpenCode plugins.
+
+## Layout
+
+```text
+.
+├── .opencode/opencode.json        # loads this repo's local plugins
+├── pnpm-workspace.yaml            # plugins/* are workspace packages
+├── tsconfig.base.json             # shared TypeScript settings
+└── plugins/
+    └── require-orchestrator/      # one package per plugin
+        ├── package.json
+        ├── tsconfig.json
+        └── src/index.ts
+```
+
+Each directory under `plugins/` is an independent plugin package. Its
+`package.json` `exports` points at the plugin entrypoint; OpenCode loads that
+export when the directory is listed in `plugins` (or when it sits directly under
+`.opencode/plugins/`).
+
+## Plugins
+
+| Plugin | ID | Purpose |
+| --- | --- | --- |
+| [`require-orchestrator`](plugins/require-orchestrator/) | `raulmoracode.require-orchestrator` | Requires the `raulmoracode-mode` skill before file changes or subagent launches. |
+
+## Adding a plugin
+
+1. Create `plugins/<name>/` with a `package.json`:
+
+   ```json
+   {
+     "name": "@raulmoracode/opencode-<name>",
+     "version": "0.1.0",
+     "type": "module",
+     "exports": { ".": "./src/index.ts" },
+     "files": ["src"],
+     "scripts": { "typecheck": "tsc --project tsconfig.json" },
+     "dependencies": { "@opencode/plugin": "latest" }
+   }
+   ```
+
+2. Add the same `tsconfig.json` the existing plugin uses, and implement the
+   plugin in `src/index.ts` with `Plugin.define`.
+
+3. Add the directory to the `plugins` array in
+   [`.opencode/opencode.json`](.opencode/opencode.json). Paths are relative to
+   that config file.
+
+4. Install and typecheck:
+
+   ```sh
+   pnpm install
+   pnpm typecheck
+   ```
+
+## Development
+
+```sh
+pnpm install
+pnpm typecheck
+```
+
+OpenCode reloads project config and local plugins when watched files change.
+Use `/reload` in the TUI or `opencode reload` after changing a plugin.
