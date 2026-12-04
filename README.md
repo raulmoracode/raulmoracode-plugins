@@ -41,6 +41,7 @@ export when the directory is listed in `plugins` (or when it sits directly under
 | [`path`](plugins/path/)       | `raulmoracode.path`    | Requires a domain skill before editing files that match a glob.                  |
 | [`doctor`](plugins/doctor/)   | `raulmoracode.doctor`  | Validates the skill catalog and plugin configuration through `/doctor`.          |
 | [`usage`](plugins/usage/)     | `raulmoracode.usage`   | Records local skill usage and recent tool errors through `/usage`.               |
+| [`git`](plugins/git/)         | `raulmoracode.git`     | Requires `git-workflow` for git changes and `safe-git` for destructive ones.     |
 
 ## Adding a plugin
 

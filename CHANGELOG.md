@@ -24,5 +24,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `path` plugin for glob-to-skill rules on mutating file tools.
 - `doctor` plugin with an offline `/doctor` catalog and configuration check.
 - `usage` plugin with a local skill/error log and a `/usage` summary.
+- `git` plugin requiring `git-workflow` for git changes and `safe-git` for destructive
+  operations.
 
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main

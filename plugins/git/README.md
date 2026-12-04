@@ -1,0 +1,40 @@
+# git
+
+OpenCode plugin that routes git and GitHub changes through the workflow skills.
+
+## Behavior
+
+- Adds a persistent session reminder to use `git-workflow` for git and GitHub changes and
+  `safe-git` for destructive operations.
+- Allows read-only commands by default.
+- Requires `git-workflow` for mutating `git` and `gh` commands.
+- Requires `safe-git` for destructive commands such as `reset --hard`, `clean -fd`,
+  `push --force`, `branch -D` and `stash drop`.
+- Detects `git -C`, chained commands and common `gh` namespaces.
+
+This is a guardrail, not a security boundary. Shell indirection such as nested `sh -c`
+can still hide a command.
+
+## Configuration
+
+```json
+{
+  "package": "../plugins/git",
+  "options": {
+    "requireForReadOnly": false,
+    "requireSafeGitForDestructive": true,
+    "remind": true
+  }
+}
+```
+
+Set `requireForReadOnly: true` if you want `git status` and `git diff` to require
+`git-workflow` too.
+
+## Package
+
+- Name: `@raulmoracode/opencode-git`
+- Plugin ID: `raulmoracode.git`
+- Source entrypoint: `src/index.ts`
+- Package entrypoint: `dist/index.js`
+- Shared runtime: `@raulmoracode/opencode-core` (bundled at build time)
