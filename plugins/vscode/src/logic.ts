@@ -47,3 +47,22 @@ export function formatError(error: unknown): string {
 
   return trimmed ? `VS Code: ${trimmed}` : "VS Code: could not open the session folder";
 }
+
+/**
+ * True when `directory` is the project root or a directory inside it.
+ * The TUI keeps a plugin registered for the whole process, so every sidebar
+ * contribution has to decide whether the current session belongs to its project.
+ */
+export function isWithinProject(directory: unknown, projectDirectory: string): boolean {
+  if (typeof directory !== "string" || directory.length === 0) {
+    return false;
+  }
+
+  const path = normalizeProjectPath(directory);
+  const root = normalizeProjectPath(projectDirectory);
+  return root.length > 0 && (path === root || path.startsWith(`${root}/`));
+}
+
+function normalizeProjectPath(value: string): string {
+  return value.replace(/\\/g, "/").replace(/\/+$/, "");
+}

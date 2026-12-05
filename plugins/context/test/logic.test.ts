@@ -5,6 +5,7 @@ import {
   contextPercent,
   formatInt,
   formatMoney,
+  isWithinProject,
   messageTokenCount,
   outputTokens,
   safeNumber,
@@ -103,5 +104,27 @@ describe("formatters", () => {
   it("formats money", () => {
     expect(formatMoney(1.239)).toBe("$1.24");
     expect(formatMoney(0)).toBe("$0.00");
+  });
+});
+
+describe("isWithinProject", () => {
+  it("accepts the project root and its descendants", () => {
+    expect(isWithinProject("/repo", "/repo")).toBe(true);
+    expect(isWithinProject("/repo/packages/app", "/repo")).toBe(true);
+    expect(isWithinProject("/repo/", "/repo")).toBe(true);
+    expect(isWithinProject("/repo/packages", "/repo/")).toBe(true);
+  });
+
+  it("rejects sibling and unrelated directories", () => {
+    expect(isWithinProject("/repo-other", "/repo")).toBe(false);
+    expect(isWithinProject("/other/repo", "/repo")).toBe(false);
+    expect(isWithinProject("/", "/repo")).toBe(false);
+  });
+
+  it("normalizes Windows separators and rejects missing values", () => {
+    expect(isWithinProject("C:\\repo\\app", "C:\\repo")).toBe(true);
+    expect(isWithinProject(undefined, "/repo")).toBe(false);
+    expect(isWithinProject("", "/repo")).toBe(false);
+    expect(isWithinProject("/repo", "")).toBe(false);
   });
 });

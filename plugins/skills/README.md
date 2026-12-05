@@ -18,6 +18,12 @@ OpenCode TUI sidebar plugin that shows which skills were activated in the curren
 - State is tracked per session, so switching chats does not mix their skills.
 - At most 20 skills are shown.
 
+## Scope
+
+The block only renders for sessions whose directory is the project that loaded the
+plugin. The TUI keeps plugin registrations for the process lifetime, so this check stops
+the widget leaking into sessions from another project.
+
 ## Options
 
 `ignore` hides skill names from the block:

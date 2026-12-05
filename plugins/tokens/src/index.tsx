@@ -7,6 +7,7 @@ import {
   formatInt,
   formatModelTotals,
   formatMoney,
+  isWithinProject,
   shortModelLabel,
   type UsageMessage,
 } from "./logic";
@@ -103,9 +104,18 @@ function View(props: { sessionID: string }) {
 export default Plugin.define({
   id: "raulmoracode.tokens",
   setup(context) {
+    const projectDirectory =
+      context.location?.directory ?? context.data.location.default().directory;
+
     context.ui.slot({
       append: "sidebar.content",
-      render: (input) => <View sessionID={input.sessionID} />,
+      render: (input) => {
+        const directory = context.data.session.get(input.sessionID)?.location.directory;
+        if (!isWithinProject(directory, projectDirectory)) {
+          return null;
+        }
+        return <View sessionID={input.sessionID} />;
+      },
     });
   },
 });

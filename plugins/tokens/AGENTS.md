@@ -18,6 +18,9 @@ cost rows (at most 10) when expanded.
 
 - Keep the no-op server entrypoint. OpenCode rejects a package with no server or GUI
   entrypoint before it reads `./tui`.
+- Scope the sidebar contribution to the project that loaded the plugin: render nothing
+  when the session's `location.directory` is outside it. The TUI keeps the registration
+  for the process lifetime.
 - Keep the plugin self-contained. Do not import `packages/core` or another plugin: the
   build copies `src/` to `dist/`, and a relative core import would reach the runtime
   loader raw.

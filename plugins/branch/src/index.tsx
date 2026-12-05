@@ -9,6 +9,7 @@ import {
   type IconMode,
   iconSet,
   issueUrl,
+  isWithinProject,
   parseIconMode,
   parseIssueNumber,
   parsePullRequestUrl,
@@ -283,9 +284,17 @@ export default Plugin.define({
   id: "raulmoracode.branch",
   setup(context) {
     const iconMode = parseIconMode(optionValue(context.options, "icons"));
+    const projectDirectory =
+      context.location?.directory ?? context.data.location.default().directory;
     context.ui.slot({
       append: "sidebar.content",
-      render: (input) => <View sessionID={input.sessionID} icons={iconMode} />,
+      render: (input) => {
+        const directory = context.data.session.get(input.sessionID)?.location.directory;
+        if (!isWithinProject(directory, projectDirectory)) {
+          return null;
+        }
+        return <View sessionID={input.sessionID} icons={iconMode} />;
+      },
     });
   },
 });

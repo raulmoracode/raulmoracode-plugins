@@ -15,6 +15,12 @@ with one click.
 
 macOS and Visual Studio Code only. There is no Zed, Cursor, Linux or WSL support.
 
+## Scope
+
+The line only renders for sessions whose directory is the project that loaded the plugin.
+The TUI keeps plugin registrations for the process lifetime, so this check stops the
+widget leaking into sessions from another project.
+
 ## How it resolves the folder
 
 1. The session's `subpath` is used when present. An absolute subpath is used as is; a
