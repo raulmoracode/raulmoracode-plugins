@@ -3,13 +3,18 @@ import {
   formatBranchLabel,
   iconSet,
   issueUrl,
+  issueViewArgs,
   isWithinProject,
   NERD_BRANCH_ICON,
+  NERD_ISSUE_CLOSED_ICON,
   NERD_ISSUE_ICON,
+  NERD_PULL_REQUEST_CLOSED_ICON,
   NERD_PULL_REQUEST_ICON,
+  NERD_PULL_REQUEST_MERGED_ICON,
   parseIconMode,
+  parseIssueClosed,
   parseIssueNumber,
-  parsePullRequestUrl,
+  parsePullRequest,
   parseRemoteUrl,
   parseRepoJson,
   pullRequestArgs,
@@ -75,10 +80,24 @@ describe("URL builders", () => {
       "list",
       "--head",
       "feat/35-branch",
+      "--state",
+      "all",
       "--json",
-      "number,url",
+      "number,url,state",
       "--limit",
       "1",
+    ]);
+  });
+
+  it("builds gh issue view arguments as an array", () => {
+    expect(issueViewArgs("raulmoracode/plugins", 35)).toEqual([
+      "issue",
+      "view",
+      "35",
+      "--repo",
+      "raulmoracode/plugins",
+      "--json",
+      "state",
     ]);
   });
 });
@@ -105,39 +124,79 @@ describe("icon selection", () => {
 
   it("accepts the text fallback", () => {
     expect(parseIconMode("text")).toBe("text");
-    expect(iconSet("text")).toEqual({ branch: "BR", pullRequest: "PR", issue: "#" });
+    expect(iconSet("text")).toEqual({
+      branch: "BR",
+      pullRequest: "PR",
+      pullRequestMerged: "MG",
+      pullRequestClosed: "CL",
+      issue: "#",
+      issueClosed: "OK",
+    });
   });
 
-  it("uses distinct Nerd Font glyphs for the branch, PR and issue", () => {
+  it("uses distinct Nerd Font glyphs for every state", () => {
     expect(iconSet("nerd")).toEqual({
       branch: NERD_BRANCH_ICON,
       pullRequest: NERD_PULL_REQUEST_ICON,
+      pullRequestMerged: NERD_PULL_REQUEST_MERGED_ICON,
+      pullRequestClosed: NERD_PULL_REQUEST_CLOSED_ICON,
       issue: NERD_ISSUE_ICON,
+      issueClosed: NERD_ISSUE_CLOSED_ICON,
     });
     expect(NERD_BRANCH_ICON).toBe("\u{F062C}");
     expect(NERD_PULL_REQUEST_ICON).toBe("\uF407");
+    expect(NERD_PULL_REQUEST_MERGED_ICON).toBe("\uF419");
+    expect(NERD_PULL_REQUEST_CLOSED_ICON).toBe("\uEBDA");
     expect(NERD_ISSUE_ICON).toBe("\uEB0C");
-    for (const icon of [NERD_BRANCH_ICON, NERD_PULL_REQUEST_ICON, NERD_ISSUE_ICON]) {
+    expect(NERD_ISSUE_CLOSED_ICON).toBe("\u{F05E1}");
+    for (const icon of [
+      NERD_BRANCH_ICON,
+      NERD_PULL_REQUEST_ICON,
+      NERD_PULL_REQUEST_MERGED_ICON,
+      NERD_PULL_REQUEST_CLOSED_ICON,
+      NERD_ISSUE_ICON,
+      NERD_ISSUE_CLOSED_ICON,
+    ]) {
       expect([...icon]).toHaveLength(1);
     }
   });
 });
 
 describe("command output parsing", () => {
-  it("reads the first pull request URL", () => {
-    expect(
-      parsePullRequestUrl(
-        '[{"number":35,"url":"https://github.com/raulmoracode/plugins/pull/35"}]',
-      ),
-    ).toBe("https://github.com/raulmoracode/plugins/pull/35");
+  const pullRequest = (state: string) =>
+    `[{"number":35,"url":"https://github.com/raulmoracode/plugins/pull/35","state":"${state}"}]`;
+
+  it("reads the pull request URL and state", () => {
+    expect(parsePullRequest(pullRequest("OPEN"))).toEqual({
+      url: "https://github.com/raulmoracode/plugins/pull/35",
+      state: "OPEN",
+    });
+    expect(parsePullRequest(pullRequest("MERGED"))?.state).toBe("MERGED");
+    expect(parsePullRequest(pullRequest("CLOSED"))?.state).toBe("CLOSED");
   });
 
-  it("returns null without a pull request", () => {
-    expect(parsePullRequestUrl("[]")).toBeNull();
-    expect(parsePullRequestUrl("{}")).toBeNull();
-    expect(parsePullRequestUrl("not json")).toBeNull();
-    expect(parsePullRequestUrl(undefined)).toBeNull();
-    expect(parsePullRequestUrl('[{"url":"https://example.com/pull/1"}]')).toBeNull();
+  it("defaults a missing or unknown state to OPEN", () => {
+    expect(
+      parsePullRequest('[{"url":"https://github.com/raulmoracode/plugins/pull/35"}]')?.state,
+    ).toBe("OPEN");
+    expect(parsePullRequest(pullRequest("UNKNOWN"))?.state).toBe("OPEN");
+  });
+
+  it("returns null without a valid pull request", () => {
+    expect(parsePullRequest("[]")).toBeNull();
+    expect(parsePullRequest("{}")).toBeNull();
+    expect(parsePullRequest("not json")).toBeNull();
+    expect(parsePullRequest(undefined)).toBeNull();
+    expect(parsePullRequest('[{"url":"https://example.com/pull/1"}]')).toBeNull();
+  });
+
+  it("reads the closed state of an issue", () => {
+    expect(parseIssueClosed('{"state":"CLOSED"}')).toBe(true);
+    expect(parseIssueClosed('{"state":"OPEN"}')).toBe(false);
+    expect(parseIssueClosed('{"state":"OTHER"}')).toBeNull();
+    expect(parseIssueClosed("{}")).toBeNull();
+    expect(parseIssueClosed("not json")).toBeNull();
+    expect(parseIssueClosed(undefined)).toBeNull();
   });
 
   it("reads nameWithOwner from gh repo view", () => {

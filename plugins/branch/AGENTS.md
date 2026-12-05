@@ -27,7 +27,9 @@ clickable.
 - Pure helpers live in `src/logic.ts` and are covered by `test/logic.test.ts`.
 - Use `append: "sidebar.content"`; do not replace the slot.
 - Keep the branch, pull request and issue glyphs distinct. The PR link must not reuse the
-  branch icon, and the text fallback uses `BR`, `PR` and `#`.
+  branch icon, and the text fallback uses `BR`, `PR`, `MG`, `CL`, `#` and `OK`.
+- Reflect state in the icon: a merged PR uses the merge glyph, a closed PR the closed
+  glyph, and a closed issue the check glyph.
 - Run commands with argument arrays through `execFile`, never with a shell string. Do not
   interpolate branch names, URLs or session paths into a command.
 - Never log credentials or command output. Failures show a generic toast.

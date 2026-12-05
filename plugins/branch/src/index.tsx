@@ -9,10 +9,13 @@ import {
   type IconMode,
   iconSet,
   issueUrl,
+  issueViewArgs,
   isWithinProject,
+  type PullRequestInfo,
   parseIconMode,
+  parseIssueClosed,
   parseIssueNumber,
-  parsePullRequestUrl,
+  parsePullRequest,
   parseRemoteUrl,
   parseRepoJson,
   pullRequestArgs,
@@ -64,12 +67,28 @@ async function resolveRepo(directory: string): Promise<string | null> {
   }
 }
 
-async function resolvePullRequest(directory: string, branch: string): Promise<string | null> {
+async function resolvePullRequest(
+  directory: string,
+  branch: string,
+): Promise<PullRequestInfo | null> {
   try {
     const output = await run("gh", pullRequestArgs(branch), directory);
-    return parsePullRequestUrl(output);
+    return parsePullRequest(output);
   } catch {
     return null;
+  }
+}
+
+async function resolveIssueClosed(
+  directory: string,
+  repo: string,
+  number: number,
+): Promise<boolean> {
+  try {
+    const output = await run("gh", issueViewArgs(repo, number), directory);
+    return parseIssueClosed(output) === true;
+  } catch {
+    return false;
   }
 }
 
@@ -91,6 +110,7 @@ function View(props: { sessionID: string; icons: IconMode }) {
   let disposed = false;
   let repoRequest = 0;
   let pullRequestRequest = 0;
+  let issueRequest = 0;
 
   const session = createMemo(() => context.data.session.get(props.sessionID));
   const location = createMemo(() => {
@@ -100,13 +120,16 @@ function View(props: { sessionID: string; icons: IconMode }) {
   const branch = createMemo(() => context.data.location.vcs.info(location())?.branch.current);
 
   const [repo, setRepo] = createSignal<string | null>(null);
-  const [pullRequest, setPullRequest] = createSignal<string | null>(null);
+  const [pullRequest, setPullRequest] = createSignal<PullRequestInfo | null>(null);
+  const [issueClosed, setIssueClosed] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
 
   const repoCache = new Map<string, string | null>();
   const repoPending = new Map<string, Promise<string | null>>();
-  const pullRequestCache = new Map<string, string | null>();
-  const pullRequestPending = new Map<string, Promise<string | null>>();
+  const pullRequestCache = new Map<string, PullRequestInfo | null>();
+  const pullRequestPending = new Map<string, Promise<PullRequestInfo | null>>();
+  const issueStateCache = new Map<string, boolean>();
+  const issueStatePending = new Map<string, Promise<boolean>>();
 
   function loadRepo(directory: string): Promise<string | null> {
     const cached = repoCache.get(directory);
@@ -128,23 +151,45 @@ function View(props: { sessionID: string; icons: IconMode }) {
     return request;
   }
 
-  function loadPullRequest(directory: string, branchName: string): Promise<string | null> {
-    const cached = pullRequestCache.get(branchName);
+  function loadPullRequest(directory: string, branchName: string): Promise<PullRequestInfo | null> {
+    const key = `${directory}\0${branchName}`;
+    const cached = pullRequestCache.get(key);
     if (cached !== undefined) {
       return Promise.resolve(cached);
     }
 
-    const pending = pullRequestPending.get(branchName);
+    const pending = pullRequestPending.get(key);
     if (pending) {
       return pending;
     }
 
     const request = resolvePullRequest(directory, branchName).then((value) => {
-      pullRequestCache.set(branchName, value);
-      pullRequestPending.delete(branchName);
+      pullRequestCache.set(key, value);
+      pullRequestPending.delete(key);
       return value;
     });
-    pullRequestPending.set(branchName, request);
+    pullRequestPending.set(key, request);
+    return request;
+  }
+
+  function loadIssueState(directory: string, repoName: string, number: number): Promise<boolean> {
+    const key = `${repoName}#${number}`;
+    const cached = issueStateCache.get(key);
+    if (cached !== undefined) {
+      return Promise.resolve(cached);
+    }
+
+    const pending = issueStatePending.get(key);
+    if (pending) {
+      return pending;
+    }
+
+    const request = resolveIssueClosed(directory, repoName, number).then((value) => {
+      issueStateCache.set(key, value);
+      issueStatePending.delete(key);
+      return value;
+    });
+    issueStatePending.set(key, request);
     return request;
   }
 
@@ -203,6 +248,36 @@ function View(props: { sessionID: string; icons: IconMode }) {
     return issueUrl(name, number);
   });
 
+  createEffect(() => {
+    const directory = location().directory;
+    const number = parseIssueNumber(branch());
+    const name = repo();
+    if (!directory || number === null || name === null) {
+      setIssueClosed(false);
+      return;
+    }
+
+    const request = ++issueRequest;
+    void loadIssueState(directory, name, number).then((closed) => {
+      if (!disposed && request === issueRequest) {
+        setIssueClosed(closed);
+      }
+    });
+  });
+
+  const pullRequestGlyph = createMemo(() => {
+    const pr = pullRequest();
+    if (!pr) {
+      return glyphs.pullRequest;
+    }
+    if (pr.state === "MERGED") {
+      return glyphs.pullRequestMerged;
+    }
+    return pr.state === "CLOSED" ? glyphs.pullRequestClosed : glyphs.pullRequest;
+  });
+
+  const issueGlyph = createMemo(() => (issueClosed() ? glyphs.issueClosed : glyphs.issue));
+
   async function openLink(url: string | null) {
     if (!url || busy()) {
       return;
@@ -240,7 +315,7 @@ function View(props: { sessionID: string; icons: IconMode }) {
   }
 
   const openPullRequest = () => {
-    void openLink(pullRequest());
+    void openLink(pullRequest()?.url ?? null);
   };
   const openIssue = () => {
     void openLink(issue());
@@ -265,7 +340,7 @@ function View(props: { sessionID: string; icons: IconMode }) {
           selectable={false}
           onMouseDown={pullRequest() ? openPullRequest : undefined}
         >
-          {glyphs.pullRequest}
+          {pullRequestGlyph()}
         </text>
         {/* biome-ignore lint/a11y/noStaticElementInteractions: OpenTUI text renderables accept mouse handlers. */}
         <text
@@ -273,7 +348,7 @@ function View(props: { sessionID: string; icons: IconMode }) {
           selectable={false}
           onMouseDown={issue() ? openIssue : undefined}
         >
-          {glyphs.issue}
+          {issueGlyph()}
         </text>
       </box>
     </box>
