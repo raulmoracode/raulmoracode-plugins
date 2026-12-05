@@ -10,7 +10,6 @@ import {
   isWithinProject,
   parseIgnore,
   parseSkill,
-  reset,
   type SkillRef,
   type SkillsState,
   seedFromMessages,
@@ -118,14 +117,6 @@ export default Plugin.define({
       updateSession(activation.sessionID, (state) => addSkill(state, activation.skill));
     });
 
-    const offStarted = context.data.on("session.execution.started", (event) => {
-      const data: unknown = event.data;
-      if (!isRecord(data) || typeof data.sessionID !== "string") {
-        return;
-      }
-      updateSession(data.sessionID, reset);
-    });
-
     const offSucceeded = context.data.on("session.execution.succeeded", (event) => {
       const data: unknown = event.data;
       if (!isRecord(data) || typeof data.sessionID !== "string") {
@@ -147,7 +138,6 @@ export default Plugin.define({
 
     return () => {
       offActivated();
-      offStarted();
       offSucceeded();
       sessions.clear();
     };

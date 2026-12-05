@@ -5,7 +5,6 @@ import {
   isWithinProject,
   MAX_SKILLS,
   parseIgnore,
-  reset,
   type SkillsState,
   seedFromMessages,
   visibleSkills,
@@ -70,13 +69,6 @@ describe("addSkill", () => {
 
     state = addSkill(state, { name: "extra" });
     expect(state.skills).toHaveLength(MAX_SKILLS);
-  });
-});
-
-describe("reset", () => {
-  it("clears the accumulated skills", () => {
-    const state = addSkill(emptyState(), { id: "a", name: "alpha" });
-    expect(names(reset(state))).toEqual([]);
   });
 });
 

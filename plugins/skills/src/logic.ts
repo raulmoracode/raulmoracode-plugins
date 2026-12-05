@@ -19,10 +19,6 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function reset(_state: SkillsState): SkillsState {
-  return emptyState();
-}
-
 export function parseSkill(value: unknown): SkillRef | undefined {
   if (!isRecord(value)) {
     return undefined;
