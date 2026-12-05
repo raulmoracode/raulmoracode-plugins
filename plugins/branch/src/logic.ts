@@ -17,7 +17,7 @@ const SSH_URL_REMOTE = /^ssh:\/\/git@github\.com\/([^/\s]+)\/([^/\s]+)$/;
 const HTTPS_REMOTE = /^https?:\/\/github\.com\/([^/\s]+)\/([^/\s]+)$/;
 
 export const NERD_BRANCH_ICON = "\u{F062C}";
-export const NERD_PULL_REQUEST_ICON = "\uE726";
+export const NERD_PULL_REQUEST_ICON = "\uF407";
 export const NERD_ISSUE_ICON = "\uEB0C";
 
 /**
