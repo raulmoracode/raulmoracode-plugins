@@ -1,10 +1,24 @@
 export type IconMode = "nerd" | "text";
+export type PullRequestState = "OPEN" | "CLOSED" | "MERGED";
+
+export interface PullRequestInfo {
+  readonly url: string;
+  readonly state: PullRequestState;
+}
 
 export interface IconSet {
-  /** Icon used before the branch name and for the pull request link. */
+  /** Icon shown before the branch name. */
   readonly branch: string;
+  /** Icon shown for an open pull request link. */
   readonly pullRequest: string;
+  /** Icon shown when the pull request is merged. */
+  readonly pullRequestMerged: string;
+  /** Icon shown when the pull request is closed without merging. */
+  readonly pullRequestClosed: string;
+  /** Icon shown for an open issue link. */
   readonly issue: string;
+  /** Icon shown when the issue is closed. */
+  readonly issueClosed: string;
 }
 
 const ISSUE_BRANCH = /^[a-z][a-z0-9-]*\/(\d+)-[a-z0-9][a-z0-9._-]*$/;
@@ -15,8 +29,12 @@ const SSH_REMOTE = /^git@github\.com:([^/\s]+)\/([^/\s]+)$/;
 const SSH_URL_REMOTE = /^ssh:\/\/git@github\.com\/([^/\s]+)\/([^/\s]+)$/;
 const HTTPS_REMOTE = /^https?:\/\/github\.com\/([^/\s]+)\/([^/\s]+)$/;
 
-export const NERD_BRANCH_ICON = "\uF418";
-export const NERD_ISSUE_ICON = "\uF41B";
+export const NERD_BRANCH_ICON = "\u{F062C}";
+export const NERD_PULL_REQUEST_ICON = "\uF407";
+export const NERD_PULL_REQUEST_MERGED_ICON = "\uF419";
+export const NERD_PULL_REQUEST_CLOSED_ICON = "\uEBDA";
+export const NERD_ISSUE_ICON = "\uEB0C";
+export const NERD_ISSUE_CLOSED_ICON = "\u{F05E1}";
 
 /**
  * Extracts the issue number from a `<prefix>/<number>-<slug>` branch name.
@@ -75,9 +93,25 @@ export function issueUrl(repo: string, number: number): string {
   return `https://github.com/${repo}/issues/${number}`;
 }
 
-/** Arguments for `gh pr list` for the given branch, excluding the `gh` binary. */
+/** Arguments for `gh pr list` for the given branch, including closed and merged. */
 export function pullRequestArgs(branch: string): string[] {
-  return ["pr", "list", "--head", branch, "--json", "number,url", "--limit", "1"];
+  return [
+    "pr",
+    "list",
+    "--head",
+    branch,
+    "--state",
+    "all",
+    "--json",
+    "number,url,state",
+    "--limit",
+    "1",
+  ];
+}
+
+/** Arguments for `gh issue view`, excluding the `gh` binary. */
+export function issueViewArgs(repo: string, number: number): string[] {
+  return ["issue", "view", String(number), "--repo", repo, "--json", "state"];
 }
 
 /** Shows the branch name, or `detached` when git reports no current branch. */
@@ -99,19 +133,33 @@ export function parseIconMode(value: unknown): IconMode {
 }
 
 /**
- * Nerd Font glyphs need a patched font. `text` mode falls back to `PR` and `#`
- * so the sidebar stays readable without one.
+ * Nerd Font glyphs need a patched font. `text` mode falls back to `BR`, `PR`,
+ * `MG`, `CL`, `#` and `OK` so the sidebar stays readable without one.
  */
 export function iconSet(mode: IconMode): IconSet {
   if (mode === "text") {
-    return { branch: "PR", pullRequest: "PR", issue: "#" };
+    return {
+      branch: "BR",
+      pullRequest: "PR",
+      pullRequestMerged: "MG",
+      pullRequestClosed: "CL",
+      issue: "#",
+      issueClosed: "OK",
+    };
   }
 
-  return { branch: NERD_BRANCH_ICON, pullRequest: NERD_BRANCH_ICON, issue: NERD_ISSUE_ICON };
+  return {
+    branch: NERD_BRANCH_ICON,
+    pullRequest: NERD_PULL_REQUEST_ICON,
+    pullRequestMerged: NERD_PULL_REQUEST_MERGED_ICON,
+    pullRequestClosed: NERD_PULL_REQUEST_CLOSED_ICON,
+    issue: NERD_ISSUE_ICON,
+    issueClosed: NERD_ISSUE_CLOSED_ICON,
+  };
 }
 
-/** Reads the first `url` from `gh pr list --json number,url` output. */
-export function parsePullRequestUrl(output: unknown): string | null {
+/** Reads the first pull request URL and state from `gh pr list --json number,url,state`. */
+export function parsePullRequest(output: unknown): PullRequestInfo | null {
   if (typeof output !== "string") {
     return null;
   }
@@ -132,8 +180,42 @@ export function parsePullRequestUrl(output: unknown): string | null {
     return null;
   }
 
-  const url = (first as { url?: unknown }).url;
-  return typeof url === "string" && GITHUB_PR_URL.test(url) ? url : null;
+  const { url, state } = first as { url?: unknown; state?: unknown };
+  if (typeof url !== "string" || !GITHUB_PR_URL.test(url)) {
+    return null;
+  }
+
+  return {
+    url,
+    state: state === "MERGED" || state === "CLOSED" ? state : "OPEN",
+  };
+}
+
+/** Reads whether `gh issue view --json state` reports a closed issue. */
+export function parseIssueClosed(output: unknown): boolean | null {
+  if (typeof output !== "string") {
+    return null;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(output) as unknown;
+  } catch {
+    return null;
+  }
+
+  if (!parsed || typeof parsed !== "object") {
+    return null;
+  }
+
+  const state = (parsed as { state?: unknown }).state;
+  if (state === "CLOSED") {
+    return true;
+  }
+  if (state === "OPEN") {
+    return false;
+  }
+  return null;
 }
 
 /** Reads `nameWithOwner` from `gh repo view --json nameWithOwner` output. */

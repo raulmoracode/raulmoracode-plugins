@@ -33,6 +33,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `branch` TUI plugin showing the current branch with PR and issue links.
 - TUI plugin support in the build: `exports["./tui"]` is copied to `dist/tui.tsx` without
   bundling, with catalog entries for `solid-js`, `@opentui/core` and `@opentui/solid`.
+- `branch` TUI plugin shows a merge glyph for a merged pull request, a closed glyph for a
+  closed one, and a check glyph for a closed issue.
 
 ### Fixed
 
@@ -45,6 +47,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- `branch` TUI plugin uses distinct Nerd Font glyphs for the branch, pull request and
+  issue, with a `BR`/`PR`/`#` text fallback.
 - Documentation now matches the six-plugin suite, the esbuild bundle step, the service
   restart needed for a new plugin directory, and the CI/release check set.
 
