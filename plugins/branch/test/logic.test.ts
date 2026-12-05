@@ -116,7 +116,7 @@ describe("icon selection", () => {
     });
     expect(NERD_BRANCH_ICON).toBe("\uF418");
     expect(NERD_PULL_REQUEST_ICON).toBe("\uEA64");
-    expect(NERD_ISSUE_ICON).toBe("\uF41B");
+    expect(NERD_ISSUE_ICON).toBe("\uEB0C");
   });
 });
 

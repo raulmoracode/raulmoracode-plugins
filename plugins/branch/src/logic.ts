@@ -18,7 +18,7 @@ const HTTPS_REMOTE = /^https?:\/\/github\.com\/([^/\s]+)\/([^/\s]+)$/;
 
 export const NERD_BRANCH_ICON = "\uF418";
 export const NERD_PULL_REQUEST_ICON = "\uEA64";
-export const NERD_ISSUE_ICON = "\uF41B";
+export const NERD_ISSUE_ICON = "\uEB0C";
 
 /**
  * Extracts the issue number from a `<prefix>/<number>-<slug>` branch name.
