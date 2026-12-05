@@ -114,9 +114,12 @@ describe("icon selection", () => {
       pullRequest: NERD_PULL_REQUEST_ICON,
       issue: NERD_ISSUE_ICON,
     });
-    expect(NERD_BRANCH_ICON).toBe("\uF062C");
+    expect(NERD_BRANCH_ICON).toBe("\u{F062C}");
     expect(NERD_PULL_REQUEST_ICON).toBe("\uE726");
     expect(NERD_ISSUE_ICON).toBe("\uEB0C");
+    for (const icon of [NERD_BRANCH_ICON, NERD_PULL_REQUEST_ICON, NERD_ISSUE_ICON]) {
+      expect([...icon]).toHaveLength(1);
+    }
   });
 });
 
