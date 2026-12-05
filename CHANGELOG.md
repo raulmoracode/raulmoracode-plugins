@@ -45,8 +45,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
-- `branch` TUI plugin uses distinct Codicon and Octicon glyphs for the branch, pull request
-  and issue, with a `BR`/`PR`/`#` text fallback.
+- `branch` TUI plugin uses distinct Nerd Font glyphs for the branch, pull request and
+  issue, with a `BR`/`PR`/`#` text fallback.
 - Documentation now matches the six-plugin suite, the esbuild bundle step, the service
   restart needed for a new plugin directory, and the CI/release check set.
 

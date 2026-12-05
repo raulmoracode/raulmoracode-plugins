@@ -20,11 +20,10 @@ widget leaking into sessions from another project.
 
 - `gh` on `PATH` and GitHub authentication for the pull request lookup.
 - Network access to GitHub for `gh pr list`; the rest of the view works offline.
-- A Nerd Font with the Codicon glyphs. Without one, set `icons: "text"` to use `BR`, `PR`
-  and `#` instead. The branch uses the Octicon `git-branch`; the pull request uses the
-  Codicon `git-pull-request`; the issue uses the Codicon `issues` (a circle with a dot).
-  The Octicon `issue-opened` glyph is the older circle-with-exclamation in several Nerd
-  Font builds, so it is not used.
+- A Nerd Font with the Material Design, Devicon and Codicon glyphs. Without one, set
+  `icons: "text"` to use `BR`, `PR` and `#` instead. The branch uses Material Design
+  `source-branch`; the pull request uses Devicon `git-pull-request`; the issue uses
+  Codicon `issues` (a circle with a dot).
 - `open` on macOS; `xdg-open` on Linux. Other platforms show a warning instead of
   opening the URL.
 

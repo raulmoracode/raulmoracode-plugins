@@ -114,8 +114,8 @@ describe("icon selection", () => {
       pullRequest: NERD_PULL_REQUEST_ICON,
       issue: NERD_ISSUE_ICON,
     });
-    expect(NERD_BRANCH_ICON).toBe("\uF418");
-    expect(NERD_PULL_REQUEST_ICON).toBe("\uEA64");
+    expect(NERD_BRANCH_ICON).toBe("\uF062C");
+    expect(NERD_PULL_REQUEST_ICON).toBe("\uE726");
     expect(NERD_ISSUE_ICON).toBe("\uEB0C");
   });
 });
