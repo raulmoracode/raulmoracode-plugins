@@ -43,6 +43,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `skills` TUI plugin reads skill tool calls from assistant messages and scopes the list
   to the current turn, so skills loaded with the `skill` tool appear in the sidebar and
   the previous turn's skills are dropped instead of accumulating.
+- `skills` TUI plugin hides the `raulmoracode-mode` orchestrator by default; set
+  `showOrchestrator: true` to show it.
 - TUI sidebar plugins render only in sessions from the project that loaded them, so
   switching projects no longer shows another project's sidebar widgets.
 - `policy` now honors the orchestrator `max-depth` and supports a `maxDepth` override.

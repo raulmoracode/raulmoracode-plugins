@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addSkill,
   emptyState,
+  hiddenSkills,
   isWithinProject,
   MAX_SKILLS,
   parseIgnore,
@@ -246,6 +247,19 @@ describe("parseIgnore", () => {
   it("keeps non-empty string names only", () => {
     expect(parseIgnore(["alpha", " alpha ", "beta", 1, null, ""])).toEqual(["alpha", "beta"]);
     expect(parseIgnore(undefined)).toEqual([]);
+  });
+});
+
+describe("hiddenSkills", () => {
+  it("hides the orchestrator by default", () => {
+    expect(hiddenSkills([], false)).toEqual(["raulmoracode-mode"]);
+    expect(hiddenSkills(["custom"], false)).toEqual(["custom", "raulmoracode-mode"]);
+    expect(hiddenSkills(["raulmoracode-mode"], false)).toEqual(["raulmoracode-mode"]);
+  });
+
+  it("shows the orchestrator when asked", () => {
+    expect(hiddenSkills([], true)).toEqual([]);
+    expect(hiddenSkills(["custom"], true)).toEqual(["custom"]);
   });
 });
 

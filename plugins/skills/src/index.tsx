@@ -6,6 +6,7 @@ import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import {
   addSkill,
   emptyState,
+  hiddenSkills,
   isRecord,
   isWithinProject,
   parseIgnore,
@@ -105,7 +106,11 @@ export default Plugin.define({
   id: "raulmoracode.skills",
   setup(context) {
     const options: unknown = context.options;
-    const ignore = parseIgnore(isRecord(options) ? options.ignore : undefined);
+    const optionRecord = isRecord(options) ? options : {};
+    const ignore = hiddenSkills(
+      parseIgnore(optionRecord.ignore),
+      optionRecord.showOrchestrator === true,
+    );
     const projectDirectory =
       context.location?.directory ?? context.data.location.default().directory;
 

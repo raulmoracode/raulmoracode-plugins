@@ -30,7 +30,9 @@ the widget leaking into sessions from another project.
 
 ## Options
 
-`ignore` hides skill names from the block:
+`ignore` hides additional skill names from the block. The orchestrator
+`raulmoracode-mode` is hidden by default because the prompt always loads it; set
+`showOrchestrator: true` to show it again.
 
 ```json
 {
@@ -41,7 +43,7 @@ the widget leaking into sessions from another project.
 }
 ```
 
-Names are matched exactly and the option defaults to `[]`.
+Names are matched exactly. `ignore` defaults to `[]` and `showOrchestrator` to `false`.
 
 ## Install
 

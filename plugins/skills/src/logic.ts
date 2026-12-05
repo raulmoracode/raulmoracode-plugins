@@ -161,6 +161,20 @@ export function parseIgnore(value: unknown): string[] {
   return [...names];
 }
 
+const ORCHESTRATOR_SKILL = "raulmoracode-mode";
+
+/**
+ * Skill names the sidebar hides. The orchestrator is hidden by default because
+ * the prompt always loads it; `showOrchestrator` opts back in.
+ */
+export function hiddenSkills(configured: readonly string[], showOrchestrator: boolean): string[] {
+  const names = new Set(configured);
+  if (!showOrchestrator) {
+    names.add(ORCHESTRATOR_SKILL);
+  }
+  return [...names];
+}
+
 function readString(value: unknown): string | undefined {
   if (typeof value !== "string") {
     return undefined;

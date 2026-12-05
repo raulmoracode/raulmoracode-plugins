@@ -30,6 +30,8 @@ skill activated in the current chat turn. The block is hidden when the list is e
 - Store only skill ids and names. Never record prompt text, file content or credentials.
 - The list is per turn, not a history. Rebuild it from the latest user message and drop
   the previous turn's skills when that message changes.
+- Hide `raulmoracode-mode` by default: the prompt always loads it, so it is noise in the
+  sidebar. `showOrchestrator: true` opts back in.
 - Read skills loaded with the `skill` tool from completed `tool` parts in assistant
   messages; do not rely only on `session.skill.activated`, which is not emitted for every
   tool load. Re-sync messages on `session.execution.succeeded` so the list sees them.
