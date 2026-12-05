@@ -11,6 +11,8 @@ OpenCode TUI sidebar plugin that shows which skills were activated in the curren
 ## How it works
 
 - `session.skill.activated` adds a skill as it loads.
+- The block is visible only while the session is `running`; when the agent stops, it
+  disappears instead of leaving a static list behind.
 - The list is scoped to the latest user message: when that message changes, the previous
   turn's skills are dropped and the list is rebuilt for the new turn.
 - On mount and whenever messages change, it seeds the list from the latest user

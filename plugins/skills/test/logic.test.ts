@@ -241,6 +241,11 @@ describe("visibleSkills", () => {
 
     expect(visibleSkills(state)).toHaveLength(MAX_SKILLS);
   });
+
+  it("shows nothing while the session is idle", () => {
+    const state = addSkill(emptyState(), { id: "a", name: "alpha" });
+    expect(visibleSkills(state, [], false)).toEqual([]);
+  });
 });
 
 describe("parseIgnore", () => {

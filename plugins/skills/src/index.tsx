@@ -73,7 +73,8 @@ function readActivation(data: unknown): { sessionID: string; skill: SkillRef } |
 function View(props: { sessionID: string; ignore: readonly string[] }) {
   const context = usePlugin();
   const store = createMemo(() => sessionStore(props.sessionID));
-  const visible = createMemo(() => visibleSkills(store().state(), props.ignore));
+  const running = () => context.data.session.status(props.sessionID) === "running";
+  const visible = createMemo(() => visibleSkills(store().state(), props.ignore, running()));
   const theme = () => context.theme;
 
   createEffect(() => {
