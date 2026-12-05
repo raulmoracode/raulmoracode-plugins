@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addSkill,
   emptyState,
+  isWithinProject,
   MAX_SKILLS,
   parseIgnore,
   reset,
@@ -142,5 +143,27 @@ describe("parseIgnore", () => {
   it("keeps non-empty string names only", () => {
     expect(parseIgnore(["alpha", " alpha ", "beta", 1, null, ""])).toEqual(["alpha", "beta"]);
     expect(parseIgnore(undefined)).toEqual([]);
+  });
+});
+
+describe("isWithinProject", () => {
+  it("accepts the project root and its descendants", () => {
+    expect(isWithinProject("/repo", "/repo")).toBe(true);
+    expect(isWithinProject("/repo/packages/app", "/repo")).toBe(true);
+    expect(isWithinProject("/repo/", "/repo")).toBe(true);
+    expect(isWithinProject("/repo/packages", "/repo/")).toBe(true);
+  });
+
+  it("rejects sibling and unrelated directories", () => {
+    expect(isWithinProject("/repo-other", "/repo")).toBe(false);
+    expect(isWithinProject("/other/repo", "/repo")).toBe(false);
+    expect(isWithinProject("/", "/repo")).toBe(false);
+  });
+
+  it("normalizes Windows separators and rejects missing values", () => {
+    expect(isWithinProject("C:\\repo\\app", "C:\\repo")).toBe(true);
+    expect(isWithinProject(undefined, "/repo")).toBe(false);
+    expect(isWithinProject("", "/repo")).toBe(false);
+    expect(isWithinProject("/repo", "")).toBe(false);
   });
 });

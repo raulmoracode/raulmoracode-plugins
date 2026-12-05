@@ -4,7 +4,14 @@ import { spawn, spawnSync } from "node:child_process";
 import { Plugin, usePlugin } from "@opencode/plugin/tui";
 import { TextAttributes } from "@opentui/core";
 import { createSignal } from "solid-js";
-import { formatError, LABEL, type LaunchPlan, launchPlan, resolveTargetPath } from "./logic";
+import {
+  formatError,
+  isWithinProject,
+  LABEL,
+  type LaunchPlan,
+  launchPlan,
+  resolveTargetPath,
+} from "./logic";
 
 const busyBySession = new Map<string, ReturnType<typeof createSignal<boolean>>>();
 
@@ -109,9 +116,18 @@ function View(props: { sessionID: string }) {
 export default Plugin.define({
   id: "raulmoracode.vscode",
   setup(context) {
+    const projectDirectory =
+      context.location?.directory ?? context.data.location.default().directory;
+
     context.ui.slot({
       append: "sidebar.content",
-      render: (input) => <View sessionID={input.sessionID} />,
+      render: (input) => {
+        const directory = context.data.session.get(input.sessionID)?.location.directory;
+        if (!isWithinProject(directory, projectDirectory)) {
+          return null;
+        }
+        return <View sessionID={input.sessionID} />;
+      },
     });
   },
 });

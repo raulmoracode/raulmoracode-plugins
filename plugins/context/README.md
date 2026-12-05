@@ -7,6 +7,12 @@ OpenCode TUI sidebar plugin that shows context usage for the current session.
 - Line 1: context progress bar and percentage used.
 - Line 2: consumed tokens / model context window / session cost.
 
+## Scope
+
+The block only renders for sessions whose directory is the project that loaded the
+plugin. The TUI keeps plugin registrations for the process lifetime, so this check stops
+the widget leaking into sessions from another project.
+
 ## How it works
 
 - Uses the latest assistant message that reports output tokens.

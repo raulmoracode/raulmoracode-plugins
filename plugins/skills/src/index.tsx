@@ -7,6 +7,7 @@ import {
   addSkill,
   emptyState,
   isRecord,
+  isWithinProject,
   parseIgnore,
   parseSkill,
   reset,
@@ -106,6 +107,8 @@ export default Plugin.define({
   setup(context) {
     const options: unknown = context.options;
     const ignore = parseIgnore(isRecord(options) ? options.ignore : undefined);
+    const projectDirectory =
+      context.location?.directory ?? context.data.location.default().directory;
 
     const offActivated = context.data.on("session.skill.activated", (event) => {
       const activation = readActivation(event.data);
@@ -125,7 +128,13 @@ export default Plugin.define({
 
     context.ui.slot({
       append: "sidebar.content",
-      render: (input) => <View sessionID={input.sessionID} ignore={ignore} />,
+      render: (input) => {
+        const directory = context.data.session.get(input.sessionID)?.location.directory;
+        if (!isWithinProject(directory, projectDirectory)) {
+          return null;
+        }
+        return <View sessionID={input.sessionID} ignore={ignore} />;
+      },
     });
 
     return () => {

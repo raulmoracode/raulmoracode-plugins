@@ -4,6 +4,7 @@ import {
   formatInt,
   formatModelTotals,
   formatMoney,
+  isWithinProject,
   messageTokens,
   shortModelLabel,
 } from "../src/logic";
@@ -170,5 +171,27 @@ describe("formatters", () => {
       "a-very-long-model-name-th...",
     );
     expect(shortModelLabel("a".repeat(29))).toHaveLength(28);
+  });
+});
+
+describe("isWithinProject", () => {
+  it("accepts the project root and its descendants", () => {
+    expect(isWithinProject("/repo", "/repo")).toBe(true);
+    expect(isWithinProject("/repo/packages/app", "/repo")).toBe(true);
+    expect(isWithinProject("/repo/", "/repo")).toBe(true);
+    expect(isWithinProject("/repo/packages", "/repo/")).toBe(true);
+  });
+
+  it("rejects sibling and unrelated directories", () => {
+    expect(isWithinProject("/repo-other", "/repo")).toBe(false);
+    expect(isWithinProject("/other/repo", "/repo")).toBe(false);
+    expect(isWithinProject("/", "/repo")).toBe(false);
+  });
+
+  it("normalizes Windows separators and rejects missing values", () => {
+    expect(isWithinProject("C:\\repo\\app", "C:\\repo")).toBe(true);
+    expect(isWithinProject(undefined, "/repo")).toBe(false);
+    expect(isWithinProject("", "/repo")).toBe(false);
+    expect(isWithinProject("/repo", "")).toBe(false);
   });
 });

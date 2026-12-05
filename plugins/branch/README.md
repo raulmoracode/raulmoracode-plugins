@@ -10,6 +10,12 @@ linked issue.
 - The issue icon opens the issue number encoded in `<prefix>/<number>-<slug>` branches.
 - A missing URL renders the icon dimmed and non-clickable.
 
+## Scope
+
+The line only renders for sessions whose directory is the project that loaded the plugin.
+The TUI keeps plugin registrations for the process lifetime, so this check stops the
+widget leaking into sessions from another project.
+
 ## Requirements
 
 - `gh` on `PATH` and GitHub authentication for the pull request lookup.

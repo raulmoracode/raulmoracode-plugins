@@ -100,6 +100,9 @@ Each plugin owns one behavior and stays independent from the others:
   them and keep them out of logs, prompts and errors.
 - It must be cheap to load. Do network or filesystem work inside a hook or an explicit
   action, not in `setup`, unless the behavior needs it at startup.
+- A TUI plugin must scope its sidebar contribution to the project that loaded it. The TUI
+  keeps the registration for the lifetime of the process, so rendering without a location
+  check shows the widget in sessions from other projects.
 
 ## require
 

@@ -10,6 +10,12 @@ OpenCode TUI sidebar plugin that shows session token usage per model.
 
 Click the header to expand or collapse it. The open state persists per session.
 
+## Scope
+
+The block only renders for sessions whose directory is the project that loaded the
+plugin. The TUI keeps plugin registrations for the process lifetime, so this check stops
+the widget leaking into sessions from another project.
+
 ## How it works
 
 - Reads assistant messages through `context.data.session.message.sync` and
