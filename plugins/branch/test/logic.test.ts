@@ -114,7 +114,7 @@ describe("icon selection", () => {
       pullRequest: NERD_PULL_REQUEST_ICON,
       issue: NERD_ISSUE_ICON,
     });
-    expect(NERD_BRANCH_ICON).toBe("\uEC6F");
+    expect(NERD_BRANCH_ICON).toBe("\uF418");
     expect(NERD_PULL_REQUEST_ICON).toBe("\uEA64");
     expect(NERD_ISSUE_ICON).toBe("\uF41B");
   });
