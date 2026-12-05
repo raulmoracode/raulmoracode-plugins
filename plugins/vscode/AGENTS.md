@@ -24,7 +24,12 @@ opens the current session folder in Visual Studio Code on macOS.
   build copies `src/` to `dist/`, and a relative core import would reach the runtime
   loader raw.
 - Use `append: "sidebar.content"`; never replace the slot.
-- Render one line only. Do not add an `Open In` header.
+- Render one compact button: rounded border, the Visual Studio Code icon and the label.
+  Do not add an `Open In` header.
+- The icon is `U+F0A1E` and uses the braced `\u{F0A1E}` escape; it is outside the BMP.
+  Keep it a single codepoint.
+- The whole box is the click target. Hover changes the label to the accent color; while
+  launching, the border and label go muted and the label reads `Opening VS Code…`.
 - Launch with `spawn`/`spawnSync` and argument arrays. Never build a shell command from a
   path a user controls.
 - Keep path resolution and launch planning in `src/logic.ts`; keep filesystem and PATH

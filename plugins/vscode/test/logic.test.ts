@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   APP_NAME,
   formatError,
+  ICON,
   isWithinProject,
   LABEL,
+  LABEL_BUSY,
   launchPlan,
   resolveTargetPath,
 } from "../src/logic";
@@ -78,8 +80,14 @@ describe("formatError", () => {
 });
 
 describe("label", () => {
-  it("renders a single action line", () => {
+  it("renders the action labels", () => {
     expect(LABEL).toBe("Open in VS Code");
+    expect(LABEL_BUSY).toBe("Opening VS Code…");
+  });
+
+  it("uses a single supplementary glyph for the icon", () => {
+    expect(ICON).toBe("\u{F0A1E}");
+    expect([...ICON]).toHaveLength(1);
   });
 });
 

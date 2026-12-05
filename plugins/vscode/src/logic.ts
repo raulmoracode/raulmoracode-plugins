@@ -1,6 +1,8 @@
 import { isAbsolute, resolve } from "node:path";
 
 export const LABEL = "Open in VS Code";
+export const LABEL_BUSY = "Opening VS Code…";
+export const ICON = "\u{F0A1E}";
 export const APP_NAME = "Visual Studio Code";
 
 export interface LaunchPlan {
