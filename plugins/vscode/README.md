@@ -5,7 +5,10 @@ with one click.
 
 ## What it does
 
-- Appends a single `Open in VS Code` line to the sidebar.
+- Appends a compact `Open in VS Code` button with a rounded accent border and the Material
+  Design Visual Studio Code icon to the sidebar.
+- Hovering brightens the label; while the launch is in flight the border and label go
+  muted and the label reads `Opening VS Code…`.
 - Opens the session folder in an existing or new VS Code window, depending on the editor's
   own setting.
 - Uses the `code` CLI when it is on `PATH`; otherwise it runs
@@ -14,6 +17,12 @@ with one click.
 - Holds a per-session busy flag so repeated clicks do not launch several windows.
 
 macOS and Visual Studio Code only. There is no Zed, Cursor, Linux or WSL support.
+
+## Requirements
+
+- A Nerd Font with the Material Design `microsoft-visual-studio-code` glyph
+  (`U+F0A1E`). Without it the button still works, but the icon falls back to a
+  replacement glyph.
 
 ## Scope
 

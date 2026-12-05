@@ -6,8 +6,10 @@ import { TextAttributes } from "@opentui/core";
 import { createSignal } from "solid-js";
 import {
   formatError,
+  ICON,
   isWithinProject,
   LABEL,
+  LABEL_BUSY,
   type LaunchPlan,
   launchPlan,
   resolveTargetPath,
@@ -94,22 +96,32 @@ async function openInVSCode(context: Plugin.Context, sessionID: string) {
 function View(props: { sessionID: string }) {
   const context = usePlugin();
   const [busy] = getBusySignal(props.sessionID);
+  const [hovered, setHovered] = createSignal(false);
   const theme = () => context.theme;
+  const accent = () => theme().hue.accent[200];
+  const labelColor = () => (busy() ? theme().text.muted : hovered() ? accent() : theme().text.base);
+  const borderColor = () => (busy() ? theme().text.muted : accent());
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the sidebar line is the mouse target
-    <text
-      selectable={false}
-      fg={busy() ? theme().text.muted : theme().text.base}
-      attributes={TextAttributes.BOLD}
+    // biome-ignore lint/a11y/noStaticElementInteractions: OpenTUI box renderables accept mouse handlers.
+    // biome-ignore lint/a11y/useKeyWithMouseEvents: the sidebar has no keyboard focus model for this box.
+    <box
+      border
+      borderStyle="rounded"
+      borderColor={borderColor()}
+      paddingX={1}
+      onMouseOver={() => setHovered(true)}
+      onMouseOut={() => setHovered(false)}
       onMouseDown={() => {
         if (!busy()) {
           void openInVSCode(context, props.sessionID);
         }
       }}
     >
-      {LABEL}
-    </text>
+      <text selectable={false} fg={labelColor()} attributes={TextAttributes.BOLD}>
+        {ICON} {busy() ? LABEL_BUSY : LABEL}
+      </text>
+    </box>
   );
 }
 

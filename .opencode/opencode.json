@@ -7,9 +7,9 @@
     "../plugins/doctor",
     "../plugins/usage",
     "../plugins/git",
+    "../plugins/vscode",
     "../plugins/context",
     "../plugins/tokens",
-    "../plugins/vscode",
     "../plugins/skills",
     "../plugins/branch"
   ],
