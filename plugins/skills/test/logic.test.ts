@@ -170,6 +170,57 @@ describe("seedFromMessages", () => {
     expect(state.skills).toEqual([]);
   });
 
+  it("drops skills from previous turns when the user message changes", () => {
+    const first = seedFromMessages(emptyState(), [
+      { id: "u1", type: "user", skills: [{ id: "a", name: "Alpha" }] },
+      { type: "skill", id: "s1", skill: "b", name: "Beta" },
+    ]);
+    expect(names(first)).toEqual(["Alpha", "Beta"]);
+
+    const second = seedFromMessages(first, [
+      { id: "u1", type: "user", skills: [{ id: "a", name: "Alpha" }] },
+      { type: "skill", id: "s1", skill: "b", name: "Beta" },
+      { id: "a1", type: "assistant", content: [] },
+      { id: "u2", type: "user", skills: [{ id: "c", name: "Gamma" }] },
+      {
+        id: "a2",
+        type: "assistant",
+        content: [
+          {
+            type: "tool",
+            name: "skill",
+            state: { status: "completed", input: { id: "git-workflow" } },
+          },
+        ],
+      },
+    ]);
+
+    expect(names(second)).toEqual(["Gamma", "git-workflow"]);
+  });
+
+  it("keeps the current turn's skills across message updates", () => {
+    const state = seedFromMessages(emptyState(), [
+      { id: "u1", type: "user", skills: [{ id: "a", name: "Alpha" }] },
+    ]);
+
+    const next = seedFromMessages(state, [
+      { id: "u1", type: "user", skills: [{ id: "a", name: "Alpha" }] },
+      {
+        id: "a1",
+        type: "assistant",
+        content: [
+          {
+            type: "tool",
+            name: "skill",
+            state: { status: "completed", input: { id: "beta" } },
+          },
+        ],
+      },
+    ]);
+
+    expect(names(next)).toEqual(["Alpha", "beta"]);
+  });
+
   it("returns the state unchanged for malformed input", () => {
     const state = emptyState();
     expect(seedFromMessages(state, undefined)).toBe(state);

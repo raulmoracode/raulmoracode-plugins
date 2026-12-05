@@ -7,6 +7,8 @@ export interface SkillRef {
 
 export interface SkillsState {
   readonly skills: readonly SkillRef[];
+  /** Latest user message the list was built from. */
+  readonly turnID?: string;
 }
 
 export function emptyState(): SkillsState {
@@ -48,7 +50,7 @@ export function addSkill(state: SkillsState, value: unknown): SkillsState {
     if (existing && !existing.id && skill.id) {
       const skills = state.skills.slice();
       skills[index] = { ...existing, id: skill.id };
-      return { skills };
+      return { ...state, skills };
     }
     return state;
   }
@@ -57,7 +59,7 @@ export function addSkill(state: SkillsState, value: unknown): SkillsState {
     return state;
   }
 
-  return { skills: [...state.skills, skill] };
+  return { ...state, skills: [...state.skills, skill] };
 }
 
 function skillFromToolPart(part: unknown): SkillRef | undefined {
@@ -97,6 +99,16 @@ export function seedFromMessages(state: SkillsState, messages: unknown): SkillsS
 
   let next = state;
   const user = list[userIndex];
+  const turnID = isRecord(user) && typeof user.id === "string" ? user.id : undefined;
+
+  if (turnID !== undefined) {
+    if (next.turnID === undefined) {
+      next = { ...next, turnID };
+    } else if (next.turnID !== turnID) {
+      next = { ...emptyState(), turnID };
+    }
+  }
+
   if (isRecord(user) && Array.isArray(user.skills)) {
     for (const skill of user.skills) {
       next = addSkill(next, skill);
