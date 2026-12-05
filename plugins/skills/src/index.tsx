@@ -126,6 +126,14 @@ export default Plugin.define({
       updateSession(data.sessionID, reset);
     });
 
+    const offSucceeded = context.data.on("session.execution.succeeded", (event) => {
+      const data: unknown = event.data;
+      if (!isRecord(data) || typeof data.sessionID !== "string") {
+        return;
+      }
+      void context.data.session.message.sync(data.sessionID).catch(() => {});
+    });
+
     context.ui.slot({
       append: "sidebar.content",
       render: (input) => {
@@ -140,6 +148,7 @@ export default Plugin.define({
     return () => {
       offActivated();
       offStarted();
+      offSucceeded();
       sessions.clear();
     };
   },

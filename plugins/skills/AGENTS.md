@@ -28,6 +28,9 @@ skill activated in the current chat turn. The block is hidden when the list is e
 - Reset per session on `session.execution.started`; keep reducer state per session so
   multiple chats do not bleed into each other.
 - Store only skill ids and names. Never record prompt text, file content or credentials.
+- Read skills loaded with the `skill` tool from completed `tool` parts in assistant
+  messages; do not rely only on `session.skill.activated`, which is not emitted for every
+  tool load. Re-sync messages on `session.execution.succeeded` so the list sees them.
 - Use `append: "sidebar.content"`; do not replace the slot.
 - Theme colors come from `context.theme`, never hardcoded.
 - Do not do network or filesystem work in `setup`.

@@ -14,6 +14,9 @@ OpenCode TUI sidebar plugin that shows which skills were activated in the curren
 - `session.execution.started` resets the list at the start of a new turn.
 - On mount and whenever messages change, it seeds the list from the latest user
   message's prompt-selected skills and every `type: "skill"` message after it.
+- It also reads completed `skill` tool calls from assistant messages, because OpenCode
+  does not always emit `session.skill.activated` for tool-loaded skills, and re-syncs the
+  messages on `session.execution.succeeded`.
 - Only skill ids and names are kept. Prompt text and file content are never recorded.
 - State is tracked per session, so switching chats does not mix their skills.
 - At most 20 skills are shown.

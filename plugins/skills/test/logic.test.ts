@@ -110,6 +110,66 @@ describe("seedFromMessages", () => {
     expect(seedFromMessages(state, messages)).toBe(state);
   });
 
+  it("reads completed skill tool parts", () => {
+    const state = seedFromMessages(emptyState(), [
+      { type: "user", skills: [{ id: "raulmoracode-mode", name: "raulmoracode-mode" }] },
+      {
+        type: "assistant",
+        content: [
+          {
+            type: "tool",
+            name: "skill",
+            state: { status: "completed", input: { id: "git-workflow" } },
+          },
+          {
+            type: "tool",
+            name: "skill",
+            state: { status: "error", input: { id: "failed-skill" } },
+          },
+          {
+            type: "tool",
+            name: "skill",
+            state: { status: "running", input: { id: "pending-skill" } },
+          },
+          { type: "tool", name: "read", state: { status: "completed", input: { path: "x" } } },
+        ],
+      },
+    ]);
+
+    expect(names(state)).toEqual(["raulmoracode-mode", "git-workflow"]);
+    expect(state.skills[1]?.id).toBe("git-workflow");
+  });
+
+  it("reads the skill id from a tool input alias", () => {
+    const state = seedFromMessages(emptyState(), [
+      { type: "user", skills: [] },
+      {
+        type: "assistant",
+        content: [
+          {
+            type: "tool",
+            name: "skill",
+            state: { status: "completed", input: { skill: "git-merge" } },
+          },
+        ],
+      },
+    ]);
+
+    expect(names(state)).toEqual(["git-merge"]);
+  });
+
+  it("ignores malformed tool parts", () => {
+    const state = seedFromMessages(emptyState(), [
+      { type: "user", skills: [] },
+      {
+        type: "assistant",
+        content: [null, { type: "tool" }, { type: "tool", name: "skill" }],
+      },
+    ]);
+
+    expect(state.skills).toEqual([]);
+  });
+
   it("returns the state unchanged for malformed input", () => {
     const state = emptyState();
     expect(seedFromMessages(state, undefined)).toBe(state);

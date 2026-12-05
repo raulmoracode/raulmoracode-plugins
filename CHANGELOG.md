@@ -40,6 +40,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - TUI plugins expose a no-op server entrypoint; without it OpenCode rejected the package
   and the sidebar stayed empty.
+- `skills` TUI plugin reads skill tool calls from assistant messages, so skills loaded
+  with the `skill` tool appear in the sidebar instead of only the prompt-selected
+  orchestrator.
 - TUI sidebar plugins render only in sessions from the project that loaded them, so
   switching projects no longer shows another project's sidebar widgets.
 - `policy` now honors the orchestrator `max-depth` and supports a `maxDepth` override.

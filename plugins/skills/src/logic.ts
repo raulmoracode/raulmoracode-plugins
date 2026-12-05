@@ -60,6 +60,25 @@ export function addSkill(state: SkillsState, value: unknown): SkillsState {
   return { skills: [...state.skills, skill] };
 }
 
+function skillFromToolPart(part: unknown): SkillRef | undefined {
+  if (!isRecord(part) || part.type !== "tool" || part.name !== "skill") {
+    return undefined;
+  }
+
+  const state = part.state;
+  if (!isRecord(state) || state.status !== "completed") {
+    return undefined;
+  }
+
+  const input = state.input;
+  if (!isRecord(input)) {
+    return undefined;
+  }
+
+  const id = readString(input.id) ?? readString(input.skill);
+  return id ? { id, name: id } : undefined;
+}
+
 export function seedFromMessages(state: SkillsState, messages: unknown): SkillsState {
   const list = Array.isArray(messages) ? messages : [];
 
@@ -86,8 +105,24 @@ export function seedFromMessages(state: SkillsState, messages: unknown): SkillsS
 
   for (let index = userIndex + 1; index < list.length; index++) {
     const message = list[index];
-    if (isRecord(message) && message.type === "skill") {
+    if (!isRecord(message)) {
+      continue;
+    }
+
+    if (message.type === "skill") {
       next = addSkill(next, message);
+      continue;
+    }
+
+    if (message.type !== "assistant" || !Array.isArray(message.content)) {
+      continue;
+    }
+
+    for (const part of message.content) {
+      const skill = skillFromToolPart(part);
+      if (skill) {
+        next = addSkill(next, skill);
+      }
     }
   }
 
