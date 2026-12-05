@@ -36,7 +36,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `branch` TUI plugin shows a merge glyph for a merged pull request, a closed glyph for a
   closed one, and a check glyph for a closed issue.
 - `vscode` TUI plugin renders a bordered accent button with the Visual Studio Code icon,
-  a hover state and an opening label, and is listed above the Context block.
+  a hover state and an opening label, and is listed above the branch and Context blocks.
 
 ### Fixed
 
