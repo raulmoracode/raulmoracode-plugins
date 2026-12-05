@@ -6,6 +6,7 @@ import {
   isWithinProject,
   NERD_BRANCH_ICON,
   NERD_ISSUE_ICON,
+  NERD_PULL_REQUEST_ICON,
   parseIconMode,
   parseIssueNumber,
   parsePullRequestUrl,
@@ -104,16 +105,17 @@ describe("icon selection", () => {
 
   it("accepts the text fallback", () => {
     expect(parseIconMode("text")).toBe("text");
-    expect(iconSet("text")).toEqual({ branch: "PR", pullRequest: "PR", issue: "#" });
+    expect(iconSet("text")).toEqual({ branch: "BR", pullRequest: "PR", issue: "#" });
   });
 
-  it("uses octicons for the branch, PR and issue", () => {
+  it("uses distinct Nerd Font glyphs for the branch, PR and issue", () => {
     expect(iconSet("nerd")).toEqual({
       branch: NERD_BRANCH_ICON,
-      pullRequest: NERD_BRANCH_ICON,
+      pullRequest: NERD_PULL_REQUEST_ICON,
       issue: NERD_ISSUE_ICON,
     });
-    expect(NERD_BRANCH_ICON).toBe("\uF418");
+    expect(NERD_BRANCH_ICON).toBe("\uEC6F");
+    expect(NERD_PULL_REQUEST_ICON).toBe("\uEA64");
     expect(NERD_ISSUE_ICON).toBe("\uF41B");
   });
 });

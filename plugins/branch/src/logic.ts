@@ -1,8 +1,9 @@
 export type IconMode = "nerd" | "text";
 
 export interface IconSet {
-  /** Icon used before the branch name and for the pull request link. */
+  /** Icon shown before the branch name. */
   readonly branch: string;
+  /** Icon shown for the pull request link. */
   readonly pullRequest: string;
   readonly issue: string;
 }
@@ -15,7 +16,8 @@ const SSH_REMOTE = /^git@github\.com:([^/\s]+)\/([^/\s]+)$/;
 const SSH_URL_REMOTE = /^ssh:\/\/git@github\.com\/([^/\s]+)\/([^/\s]+)$/;
 const HTTPS_REMOTE = /^https?:\/\/github\.com\/([^/\s]+)\/([^/\s]+)$/;
 
-export const NERD_BRANCH_ICON = "\uF418";
+export const NERD_BRANCH_ICON = "\uEC6F";
+export const NERD_PULL_REQUEST_ICON = "\uEA64";
 export const NERD_ISSUE_ICON = "\uF41B";
 
 /**
@@ -99,15 +101,19 @@ export function parseIconMode(value: unknown): IconMode {
 }
 
 /**
- * Nerd Font glyphs need a patched font. `text` mode falls back to `PR` and `#`
- * so the sidebar stays readable without one.
+ * Nerd Font glyphs need a patched font. `text` mode falls back to `BR`, `PR` and
+ * `#` so the sidebar stays readable without one.
  */
 export function iconSet(mode: IconMode): IconSet {
   if (mode === "text") {
-    return { branch: "PR", pullRequest: "PR", issue: "#" };
+    return { branch: "BR", pullRequest: "PR", issue: "#" };
   }
 
-  return { branch: NERD_BRANCH_ICON, pullRequest: NERD_BRANCH_ICON, issue: NERD_ISSUE_ICON };
+  return {
+    branch: NERD_BRANCH_ICON,
+    pullRequest: NERD_PULL_REQUEST_ICON,
+    issue: NERD_ISSUE_ICON,
+  };
 }
 
 /** Reads the first `url` from `gh pr list --json number,url` output. */

@@ -20,8 +20,8 @@ widget leaking into sessions from another project.
 
 - `gh` on `PATH` and GitHub authentication for the pull request lookup.
 - Network access to GitHub for `gh pr list`; the rest of the view works offline.
-- A Nerd Font for the default octicons. Without one, set `icons: "text"` to use `PR`
-  and `#` instead.
+- A Nerd Font with the Codicon and Octicon glyphs. Without one, set `icons: "text"` to
+  use `BR`, `PR` and `#` instead.
 - `open` on macOS; `xdg-open` on Linux. Other platforms show a warning instead of
   opening the URL.
 
