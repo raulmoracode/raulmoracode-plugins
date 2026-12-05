@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   addSkill,
   emptyState,
+  hiddenSkills,
   isWithinProject,
   MAX_SKILLS,
   parseIgnore,
-  reset,
   type SkillsState,
   seedFromMessages,
   visibleSkills,
@@ -73,13 +73,6 @@ describe("addSkill", () => {
   });
 });
 
-describe("reset", () => {
-  it("clears the accumulated skills", () => {
-    const state = addSkill(emptyState(), { id: "a", name: "alpha" });
-    expect(names(reset(state))).toEqual([]);
-  });
-});
-
 describe("seedFromMessages", () => {
   it("seeds from the latest user message and later skill messages", () => {
     const state = seedFromMessages(emptyState(), [
@@ -110,6 +103,117 @@ describe("seedFromMessages", () => {
     expect(seedFromMessages(state, messages)).toBe(state);
   });
 
+  it("reads completed skill tool parts", () => {
+    const state = seedFromMessages(emptyState(), [
+      { type: "user", skills: [{ id: "raulmoracode-mode", name: "raulmoracode-mode" }] },
+      {
+        type: "assistant",
+        content: [
+          {
+            type: "tool",
+            name: "skill",
+            state: { status: "completed", input: { id: "git-workflow" } },
+          },
+          {
+            type: "tool",
+            name: "skill",
+            state: { status: "error", input: { id: "failed-skill" } },
+          },
+          {
+            type: "tool",
+            name: "skill",
+            state: { status: "running", input: { id: "pending-skill" } },
+          },
+          { type: "tool", name: "read", state: { status: "completed", input: { path: "x" } } },
+        ],
+      },
+    ]);
+
+    expect(names(state)).toEqual(["raulmoracode-mode", "git-workflow"]);
+    expect(state.skills[1]?.id).toBe("git-workflow");
+  });
+
+  it("reads the skill id from a tool input alias", () => {
+    const state = seedFromMessages(emptyState(), [
+      { type: "user", skills: [] },
+      {
+        type: "assistant",
+        content: [
+          {
+            type: "tool",
+            name: "skill",
+            state: { status: "completed", input: { skill: "git-merge" } },
+          },
+        ],
+      },
+    ]);
+
+    expect(names(state)).toEqual(["git-merge"]);
+  });
+
+  it("ignores malformed tool parts", () => {
+    const state = seedFromMessages(emptyState(), [
+      { type: "user", skills: [] },
+      {
+        type: "assistant",
+        content: [null, { type: "tool" }, { type: "tool", name: "skill" }],
+      },
+    ]);
+
+    expect(state.skills).toEqual([]);
+  });
+
+  it("drops skills from previous turns when the user message changes", () => {
+    const first = seedFromMessages(emptyState(), [
+      { id: "u1", type: "user", skills: [{ id: "a", name: "Alpha" }] },
+      { type: "skill", id: "s1", skill: "b", name: "Beta" },
+    ]);
+    expect(names(first)).toEqual(["Alpha", "Beta"]);
+
+    const second = seedFromMessages(first, [
+      { id: "u1", type: "user", skills: [{ id: "a", name: "Alpha" }] },
+      { type: "skill", id: "s1", skill: "b", name: "Beta" },
+      { id: "a1", type: "assistant", content: [] },
+      { id: "u2", type: "user", skills: [{ id: "c", name: "Gamma" }] },
+      {
+        id: "a2",
+        type: "assistant",
+        content: [
+          {
+            type: "tool",
+            name: "skill",
+            state: { status: "completed", input: { id: "git-workflow" } },
+          },
+        ],
+      },
+    ]);
+
+    expect(names(second)).toEqual(["Gamma", "git-workflow"]);
+  });
+
+  it("keeps the current turn's skills across message updates", () => {
+    const state = seedFromMessages(emptyState(), [
+      { id: "u1", type: "user", skills: [{ id: "a", name: "Alpha" }] },
+    ]);
+
+    const next = seedFromMessages(state, [
+      { id: "u1", type: "user", skills: [{ id: "a", name: "Alpha" }] },
+      {
+        id: "a1",
+        type: "assistant",
+        content: [
+          {
+            type: "tool",
+            name: "skill",
+            state: { status: "completed", input: { id: "beta" } },
+          },
+        ],
+      },
+    ]);
+
+    expect(names(next)).toEqual(["Alpha", "beta"]);
+  });
+
   it("returns the state unchanged for malformed input", () => {
     const state = emptyState();
     expect(seedFromMessages(state, undefined)).toBe(state);
@@ -137,12 +241,30 @@ describe("visibleSkills", () => {
 
     expect(visibleSkills(state)).toHaveLength(MAX_SKILLS);
   });
+
+  it("shows nothing while the session is idle", () => {
+    const state = addSkill(emptyState(), { id: "a", name: "alpha" });
+    expect(visibleSkills(state, [], false)).toEqual([]);
+  });
 });
 
 describe("parseIgnore", () => {
   it("keeps non-empty string names only", () => {
     expect(parseIgnore(["alpha", " alpha ", "beta", 1, null, ""])).toEqual(["alpha", "beta"]);
     expect(parseIgnore(undefined)).toEqual([]);
+  });
+});
+
+describe("hiddenSkills", () => {
+  it("hides the orchestrator by default", () => {
+    expect(hiddenSkills([], false)).toEqual(["raulmoracode-mode"]);
+    expect(hiddenSkills(["custom"], false)).toEqual(["custom", "raulmoracode-mode"]);
+    expect(hiddenSkills(["raulmoracode-mode"], false)).toEqual(["raulmoracode-mode"]);
+  });
+
+  it("shows the orchestrator when asked", () => {
+    expect(hiddenSkills([], true)).toEqual([]);
+    expect(hiddenSkills(["custom"], true)).toEqual(["custom"]);
   });
 });
 

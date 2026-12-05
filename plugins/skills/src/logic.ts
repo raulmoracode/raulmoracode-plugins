@@ -7,6 +7,8 @@ export interface SkillRef {
 
 export interface SkillsState {
   readonly skills: readonly SkillRef[];
+  /** Latest user message the list was built from. */
+  readonly turnID?: string;
 }
 
 export function emptyState(): SkillsState {
@@ -15,10 +17,6 @@ export function emptyState(): SkillsState {
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-export function reset(_state: SkillsState): SkillsState {
-  return emptyState();
 }
 
 export function parseSkill(value: unknown): SkillRef | undefined {
@@ -48,7 +46,7 @@ export function addSkill(state: SkillsState, value: unknown): SkillsState {
     if (existing && !existing.id && skill.id) {
       const skills = state.skills.slice();
       skills[index] = { ...existing, id: skill.id };
-      return { skills };
+      return { ...state, skills };
     }
     return state;
   }
@@ -57,7 +55,26 @@ export function addSkill(state: SkillsState, value: unknown): SkillsState {
     return state;
   }
 
-  return { skills: [...state.skills, skill] };
+  return { ...state, skills: [...state.skills, skill] };
+}
+
+function skillFromToolPart(part: unknown): SkillRef | undefined {
+  if (!isRecord(part) || part.type !== "tool" || part.name !== "skill") {
+    return undefined;
+  }
+
+  const state = part.state;
+  if (!isRecord(state) || state.status !== "completed") {
+    return undefined;
+  }
+
+  const input = state.input;
+  if (!isRecord(input)) {
+    return undefined;
+  }
+
+  const id = readString(input.id) ?? readString(input.skill);
+  return id ? { id, name: id } : undefined;
 }
 
 export function seedFromMessages(state: SkillsState, messages: unknown): SkillsState {
@@ -78,6 +95,16 @@ export function seedFromMessages(state: SkillsState, messages: unknown): SkillsS
 
   let next = state;
   const user = list[userIndex];
+  const turnID = isRecord(user) && typeof user.id === "string" ? user.id : undefined;
+
+  if (turnID !== undefined) {
+    if (next.turnID === undefined) {
+      next = { ...next, turnID };
+    } else if (next.turnID !== turnID) {
+      next = { ...emptyState(), turnID };
+    }
+  }
+
   if (isRecord(user) && Array.isArray(user.skills)) {
     for (const skill of user.skills) {
       next = addSkill(next, skill);
@@ -86,8 +113,24 @@ export function seedFromMessages(state: SkillsState, messages: unknown): SkillsS
 
   for (let index = userIndex + 1; index < list.length; index++) {
     const message = list[index];
-    if (isRecord(message) && message.type === "skill") {
+    if (!isRecord(message)) {
+      continue;
+    }
+
+    if (message.type === "skill") {
       next = addSkill(next, message);
+      continue;
+    }
+
+    if (message.type !== "assistant" || !Array.isArray(message.content)) {
+      continue;
+    }
+
+    for (const part of message.content) {
+      const skill = skillFromToolPart(part);
+      if (skill) {
+        next = addSkill(next, skill);
+      }
     }
   }
 
@@ -97,7 +140,12 @@ export function seedFromMessages(state: SkillsState, messages: unknown): SkillsS
 export function visibleSkills(
   state: SkillsState,
   ignore: readonly string[] = [],
+  running = true,
 ): readonly SkillRef[] {
+  if (!running) {
+    return [];
+  }
+
   const ignored = new Set(ignore);
   return state.skills.filter((skill) => !ignored.has(skill.name)).slice(0, MAX_SKILLS);
 }
@@ -115,6 +163,20 @@ export function parseIgnore(value: unknown): string[] {
     }
   }
 
+  return [...names];
+}
+
+const ORCHESTRATOR_SKILL = "raulmoracode-mode";
+
+/**
+ * Skill names the sidebar hides. The orchestrator is hidden by default because
+ * the prompt always loads it; `showOrchestrator` opts back in.
+ */
+export function hiddenSkills(configured: readonly string[], showOrchestrator: boolean): string[] {
+  const names = new Set(configured);
+  if (!showOrchestrator) {
+    names.add(ORCHESTRATOR_SKILL);
+  }
   return [...names];
 }
 

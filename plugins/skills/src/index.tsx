@@ -6,11 +6,11 @@ import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import {
   addSkill,
   emptyState,
+  hiddenSkills,
   isRecord,
   isWithinProject,
   parseIgnore,
   parseSkill,
-  reset,
   type SkillRef,
   type SkillsState,
   seedFromMessages,
@@ -73,7 +73,8 @@ function readActivation(data: unknown): { sessionID: string; skill: SkillRef } |
 function View(props: { sessionID: string; ignore: readonly string[] }) {
   const context = usePlugin();
   const store = createMemo(() => sessionStore(props.sessionID));
-  const visible = createMemo(() => visibleSkills(store().state(), props.ignore));
+  const running = () => context.data.session.status(props.sessionID) === "running";
+  const visible = createMemo(() => visibleSkills(store().state(), props.ignore, running()));
   const theme = () => context.theme;
 
   createEffect(() => {
@@ -106,7 +107,11 @@ export default Plugin.define({
   id: "raulmoracode.skills",
   setup(context) {
     const options: unknown = context.options;
-    const ignore = parseIgnore(isRecord(options) ? options.ignore : undefined);
+    const optionRecord = isRecord(options) ? options : {};
+    const ignore = hiddenSkills(
+      parseIgnore(optionRecord.ignore),
+      optionRecord.showOrchestrator === true,
+    );
     const projectDirectory =
       context.location?.directory ?? context.data.location.default().directory;
 
@@ -118,12 +123,12 @@ export default Plugin.define({
       updateSession(activation.sessionID, (state) => addSkill(state, activation.skill));
     });
 
-    const offStarted = context.data.on("session.execution.started", (event) => {
+    const offSucceeded = context.data.on("session.execution.succeeded", (event) => {
       const data: unknown = event.data;
       if (!isRecord(data) || typeof data.sessionID !== "string") {
         return;
       }
-      updateSession(data.sessionID, reset);
+      void context.data.session.message.sync(data.sessionID).catch(() => {});
     });
 
     context.ui.slot({
@@ -139,7 +144,7 @@ export default Plugin.define({
 
     return () => {
       offActivated();
-      offStarted();
+      offSucceeded();
       sessions.clear();
     };
   },

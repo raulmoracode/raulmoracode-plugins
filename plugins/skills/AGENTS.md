@@ -28,6 +28,15 @@ skill activated in the current chat turn. The block is hidden when the list is e
 - Reset per session on `session.execution.started`; keep reducer state per session so
   multiple chats do not bleed into each other.
 - Store only skill ids and names. Never record prompt text, file content or credentials.
+- The list is per turn, not a history. Rebuild it from the latest user message and drop
+  the previous turn's skills when that message changes.
+- Show the block only while `context.data.session.status(sessionID)` is `running`; an idle
+  session shows nothing.
+- Hide `raulmoracode-mode` by default: the prompt always loads it, so it is noise in the
+  sidebar. `showOrchestrator: true` opts back in.
+- Read skills loaded with the `skill` tool from completed `tool` parts in assistant
+  messages; do not rely only on `session.skill.activated`, which is not emitted for every
+  tool load. Re-sync messages on `session.execution.succeeded` so the list sees them.
 - Use `append: "sidebar.content"`; do not replace the slot.
 - Theme colors come from `context.theme`, never hardcoded.
 - Do not do network or filesystem work in `setup`.
