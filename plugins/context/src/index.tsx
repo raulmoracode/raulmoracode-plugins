@@ -11,6 +11,7 @@ import {
   isWithinProject,
   messageTokenCount,
   outputTokens,
+  projectRootFrom,
   safeNumber,
 } from "./logic";
 
@@ -122,7 +123,9 @@ export default Plugin.define({
   id: "raulmoracode.context",
   setup(context) {
     const projectDirectory =
-      context.location?.directory ?? context.data.location.default().directory;
+      projectRootFrom(import.meta.url) ??
+      context.location?.directory ??
+      context.data.location.default().directory;
 
     context.ui.slot({
       append: "sidebar.content",

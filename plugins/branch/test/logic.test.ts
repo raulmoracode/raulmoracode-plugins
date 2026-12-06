@@ -17,6 +17,7 @@ import {
   parsePullRequest,
   parseRemoteUrl,
   parseRepoJson,
+  projectRootFrom,
   pullRequestArgs,
 } from "../src/logic";
 
@@ -226,5 +227,19 @@ describe("isWithinProject", () => {
     expect(isWithinProject(undefined, "/repo")).toBe(false);
     expect(isWithinProject("", "/repo")).toBe(false);
     expect(isWithinProject("/repo", "")).toBe(false);
+  });
+});
+
+describe("projectRootFrom", () => {
+  it("resolves the project root from a plugin module", () => {
+    expect(projectRootFrom("file:///repo/plugins/context/dist/tui.tsx")).toBe("/repo");
+    expect(projectRootFrom("file:///repo/plugins/context/src/index.tsx")).toBe("/repo");
+  });
+
+  it("returns null for node_modules and malformed URLs", () => {
+    expect(
+      projectRootFrom("file:///repo/node_modules/@raulmoracode/opencode-context/dist/tui.tsx"),
+    ).toBeNull();
+    expect(projectRootFrom("not a url")).toBeNull();
   });
 });

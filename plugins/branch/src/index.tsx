@@ -18,6 +18,7 @@ import {
   parsePullRequest,
   parseRemoteUrl,
   parseRepoJson,
+  projectRootFrom,
   pullRequestArgs,
 } from "./logic";
 
@@ -360,7 +361,9 @@ export default Plugin.define({
   setup(context) {
     const iconMode = parseIconMode(optionValue(context.options, "icons"));
     const projectDirectory =
-      context.location?.directory ?? context.data.location.default().directory;
+      projectRootFrom(import.meta.url) ??
+      context.location?.directory ??
+      context.data.location.default().directory;
     context.ui.slot({
       append: "sidebar.content",
       render: (input) => {

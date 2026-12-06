@@ -11,6 +11,7 @@ import {
   isWithinProject,
   parseIgnore,
   parseSkill,
+  projectRootFrom,
   type SkillRef,
   type SkillsState,
   seedFromMessages,
@@ -113,7 +114,9 @@ export default Plugin.define({
       optionRecord.showOrchestrator === true,
     );
     const projectDirectory =
-      context.location?.directory ?? context.data.location.default().directory;
+      projectRootFrom(import.meta.url) ??
+      context.location?.directory ??
+      context.data.location.default().directory;
 
     const offActivated = context.data.on("session.skill.activated", (event) => {
       const activation = readActivation(event.data);

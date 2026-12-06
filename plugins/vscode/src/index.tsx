@@ -12,6 +12,7 @@ import {
   LABEL_BUSY,
   type LaunchPlan,
   launchPlan,
+  projectRootFrom,
   resolveTargetPath,
 } from "./logic";
 
@@ -129,7 +130,9 @@ export default Plugin.define({
   id: "raulmoracode.vscode",
   setup(context) {
     const projectDirectory =
-      context.location?.directory ?? context.data.location.default().directory;
+      projectRootFrom(import.meta.url) ??
+      context.location?.directory ??
+      context.data.location.default().directory;
 
     context.ui.slot({
       append: "sidebar.content",
