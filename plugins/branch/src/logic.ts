@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 export type IconMode = "nerd" | "text";
 export type PullRequestState = "OPEN" | "CLOSED" | "MERGED";
 
@@ -256,4 +258,22 @@ export function isWithinProject(directory: unknown, projectDirectory: string): b
 
 function normalizeProjectPath(value: string): string {
   return value.replace(/\\/g, "/").replace(/\/+$/, "");
+}
+
+/**
+ * Resolves the project root from a TUI module URL. The TUI file lives at
+ * `<project>/plugins/<name>/dist/tui.tsx` (or `src/index.tsx`); three levels
+ * up is the project. Packages under node_modules fall back to the loading location.
+ */
+export function projectRootFrom(moduleUrl: string): string | null {
+  try {
+    const url = new URL("../../..", moduleUrl);
+    if (url.protocol !== "file:") {
+      return null;
+    }
+    const path = fileURLToPath(url).replace(/\/+$/, "");
+    return path.length > 0 && !/(^|[/\\])node_modules([/\\]|$)/.test(path) ? path : null;
+  } catch {
+    return null;
+  }
 }

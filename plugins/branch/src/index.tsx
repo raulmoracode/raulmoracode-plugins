@@ -18,6 +18,7 @@ import {
   parsePullRequest,
   parseRemoteUrl,
   parseRepoJson,
+  projectRootFrom,
   pullRequestArgs,
 } from "./logic";
 
@@ -359,13 +360,12 @@ export default Plugin.define({
   id: "raulmoracode.branch",
   setup(context) {
     const iconMode = parseIconMode(optionValue(context.options, "icons"));
-    const projectDirectory =
-      context.location?.directory ?? context.data.location.default().directory;
+    const projectDirectory = projectRootFrom(import.meta.url);
     context.ui.slot({
       append: "sidebar.content",
       render: (input) => {
         const directory = context.data.session.get(input.sessionID)?.location.directory;
-        if (!isWithinProject(directory, projectDirectory)) {
+        if (directory && projectDirectory && !isWithinProject(directory, projectDirectory)) {
           return null;
         }
         return <View sessionID={input.sessionID} icons={iconMode} />;
