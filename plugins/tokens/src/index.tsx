@@ -105,16 +105,13 @@ function View(props: { sessionID: string }) {
 export default Plugin.define({
   id: "raulmoracode.tokens",
   setup(context) {
-    const projectDirectory =
-      projectRootFrom(import.meta.url) ??
-      context.location?.directory ??
-      context.data.location.default().directory;
+    const projectDirectory = projectRootFrom(import.meta.url);
 
     context.ui.slot({
       append: "sidebar.content",
       render: (input) => {
         const directory = context.data.session.get(input.sessionID)?.location.directory;
-        if (!isWithinProject(directory, projectDirectory)) {
+        if (directory && projectDirectory && !isWithinProject(directory, projectDirectory)) {
           return null;
         }
         return <View sessionID={input.sessionID} />;

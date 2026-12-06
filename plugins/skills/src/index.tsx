@@ -113,10 +113,7 @@ export default Plugin.define({
       parseIgnore(optionRecord.ignore),
       optionRecord.showOrchestrator === true,
     );
-    const projectDirectory =
-      projectRootFrom(import.meta.url) ??
-      context.location?.directory ??
-      context.data.location.default().directory;
+    const projectDirectory = projectRootFrom(import.meta.url);
 
     const offActivated = context.data.on("session.skill.activated", (event) => {
       const activation = readActivation(event.data);
@@ -138,7 +135,7 @@ export default Plugin.define({
       append: "sidebar.content",
       render: (input) => {
         const directory = context.data.session.get(input.sessionID)?.location.directory;
-        if (!isWithinProject(directory, projectDirectory)) {
+        if (directory && projectDirectory && !isWithinProject(directory, projectDirectory)) {
           return null;
         }
         return <View sessionID={input.sessionID} ignore={ignore} />;
