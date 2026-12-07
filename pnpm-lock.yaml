@@ -19,8 +19,8 @@ catalogs:
       specifier: ^26.6.11
       version: 26.6.11
     solid-js:
-      specifier: ^1.9.12
-      version: 1.9.20
+      specifier: ^2.0.4
+      version: 2.0.4
     typescript:
       specifier: ^7.0.2
       version: 7.0.2
@@ -58,45 +58,45 @@ importers:
     dependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
-        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@1.9.20)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@2.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
 
   plugins/branch:
     dependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
-        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@1.9.20)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@2.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
     devDependencies:
       '@opentui/core':
         specifier: 'catalog:'
         version: 0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10)
       '@opentui/solid':
         specifier: 'catalog:'
-        version: 0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10)
+        version: 0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10)
       solid-js:
         specifier: 'catalog:'
-        version: 1.9.20
+        version: 2.0.4
 
   plugins/context:
     dependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
-        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@1.9.20)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@2.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
     devDependencies:
       '@opentui/core':
         specifier: 'catalog:'
         version: 0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10)
       '@opentui/solid':
         specifier: 'catalog:'
-        version: 0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10)
+        version: 0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10)
       solid-js:
         specifier: 'catalog:'
-        version: 1.9.20
+        version: 2.0.4
 
   plugins/doctor:
     dependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
-        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@1.9.20)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@2.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
     devDependencies:
       '@raulmoracode/opencode-core':
         specifier: workspace:*
@@ -106,7 +106,7 @@ importers:
     dependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
-        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@1.9.20)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@2.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
     devDependencies:
       '@raulmoracode/opencode-core':
         specifier: workspace:*
@@ -116,7 +116,7 @@ importers:
     dependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
-        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@1.9.20)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@2.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
     devDependencies:
       '@raulmoracode/opencode-core':
         specifier: workspace:*
@@ -126,7 +126,7 @@ importers:
     dependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
-        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@1.9.20)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@2.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
     devDependencies:
       '@raulmoracode/opencode-core':
         specifier: workspace:*
@@ -136,7 +136,7 @@ importers:
     dependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
-        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@1.9.20)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@2.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
     devDependencies:
       '@raulmoracode/opencode-core':
         specifier: workspace:*
@@ -146,39 +146,39 @@ importers:
     dependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
-        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@1.9.20)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@2.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
     devDependencies:
       '@opentui/core':
         specifier: 'catalog:'
         version: 0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10)
       '@opentui/solid':
         specifier: 'catalog:'
-        version: 0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10)
+        version: 0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10)
       solid-js:
         specifier: 'catalog:'
-        version: 1.9.20
+        version: 2.0.4
 
   plugins/tokens:
     dependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
-        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@1.9.20)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@2.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
     devDependencies:
       '@opentui/core':
         specifier: 'catalog:'
         version: 0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10)
       '@opentui/solid':
         specifier: 'catalog:'
-        version: 0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10)
+        version: 0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10)
       solid-js:
         specifier: 'catalog:'
-        version: 1.9.20
+        version: 2.0.4
 
   plugins/usage:
     dependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
-        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@1.9.20)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@2.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
     devDependencies:
       '@raulmoracode/opencode-core':
         specifier: workspace:*
@@ -188,17 +188,17 @@ importers:
     dependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
-        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@1.9.20)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@2.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
     devDependencies:
       '@opentui/core':
         specifier: 'catalog:'
         version: 0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10)
       '@opentui/solid':
         specifier: 'catalog:'
-        version: 0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10)
+        version: 0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10)
       solid-js:
         specifier: 'catalog:'
-        version: 1.9.20
+        version: 2.0.4
 
 packages:
 
@@ -1173,6 +1173,10 @@ packages:
     resolution: {integrity: sha512-75MeYpjdWRe8M5E3AW0O4Cx3UadweS+cwdXjwYGBW5h/gxxnbeZ877sLPX/ZJA9GVTlL/qG0dXP29JWFCD1Ayw==}
     engines: {node: '>=18.0.0'}
 
+  '@solidjs/signals@2.0.4':
+    resolution: {integrity: sha512-U/Z0DOsoJO18Wsw/5piSrJhtj85nMOOD/ldn8ZP+CCA5RVcu4GDheNTOECOZwxCS+l7BVIzIakToJC91Q6lMXQ==}
+    engines: {node: '>=22.12.0'}
+
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
@@ -1491,9 +1495,6 @@ packages:
     resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
     engines: {node: '>= 8'}
 
-  csstype@3.2.4:
-    resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
-
   data-uri-to-buffer@4.0.1:
     resolution: {integrity: sha512-0R9ikRb668HB7QDxT1vkpuUBtqc53YyAwMwGeUFKRojY/NWKvdZ+9UYtRfGmhqNbRkTSVpMbmyhXipFFv2cb/A==}
     engines: {node: '>= 12'}
@@ -1770,7 +1771,6 @@ packages:
 
   jsonparse@1.3.1:
     resolution: {integrity: sha512-POQXvpdL69+CluYsillJ7SUhKvytYjW9vG/GKpnf+xP8UWgYEM/RaMzHHofbALDiKbbP1W8UEYmgGl39WkPZsg==}
-    engines: {'0': node >= 0.2.0}
 
   just-diff-apply@5.5.0:
     resolution: {integrity: sha512-OYTthRfSh55WOItVqwpefPtNt2VdKsq5AnAK6apdtR6yCH8pr0CmSr710J0Mf+WdQy7K/OzMy7K2MgAfdQURDw==}
@@ -2108,15 +2108,15 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  seroval-plugins@1.6.12:
-    resolution: {integrity: sha512-+reiwp/lYxiyctSrdvX7OQ1YLrcbWYgBiZrhSFL+V43b0/DGRLNVSDyZINbQe+tWplPOI2fw2dPrdv6hcc09kQ==}
-    engines: {node: '>=10'}
+  seroval-plugins@1.8.1:
+    resolution: {integrity: sha512-4sKSORDRE0pGQdOzaJidLHCHfAR1vQy4LgUe88Q3osb5pF/vbrrTnkSh6cJtjsoAFB6du+OeGzuiFiAz0hgGjg==}
+    engines: {node: '>=20'}
     peerDependencies:
-      seroval: ^1.0
+      seroval: ^1.8.0
 
-  seroval@1.6.12:
-    resolution: {integrity: sha512-CqbIVfk/7GL3ITwZI55lcPbpQbjHZ2DD5cUj4iH7E9YsCfHNJV1mx7yNp86Z84w5IpmkZZS/2s5vPOWmVWSdQg==}
-    engines: {node: '>=10'}
+  seroval@1.8.5:
+    resolution: {integrity: sha512-irQd4C+TzC1r9C1I7+O8mPwCW3FJPDqqRBCz/XamXfDu4M2cheeonpVjZeOD9T0hi7WeQez6J3g0TB1eo5SJjA==}
+    engines: {node: '>=20'}
 
   shebang-command@2.0.0:
     resolution: {integrity: sha512-kHxr2zZpYtdmrN1qDjrrX/Z1rR1kG8Dx+gkpK1G4eXmvXswmcE1hTWBWYUzlraYw1/yZp6YuDY77YtvbN0dmDA==}
@@ -2146,8 +2146,9 @@ packages:
     resolution: {integrity: sha512-2H/uQ7+SNP0hK16RorTak0mWrFoqo4AnAVGSUl2dT07obgWdWt9grml+VDl1LklgUOPWM4Abo0u86Cvp8vFjYw==}
     engines: {node: '>= 10.0.0', npm: '>= 3.0.0'}
 
-  solid-js@1.9.20:
-    resolution: {integrity: sha512-7zEbPxRU5/hHX8O/rYtQ34p/wq44w09gv0u4+myOW5Ode8unKhoG5FbcGlqRXKqqDuDW9yOJ1OXoHgUUl/1f3Q==}
+  solid-js@2.0.4:
+    resolution: {integrity: sha512-RaBVDtzYGgQEAcMa9QgyT8UdzOayFgXJ1w1/f8vz7aoeF5tQDZwrHLfM1PDTIuprb8RdMWFGZwwyKCXtXEUX0w==}
+    engines: {node: '>=22.12.0'}
 
   source-map-js@1.3.0:
     resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
@@ -3234,27 +3235,27 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@opencode/client@2.4.4(effect@4.1.0)(solid-js@1.9.20)':
+  '@opencode/client@2.4.4(effect@4.1.0)(solid-js@2.0.4)':
     dependencies:
       '@opencode/protocol': 2.4.4
       '@opencode/schema': 2.4.4
     optionalDependencies:
       effect: 4.1.0
-      solid-js: 1.9.20
+      solid-js: 2.0.4
 
-  '@opencode/plugin@2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@1.9.20)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))':
+  '@opencode/plugin@2.4.4(@opentui/core@0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0)(solid-js@2.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))':
     dependencies:
       '@ai-sdk/provider': 3.0.19
       '@opencode/ai': 2.4.4
-      '@opencode/client': 2.4.4(effect@4.1.0)(solid-js@1.9.20)
+      '@opencode/client': 2.4.4(effect@4.1.0)(solid-js@2.0.4)
       '@opencode/protocol': 2.4.4
       '@opencode/schema': 2.4.4
       '@opencode/util': 2.4.4(redis@6.4.0)
       effect: 4.1.0
     optionalDependencies:
       '@opentui/core': 0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10)
-      '@opentui/solid': 0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10)
-      solid-js: 1.9.20
+      '@opentui/solid': 0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10)
+      solid-js: 2.0.4
       vite: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)
     transitivePeerDependencies:
       - bufferutil
@@ -3334,15 +3335,15 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@opentui/solid@0.9.13(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10)':
+  '@opentui/solid@0.9.13(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10)':
     dependencies:
       '@babel/core': 7.29.7
       '@babel/preset-typescript': 7.27.1(@babel/core@7.29.7)
       '@opentui/core': 0.9.13(typescript@7.0.2)(web-tree-sitter@0.25.10)
-      babel-preset-solid: 1.9.16(@babel/core@7.29.7)(solid-js@1.9.20)
+      babel-preset-solid: 1.9.16(@babel/core@7.29.7)(solid-js@2.0.4)
       entities: 7.0.1
       s-js: 0.4.9
-      solid-js: 1.9.20
+      solid-js: 2.0.4
     transitivePeerDependencies:
       - supports-color
       - typescript
@@ -3527,6 +3528,8 @@ snapshots:
       '@smithy/util-buffer-from': 4.5.2
       tslib: 2.9.1
 
+  '@solidjs/signals@2.0.4': {}
+
   '@standard-schema/spec@1.1.0': {}
 
   '@tufjs/canonical-json@2.0.0': {}
@@ -3656,12 +3659,12 @@ snapshots:
       html-entities: 2.3.3
       parse5: 7.3.0
 
-  babel-preset-solid@1.9.16(@babel/core@7.29.7)(solid-js@1.9.20):
+  babel-preset-solid@1.9.16(@babel/core@7.29.7)(solid-js@2.0.4):
     dependencies:
       '@babel/core': 7.29.7
       babel-plugin-jsx-dom-expressions: 0.40.14(@babel/core@7.29.7)
     optionalDependencies:
-      solid-js: 1.9.20
+      solid-js: 2.0.4
 
   balanced-match@4.0.4: {}
 
@@ -3767,8 +3770,6 @@ snapshots:
       path-key: 3.1.1
       shebang-command: 2.0.0
       which: 2.0.2
-
-  csstype@3.2.4: {}
 
   data-uri-to-buffer@4.0.1: {}
 
@@ -4373,11 +4374,11 @@ snapshots:
 
   semver@7.8.6: {}
 
-  seroval-plugins@1.6.12(seroval@1.6.12):
+  seroval-plugins@1.8.1(seroval@1.8.5):
     dependencies:
-      seroval: 1.6.12
+      seroval: 1.8.5
 
-  seroval@1.6.12: {}
+  seroval@1.8.5: {}
 
   shebang-command@2.0.0:
     dependencies:
@@ -4413,11 +4414,11 @@ snapshots:
       ip-address: 10.7.7
       smart-buffer: 4.2.0
 
-  solid-js@1.9.20:
+  solid-js@2.0.4:
     dependencies:
-      csstype: 3.2.4
-      seroval: 1.6.12
-      seroval-plugins: 1.6.12(seroval@1.6.12)
+      '@solidjs/signals': 2.0.4
+      seroval: 1.8.5
+      seroval-plugins: 1.8.1(seroval@1.8.5)
 
   source-map-js@1.3.0: {}
 
