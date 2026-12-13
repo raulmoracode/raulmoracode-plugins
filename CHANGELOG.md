@@ -29,9 +29,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `context` TUI plugin showing the context bar, window and session cost in the sidebar.
 - `tokens` TUI plugin with session token totals, cost and a per-model breakdown.
 - `vscode` TUI plugin that opens the session folder in Visual Studio Code.
-- `catalogue` TUI plugin that opens the raulmoracode skills catalogue in the browser.
-- `console` TUI plugin that opens the personal OpenCode console in the browser.
-- `github` TUI plugin that opens the maintainer GitHub profile in the browser.
+- `links` TUI plugin with a configurable column of external-link buttons.
 - `repository` TUI plugin that opens the current project repository in the browser.
 - `skills` TUI plugin listing the skills activated for the current chat turn.
 - `branch` TUI plugin showing the current branch with PR and issue links.
@@ -58,8 +56,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
-- `catalogue` TUI plugin sits directly below the VS Code action, with no gap between the
-  two sidebar blocks.
+- The `links` column sits directly below the VS Code action, with no gap between the
+  sidebar blocks.
+- The fixed-link `catalogue`, `console` and `github` TUI plugins were consolidated into
+  the configurable `links` plugin.
 - `branch` TUI plugin uses distinct Nerd Font glyphs for the branch, pull request and
   issue, with a `BR`/`PR`/`#` text fallback.
 - Documentation now matches the six-plugin suite, the esbuild bundle step, the service

@@ -1,0 +1,84 @@
+# links
+
+OpenCode TUI sidebar plugin that renders a configurable column of external-link buttons.
+
+It replaces the former `catalogue`, `console` and `github` plugins: same button style,
+same project scoping, same per-link busy guard, one package.
+
+## What it does
+
+- Renders one compact bordered button per configured link, with a zero-gap column.
+- The first button cancels the sidebar content column's one-row gap, so the block sits
+  directly under the previous action.
+- Hovering brightens a button; while its launch is in flight the border and label go
+  muted and the label reads `Opening…`.
+- Opens each URL with `open` on macOS and `xdg-open` on Linux.
+- Shows a warning toast on a platform with no URL opener and an error toast when a
+  launch fails.
+- Holds a per-session, per-link busy flag so a double click cannot open two tabs.
+
+## Defaults
+
+Without an `links` option the plugin renders the three buttons it replaced:
+
+| Label              | Icon      | URL                                                               |
+| ------------------ | --------- | ----------------------------------------------------------------- |
+| `Skills catalogue` | `U+F05DA` | https://raulmoracode.github.io/raulmoracode-skills/catalogue.html |
+| `OpenCode console` | `U+F120`  | https://opencode.ai/console                                       |
+| `GitHub profile`   | `U+F09B`  | https://github.com/raulmoracode                                   |
+
+## Options
+
+```json
+{
+  "package": "../plugins/links",
+  "options": {
+    "links": [
+      { "label": "Skills catalogue", "icon": "\u{F05DA}", "url": "https://raulmoracode.github.io/raulmoracode-skills/catalogue.html" },
+      { "label": "OpenCode console", "icon": "\u{F120}", "url": "https://opencode.ai/console" },
+      { "label": "GitHub profile", "icon": "\u{F09B}", "url": "https://github.com/raulmoracode" }
+    ]
+  }
+}
+```
+
+- `label` is required and limited to 60 characters.
+- `url` is required and must be an absolute `http:` or `https:` URL. Credentials in the
+  URL are rejected.
+- `icon` is optional, limited to 8 characters, and defaults to `↗` (`U+2197`).
+- Invalid entries and duplicate URLs are dropped, and at most 10 links are rendered.
+- An explicit `"links": []` hides the block; an absent option keeps the defaults.
+
+## Requirements
+
+- macOS or Linux. Windows has no portable URL opener here, so the plugin shows a warning
+  instead of launching anything.
+- A Nerd Font for glyph icons. Without one, icons render as replacement glyphs but the
+  buttons still work.
+
+## Scope
+
+The block only renders for sessions whose directory is the project that loaded the
+plugin. The TUI keeps plugin registrations for the process lifetime, so this check stops
+the widget leaking into sessions from another project.
+
+## Install
+
+Requires OpenCode 2.0 or newer. From this workspace, point the config at the package:
+
+```json
+{
+  "package": "../plugins/links"
+}
+```
+
+The published package is `@raulmoracode/opencode-links`.
+
+## Package
+
+- Name: `@raulmoracode/opencode-links`
+- Plugin ID: `raulmoracode.links`
+- Source entrypoint: `src/index.tsx`
+- Package entrypoint: `dist/tui.tsx`
+- Shared runtime: none. TUI plugins are copied without bundling; Solid and `@opentui/*`
+  are provided by OpenCode at runtime.

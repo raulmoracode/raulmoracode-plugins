@@ -4,6 +4,6 @@ import { Plugin } from "@opencode/plugin";
 // a package with no server or GUI entrypoint, so this no-op server definition
 // keeps the package loadable and exposes its TUI feature.
 export default Plugin.define({
-  id: "raulmoracode.catalogue",
+  id: "raulmoracode.links",
   setup() {},
 });

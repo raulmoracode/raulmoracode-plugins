@@ -184,27 +184,15 @@ the session folder in Visual Studio Code on macOS. It prefers the `code` CLI and
 back to `open -a "Visual Studio Code"`. Path resolution and the launch plan are pure
 functions in `src/logic.ts`; the plugin never builds a shell string.
 
-## catalogue
+## links
 
-`plugins/catalogue` is a TUI plugin. It appends one clickable button to the sidebar that
-opens the raulmoracode skills catalogue in the default browser. It uses `open` on macOS and
-`xdg-open` on Linux, passes the URL as an argument through `spawn` and never builds a
-shell string; other platforms show a warning. Launch planning and formatting live in
-`src/logic.ts` and are unit tested.
-
-## console
-
-`plugins/console` is a TUI plugin. It appends one clickable button to the sidebar that
-opens the personal OpenCode console in the default browser. It follows the same launch
-model as `catalogue`: `open` on macOS, `xdg-open` on Linux, an argument array through
-`spawn`, a warning on other platforms, and unit-tested launch planning in `src/logic.ts`.
-
-## github
-
-`plugins/github` is a TUI plugin. It appends one clickable button to the sidebar that
-opens the maintainer GitHub profile in the default browser. It follows the same launch
-model as `console`: `open` on macOS, `xdg-open` on Linux, an argument array through
-`spawn`, a warning on other platforms, and unit-tested launch planning in `src/logic.ts`.
+`plugins/links` is a TUI plugin. It renders a configurable column of external-link
+buttons. `options.links` is a list of `{ label, icon?, url }` entries; only absolute
+`http:` and `https:` URLs without credentials are accepted, invalid entries and duplicate
+URLs are dropped, and at most ten links render. Without the option it keeps the three
+default buttons: the skills catalogue, the OpenCode console and the GitHub profile. The
+whole column is one slot claim with a per-link busy guard, so `.opencode/plugins/04-links`
+replaces the former catalogue, console and GitHub wrappers.
 
 ## repository
 

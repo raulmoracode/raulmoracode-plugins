@@ -3,29 +3,28 @@
 import { spawn } from "node:child_process";
 import { Plugin, usePlugin } from "@opencode/plugin/tui";
 import { TextAttributes } from "@opentui/core";
-import { createSignal } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import {
   formatError,
-  GITHUB_URL,
-  ICON,
   isWithinProject,
-  LABEL,
   LABEL_BUSY,
   type LaunchPlan,
+  type LinkConfig,
   launchPlan,
   projectRootFrom,
+  resolveLinks,
 } from "./logic";
 
-const busyBySession = new Map<string, ReturnType<typeof createSignal<boolean>>>();
+const busyByLink = new Map<string, ReturnType<typeof createSignal<boolean>>>();
 
-function getBusySignal(sessionID: string) {
-  const existing = busyBySession.get(sessionID);
+function getBusySignal(key: string) {
+  const existing = busyByLink.get(key);
   if (existing) {
     return existing;
   }
 
   const signal = createSignal(false);
-  busyBySession.set(sessionID, signal);
+  busyByLink.set(key, signal);
   return signal;
 }
 
@@ -40,24 +39,22 @@ function launch(plan: LaunchPlan): Promise<void> {
         return;
       }
 
-      reject(
-        new Error(signal ? `launch stopped (${signal})` : "could not open the GitHub profile"),
-      );
+      reject(new Error(signal ? `launch stopped (${signal})` : "could not open the link"));
     });
   });
 }
 
-async function openGitHub(context: Plugin.Context, sessionID: string) {
-  const [busy, setBusy] = getBusySignal(sessionID);
+async function openLink(context: Plugin.Context, key: string, link: LinkConfig) {
+  const [busy, setBusy] = getBusySignal(key);
   if (busy()) {
     return;
   }
 
-  const plan = launchPlan(GITHUB_URL, process.platform);
+  const plan = launchPlan(link.url, process.platform);
   if (!plan) {
     context.ui.toast.show({
       variant: "warning",
-      message: "Opening the GitHub profile is supported on macOS and Linux.",
+      message: "Opening links is supported on macOS and Linux.",
     });
     return;
   }
@@ -76,17 +73,16 @@ async function openGitHub(context: Plugin.Context, sessionID: string) {
   }
 }
 
-function View(props: { sessionID: string }) {
+function LinkButton(props: { sessionID: string; link: LinkConfig; index: number }) {
   const context = usePlugin();
-  const [busy] = getBusySignal(props.sessionID);
+  const key = `${props.sessionID}\0${props.index}`;
+  const [busy] = getBusySignal(key);
   const [hovered, setHovered] = createSignal(false);
   const theme = () => context.theme;
   const accent = () => theme().hue.accent[200];
   const labelColor = () => (busy() ? theme().text.muted : hovered() ? accent() : theme().text.base);
   const borderColor = () => (busy() ? theme().text.muted : accent());
 
-  // Pull the button up by the sidebar column's one-row gap so it sits directly under the
-  // previous block, which is the console action in this workspace.
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: OpenTUI box renderables accept mouse handlers.
     // biome-ignore lint/a11y/useKeyWithMouseEvents: the sidebar has no keyboard focus model for this box.
@@ -95,25 +91,40 @@ function View(props: { sessionID: string }) {
       borderStyle="rounded"
       borderColor={borderColor()}
       paddingX={1}
-      marginTop={-1}
       onMouseOver={() => setHovered(true)}
       onMouseOut={() => setHovered(false)}
       onMouseDown={() => {
         if (!busy()) {
-          void openGitHub(context, props.sessionID);
+          void openLink(context, key, props.link);
         }
       }}
     >
       <text selectable={false} fg={labelColor()} attributes={TextAttributes.BOLD}>
-        {ICON} {busy() ? LABEL_BUSY : LABEL}
+        {props.link.icon} {busy() ? LABEL_BUSY : props.link.label}
       </text>
     </box>
   );
 }
 
+function View(props: { sessionID: string; links: readonly LinkConfig[] }) {
+  // The claim is one flex child of the host's gap column. Pulling the whole
+  // column up by one row cancels that gap; the buttons inside stack with none.
+  return (
+    <Show when={props.links.length > 0}>
+      <box flexDirection="column" marginTop={-1}>
+        <For each={props.links}>
+          {(link, index) => <LinkButton sessionID={props.sessionID} link={link} index={index()} />}
+        </For>
+      </box>
+    </Show>
+  );
+}
+
 export default Plugin.define({
-  id: "raulmoracode.github",
+  id: "raulmoracode.links",
   setup(context) {
+    const options = context.options as { links?: unknown } | undefined;
+    const links = resolveLinks(options?.links);
     const projectDirectory = projectRootFrom(import.meta.url);
 
     context.ui.slot({
@@ -123,7 +134,7 @@ export default Plugin.define({
         if (directory && projectDirectory && !isWithinProject(directory, projectDirectory)) {
           return null;
         }
-        return <View sessionID={input.sessionID} />;
+        return <View sessionID={input.sessionID} links={links} />;
       },
     });
   },

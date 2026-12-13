@@ -1,5 +1,5 @@
 {
-  "name": "local-console-wrapper",
+  "name": "local-links-wrapper",
   "private": true,
   "type": "module",
   "exports": {
