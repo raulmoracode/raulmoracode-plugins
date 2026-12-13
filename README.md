@@ -52,6 +52,7 @@ export when the directory is listed in `plugins` (or when it sits directly under
 | [`vscode`](plugins/vscode/)       | `raulmoracode.vscode`    | Opens the session folder in Visual Studio Code from the TUI sidebar.             |
 | [`catalogue`](plugins/catalogue/) | `raulmoracode.catalogue` | Opens the raulmoracode skills catalogue in the browser from the TUI sidebar.     |
 | [`console`](plugins/console/)     | `raulmoracode.console`   | Opens the personal OpenCode console in the browser from the TUI sidebar.         |
+| [`github`](plugins/github/)       | `raulmoracode.github`    | Opens the maintainer GitHub profile in the browser from the TUI sidebar.         |
 | [`skills`](plugins/skills/)       | `raulmoracode.skills`    | Lists the skills activated for the current turn in the TUI sidebar.              |
 | [`branch`](plugins/branch/)       | `raulmoracode.branch`    | Shows the current branch with PR and issue links in the TUI sidebar.             |
 
