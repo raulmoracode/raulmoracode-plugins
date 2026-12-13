@@ -199,6 +199,13 @@ opens the personal OpenCode console in the default browser. It follows the same 
 model as `catalogue`: `open` on macOS, `xdg-open` on Linux, an argument array through
 `spawn`, a warning on other platforms, and unit-tested launch planning in `src/logic.ts`.
 
+## github
+
+`plugins/github` is a TUI plugin. It appends one clickable button to the sidebar that
+opens the maintainer GitHub profile in the default browser. It follows the same launch
+model as `console`: `open` on macOS, `xdg-open` on Linux, an argument array through
+`spawn`, a warning on other platforms, and unit-tested launch planning in `src/logic.ts`.
+
 ## skills
 
 `plugins/skills` is a TUI plugin. It appends the skills activated for the current chat
