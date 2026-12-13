@@ -192,6 +192,13 @@ opens the raulmoracode skills catalogue in the default browser. It uses `open` o
 shell string; other platforms show a warning. Launch planning and formatting live in
 `src/logic.ts` and are unit tested.
 
+## console
+
+`plugins/console` is a TUI plugin. It appends one clickable button to the sidebar that
+opens the personal OpenCode console in the default browser. It follows the same launch
+model as `catalogue`: `open` on macOS, `xdg-open` on Linux, an argument array through
+`spawn`, a warning on other platforms, and unit-tested launch planning in `src/logic.ts`.
+
 ## skills
 
 `plugins/skills` is a TUI plugin. It appends the skills activated for the current chat
@@ -275,7 +282,7 @@ patch updates and keeps major updates separate.
 
 ### Turborepo is deferred
 
-A pnpm workspace with recursive scripts is still enough for a dozen small plugin
+A pnpm workspace with recursive scripts is still enough for a small set of plugin
 packages with a fast typecheck, test and esbuild step. Turborepo earns its complexity when
 packages have expensive build or test tasks and the CI cache saves real time. Revisit when
 the check job becomes the bottleneck.
