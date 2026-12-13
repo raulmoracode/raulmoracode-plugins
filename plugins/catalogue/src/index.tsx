@@ -85,6 +85,8 @@ function View(props: { sessionID: string }) {
   const labelColor = () => (busy() ? theme().text.muted : hovered() ? accent() : theme().text.base);
   const borderColor = () => (busy() ? theme().text.muted : accent());
 
+  // Pull the button up by the sidebar column's one-row gap so it sits directly under the
+  // previous block, which is the VS Code action in this workspace.
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: OpenTUI box renderables accept mouse handlers.
     // biome-ignore lint/a11y/useKeyWithMouseEvents: the sidebar has no keyboard focus model for this box.
@@ -93,6 +95,7 @@ function View(props: { sessionID: string }) {
       borderStyle="rounded"
       borderColor={borderColor()}
       paddingX={1}
+      marginTop={-1}
       onMouseOver={() => setHovered(true)}
       onMouseOut={() => setHovered(false)}
       onMouseDown={() => {

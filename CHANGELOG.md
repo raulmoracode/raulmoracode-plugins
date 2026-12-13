@@ -55,6 +55,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- `catalogue` TUI plugin sits directly below the VS Code action, with no gap between the
+  two sidebar blocks.
 - `branch` TUI plugin uses distinct Nerd Font glyphs for the branch, pull request and
   issue, with a `BR`/`PR`/`#` text fallback.
 - Documentation now matches the six-plugin suite, the esbuild bundle step, the service

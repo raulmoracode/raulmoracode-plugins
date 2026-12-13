@@ -6,7 +6,7 @@ browser with one click.
 ## What it does
 
 - Appends a compact `Skills catalogue` button with a rounded accent border and a book
-  icon to the sidebar.
+  icon to the sidebar, directly below the VS Code action.
 - Hovering brightens the label; while the browser launch is in flight the border and
   label go muted and the label reads `Opening catalogue…`.
 - Opens

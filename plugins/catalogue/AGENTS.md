@@ -27,6 +27,9 @@ browser.
 - Use `append: "sidebar.content"`; never replace the slot.
 - Render one compact button: rounded border, the book icon and the label. Do not add a
   header.
+- Keep `marginTop={-1}` on the root box. The sidebar content column uses a one-row gap;
+  the negative margin cancels it so the button sits directly under the previous block,
+  which is the VS Code action in this workspace.
 - Launch with `spawn` and an argument array. Never build a shell command or interpolate
   the URL into a string.
 - Keep the platform opener and error formatting in `src/logic.ts`; keep process probing
