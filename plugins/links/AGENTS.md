@@ -1,14 +1,14 @@
-# console
+# links
 
 ## What it does
 
-Appends one clickable `OpenCode console` button to the OpenCode TUI sidebar. Clicking it
-opens https://opencode.ai/console in the default browser.
+Renders a configurable column of external-link buttons in the OpenCode TUI sidebar. It
+replaces the former `catalogue`, `console` and `github` plugins.
 
 ## Entrypoint
 
-- Package: `@raulmoracode/opencode-console`
-- Plugin ID: `raulmoracode.console`
+- Package: `@raulmoracode/opencode-links`
+- Plugin ID: `raulmoracode.links`
 - Source entrypoints: `src/index.tsx` (TUI) and `src/index.ts` (no-op server)
 - Package entrypoints: `dist/tui.tsx` (TUI) and `dist/index.js` (server)
 - Shared runtime: none. TUI plugins are copied, not bundled.
@@ -24,11 +24,15 @@ opens https://opencode.ai/console in the default browser.
   build copies `src/` to `dist/`, and a relative core import would reach the runtime
   loader raw.
 - Use `append: "sidebar.content"`; never replace the slot.
-- Render one compact button: rounded border, the terminal icon and the label. Do not add a
-  header.
-- Keep `marginTop={-1}` on the root box. The sidebar content column uses a one-row gap;
-  the negative margin cancels it so the button sits directly under the previous block,
-  which is the catalogue action in this workspace.
+- Render the whole column as one claim. The host adds a one-row gap between claims, so
+  the column carries `marginTop={-1}` to cancel it; the buttons inside stack with no gap.
+- Accept only absolute `http:` and `https:` URLs. Reject credentials, other schemes and
+  malformed values; never open a `javascript:` or `file:` URL.
+- Keep `options.links` normalization in `src/logic.ts` and unit tested: invalid entries
+  dropped, duplicate URLs dropped, label limit 60, icon limit 8, default icon `U+2197`,
+  at most 10 links.
+- An absent `links` option keeps the three defaults; an explicit empty array hides the
+  block.
 - Launch with `spawn` and an argument array. Never build a shell command or interpolate
   the URL into a string.
 - Keep the platform opener and error formatting in `src/logic.ts`; keep process probing
@@ -38,23 +42,24 @@ opens https://opencode.ai/console in the default browser.
 - Show `context.ui.toast.show(...)` when the platform has no opener or the launch fails;
   do not swallow the failure.
 - Do not do filesystem or network work in `setup`; the launch happens only on click.
-- Keep the per-session busy guard so a double click cannot start two launches.
+- Keep the per-session, per-link busy guard so a double click cannot start two launches.
 
 ## Testing
 
 ```sh
-pnpm --filter @raulmoracode/opencode-console typecheck
+pnpm --filter @raulmoracode/opencode-links typecheck
 pnpm test
 pnpm build
 opencode plugin list
 opencode reload
 ```
 
-The rendered UI and the actual browser launch are a manual check: `pnpm check` does not
-cover the TUI.
+`test/logic.test.ts` covers the defaults, normalization, URL validation, the limits, the
+opener, error formatting and project scoping. The rendered UI and the actual browser
+launch are manual checks: `pnpm check` does not cover the TUI.
 
 ## Change guidance
 
-- Add a test for every change in `src/logic.ts`.
-- Keep the view thin; move launch planning and formatting to `logic.ts`.
+- Add a test for every change in `src/logic.ts`, especially new URL or config shapes.
+- Keep the view thin; move parsing and formatting to `logic.ts`.
 - Update `README.md` and the root `CHANGELOG.md` for user-visible changes.

@@ -1,7 +1,7 @@
 {
-  "name": "@raulmoracode/opencode-console",
+  "name": "@raulmoracode/opencode-links",
   "version": "0.1.0",
-  "description": "OpenCode TUI sidebar plugin that opens the OpenCode console",
+  "description": "OpenCode TUI sidebar plugin for configurable external links",
   "license": "MIT",
   "type": "module",
   "exports": {
