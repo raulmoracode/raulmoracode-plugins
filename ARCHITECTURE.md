@@ -206,6 +206,14 @@ opens the maintainer GitHub profile in the default browser. It follows the same 
 model as `console`: `open` on macOS, `xdg-open` on Linux, an argument array through
 `spawn`, a warning on other platforms, and unit-tested launch planning in `src/logic.ts`.
 
+## repository
+
+`plugins/repository` is a TUI plugin. It appends one clickable button that opens the
+repository of the project containing the current session. It resolves the session
+directory, reads `git remote get-url origin`, normalizes SSH, `git://` and HTTPS remotes to
+a web URL, and falls back to `gh repo view --json url`. The parser strips credentials,
+`.git` suffixes and trailing slashes, and is unit tested in `src/logic.ts`.
+
 ## skills
 
 `plugins/skills` is a TUI plugin. It appends the skills activated for the current chat
