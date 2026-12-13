@@ -11,20 +11,16 @@ copying shared tooling into every project that uses it.
 ```text
 .
 ├── .github/                       # CI, release and Dependabot configuration
-├── .opencode/opencode.json        # loads local plugins from this workspace
+├── .opencode/
+│   ├── opencode.json              # loads the server plugins and the skills catalog
+│   └── plugins/                   # per-project wrappers for the TUI plugins
 ├── .editorconfig
 ├── .node-version
 ├── biome.json                     # formatter and linter
 ├── commitlint.config.mjs          # commit-msg validation
 ├── packages/
 │   └── core/                      # shared runtime for the plugin suite
-├── plugins/
-│   ├── require/                   # one package per plugin
-│   ├── policy/
-│   ├── path/
-│   ├── doctor/
-│   ├── usage/
-│   └── git/
+├── plugins/                       # one package per plugin (server and TUI)
 ├── scripts/build.mjs              # esbuild plugin bundles
 ├── package.json                   # workspace scripts and shared dev tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
@@ -81,6 +77,10 @@ import would reach the loader raw. `scripts/build.mjs` copies `src/index.tsx` to
 A TUI package also exports `"."` as a no-op server entrypoint (`src/index.ts`, bundled to
 `dist/index.js`). OpenCode's plugin loader rejects a package with no server or GUI
 entrypoint before it reads `./tui`, so a TUI-only manifest never loads.
+
+TUI plugins are discovered per project. This workspace loads them through the wrappers in
+`.opencode/plugins/<NN>-<name>/`, which re-export `plugins/<name>/dist/tui.tsx`; the
+numeric prefix fixes the sidebar order.
 
 Editing a loaded plugin's source requires `pnpm build` and `opencode reload`. Adding or
 removing a plugin directory requires a service restart: the loader discovers new paths at
@@ -184,6 +184,14 @@ the session folder in Visual Studio Code on macOS. It prefers the `code` CLI and
 back to `open -a "Visual Studio Code"`. Path resolution and the launch plan are pure
 functions in `src/logic.ts`; the plugin never builds a shell string.
 
+## catalogue
+
+`plugins/catalogue` is a TUI plugin. It appends one clickable button to the sidebar that
+opens the raulmoracode skills catalogue in the default browser. It uses `open` on macOS and
+`xdg-open` on Linux, passes the URL as an argument through `spawn` and never builds a
+shell string; other platforms show a warning. Launch planning and formatting live in
+`src/logic.ts` and are unit tested.
+
 ## skills
 
 `plugins/skills` is a TUI plugin. It appends the skills activated for the current chat
@@ -245,6 +253,8 @@ characters.
 2. Add a `README.md` and an `AGENTS.md` that explain the plugin's behavior, entrypoint and
    invariants.
 3. Add the directory to `.opencode/opencode.json`, after `require` and before `doctor`.
+   For a TUI plugin, add a wrapper under `.opencode/plugins/<NN>-<name>/` that re-exports
+   `plugins/<name>/dist/tui.tsx`; the numeric prefix fixes the sidebar order.
 4. Add a typecheck script, install, build and run `pnpm check`.
 5. Open an issue, branch and pull request through `git-workflow`.
 
@@ -265,10 +275,10 @@ patch updates and keeps major updates separate.
 
 ### Turborepo is deferred
 
-A pnpm workspace with recursive scripts is still enough for six small plugin packages with
-a fast typecheck, test and esbuild step. Turborepo earns its complexity when packages have
-expensive build or test tasks and the CI cache saves real time. Revisit when the check job
-becomes the bottleneck.
+A pnpm workspace with recursive scripts is still enough for a dozen small plugin
+packages with a fast typecheck, test and esbuild step. Turborepo earns its complexity when
+packages have expensive build or test tasks and the CI cache saves real time. Revisit when
+the check job becomes the bottleneck.
 
 ### Shared runtime is now justified
 
