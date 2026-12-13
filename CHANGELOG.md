@@ -32,6 +32,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `catalogue` TUI plugin that opens the raulmoracode skills catalogue in the browser.
 - `console` TUI plugin that opens the personal OpenCode console in the browser.
 - `github` TUI plugin that opens the maintainer GitHub profile in the browser.
+- `repository` TUI plugin that opens the current project repository in the browser.
 - `skills` TUI plugin listing the skills activated for the current chat turn.
 - `branch` TUI plugin showing the current branch with PR and issue links.
 - TUI plugin support in the build: `exports["./tui"]` is copied to `dist/tui.tsx` without
