@@ -29,13 +29,16 @@ import {
   parseIssueInfo,
   parseIssueNumber,
   parsePullRequest,
+  parsePullRequestView,
   parseRemoteUrl,
   parseRepoJson,
+  parseSelectedPullRequest,
   pullRequestArgs,
   pullRequestLabel,
   pullRequestRepo,
   safeNumber,
   seedFromMessages,
+  selectedPullRequestArgs,
   sessionContextTokens,
   sessionUsageTokens,
   shortModelLabel,
@@ -59,13 +62,20 @@ export default plugin.defineWindow((ctx) => {
   const Layout = ctx.GetService("Layout");
   const System = ctx.GetService("System");
   const Toast = ctx.GetService("Toast");
+  const Contracts = ctx.GetService("Contracts");
   const options = isRecord(ctx.options) ? ctx.options : {};
   const ignore = hiddenSkills(parseIgnore(options.ignore), options.showOrchestrator === true);
   const changed = ctx.CreateSignal();
 
   let disposed = false;
+  let selectionConnection: { Disconnect(): void } | null = null;
+  let selectionLiveConnection: { Disconnect(): void } | null = null;
   ctx.Disposing.Connect(() => {
     disposed = true;
+    selectionConnection?.Disconnect();
+    selectionLiveConnection?.Disconnect();
+    selectionConnection = null;
+    selectionLiveConnection = null;
   });
 
   const skillStates = new Map();
@@ -75,8 +85,30 @@ export default plugin.defineWindow((ctx) => {
   const repoLoading = new Set();
   const pullRequests = new Map();
   const pullRequestLoading = new Set();
+  const selectedPullRequests = new Map();
+  const selectedPullRequestLoading = new Set();
   const issues = new Map();
   const issueLoading = new Set();
+  let selectedSelection: ReturnType<typeof parseSelectedPullRequest> = null;
+
+  function syncSelection() {
+    selectionConnection?.Disconnect();
+    selectionConnection = null;
+    const service = selectionLive.Get();
+    selectedSelection = service ? parseSelectedPullRequest(service.Current()) : null;
+    if (service && typeof service.Changed?.Connect === "function") {
+      selectionConnection = service.Changed.Connect(() => {
+        selectedSelection = parseSelectedPullRequest(service.Current());
+        changed.Fire();
+      });
+    }
+    changed.Fire();
+  }
+  const selectionLive = Contracts.Use("raulmoracode-pull-requests.selection");
+  selectionLiveConnection = selectionLive.Changed.Connect(() => {
+    syncSelection();
+  });
+  syncSelection();
 
   function updateSkillSession(sessionId, reduce) {
     const before = skillStates.get(sessionId) ?? emptyState();
@@ -206,6 +238,39 @@ export default plugin.defineWindow((ctx) => {
     changed.Fire();
   }
 
+  async function loadSelectedPullRequest(directory: string, repo: string, number: number) {
+    const key = `${directory}\0selected\0${repo}#${number}`;
+    if (selectedPullRequestLoading.has(key)) {
+      return;
+    }
+    selectedPullRequestLoading.add(key);
+    const output = await run("gh", selectedPullRequestArgs(repo, number), directory);
+    let info = output?.ok ? parsePullRequestView(output.stdout) : null;
+    if (info) {
+      const infoRepo = pullRequestRepo(info.url);
+      if (infoRepo && info.baseRefName && info.headRefName) {
+        const compare = await run(
+          "gh",
+          compareArgs(infoRepo, info.baseRefName, info.headRefName),
+          directory,
+        );
+        const counts = compare?.ok ? parseCompare(compare.stdout) : null;
+        if (counts) {
+          info = { ...info, aheadBy: counts.aheadBy, behindBy: counts.behindBy };
+        }
+      }
+    }
+    selectedPullRequests.set(key, info);
+    selectedPullRequestLoading.delete(key);
+    changed.Fire();
+    if (info) {
+      const issueNumber = parseIssueNumber(info.headRefName);
+      if (issueNumber !== null) {
+        void loadIssueState(directory, repo, issueNumber);
+      }
+    }
+  }
+
   async function loadBranch(directory) {
     if (branchLoading.has(directory)) {
       return;
@@ -229,6 +294,11 @@ export default plugin.defineWindow((ctx) => {
     for (const key of [...pullRequests.keys()]) {
       if (key.startsWith(`${directory}\0`)) {
         pullRequests.delete(key);
+      }
+    }
+    for (const key of [...selectedPullRequests.keys()]) {
+      if (key.startsWith(`${directory}\0`)) {
+        selectedPullRequests.delete(key);
       }
     }
     changed.Fire();
@@ -372,9 +442,47 @@ export default plugin.defineWindow((ctx) => {
 
           const branch = directory && branches.has(directory) ? branches.get(directory) : undefined;
           const repo = directory && repos.has(directory) ? repos.get(directory) : undefined;
-          const pullRequest =
+          const activeSelection =
+            selectedSelection && typeof repo === "string" && selectedSelection.repo === repo
+              ? selectedSelection
+              : null;
+          const selectedKey =
+            directory && activeSelection
+              ? `${directory}\0selected\0${activeSelection.repo}#${activeSelection.number}`
+              : null;
+          if (
+            selectedKey &&
+            !selectedPullRequests.has(selectedKey) &&
+            !selectedPullRequestLoading.has(selectedKey) &&
+            !disposed
+          ) {
+            task.spawn(
+              loadSelectedPullRequest,
+              directory,
+              activeSelection.repo,
+              activeSelection.number,
+            );
+          }
+          const selectedPullRequest = selectedKey
+            ? (selectedPullRequests.get(selectedKey) ?? null)
+            : null;
+          const currentPullRequest =
             directory && branch ? (pullRequests.get(`${directory}\0${branch}`) ?? null) : null;
-          const issueNumber = parseIssueNumber(branch);
+          const pullRequest = activeSelection ? selectedPullRequest : currentPullRequest;
+          const selectedLoading = Boolean(
+            selectedKey && selectedPullRequestLoading.has(selectedKey),
+          );
+          const issueBranch = activeSelection ? (pullRequest?.headRefName ?? "") : branch;
+          const issueNumber = parseIssueNumber(issueBranch);
+          if (
+            directory &&
+            typeof repo === "string" &&
+            issueNumber !== null &&
+            !issues.has(`${repo}#${issueNumber}`) &&
+            !issueLoading.has(`${repo}#${issueNumber}`)
+          ) {
+            task.spawn(loadIssueState, directory, repo, issueNumber);
+          }
           const issueLink =
             issueNumber !== null && typeof repo === "string" ? issueUrl(repo, issueNumber) : null;
           const issueInfo =
@@ -385,7 +493,11 @@ export default plugin.defineWindow((ctx) => {
           const issueTags = issueInfo?.labels ?? [];
           const pullRequestTags = pullRequest?.labels ?? [];
           const branchLabel = branch === undefined ? "…" : formatBranchLabel(branch);
-          const pullRequestText = pullRequestLabel(pullRequest);
+          const pullRequestText =
+            activeSelection && !pullRequest
+              ? `#${activeSelection.number} (${selectedLoading ? "loading…" : "unavailable"})`
+              : pullRequestLabel(pullRequest);
+          const pullRequestTitle = pullRequest?.title || activeSelection?.title || "";
           const mergeText = mergeStatusLabel(pullRequest);
           const mergeColor = TONE_COLOR[mergeStatusTone(pullRequest)];
           const checksText = pullRequest ? formatCheckSummary(pullRequest.checks) : "None";
@@ -394,7 +506,8 @@ export default plugin.defineWindow((ctx) => {
           const commitText = formatCommitSummary(pullRequest);
           const createPullRequestUrl =
             typeof repo === "string" && branch ? compareUrl(repo, branch) : null;
-          const pullRequestAction = pullRequest?.url ?? createPullRequestUrl;
+          const pullRequestAction =
+            pullRequest?.url ?? (activeSelection ? null : createPullRequestUrl);
           const issueLabel =
             issueNumber === null
               ? "None"
@@ -511,11 +624,25 @@ export default plugin.defineWindow((ctx) => {
                   selectable: true,
                 }),
               ]),
+              ...(activeSelection && pullRequest?.headRefName && pullRequest?.baseRefName
+                ? [
+                    ui.row({ w: "full", gap: 12, justify: "between" }, [
+                      ui.text("PR branch", { size: 12, color: "text-weak" }),
+                      ui.text(`${pullRequest.headRefName} → ${pullRequest.baseRefName}`, {
+                        size: 11,
+                        mono: true,
+                        truncate: true,
+                        maxW: 220,
+                        selectable: true,
+                      }),
+                    ]),
+                  ]
+                : []),
               ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
                 ui.text("Pull request", { size: 12, color: "text-weak" }),
-                ...(pullRequest?.title
+                ...(pullRequestTitle
                   ? [
-                      ui.text(pullRequest.title, {
+                      ui.text(pullRequestTitle, {
                         size: 11,
                         color: "text-muted",
                         truncate: true,
@@ -582,7 +709,7 @@ export default plugin.defineWindow((ctx) => {
                 ),
               ]),
               ui.button({
-                text: pullRequest ? "Open pull request" : "Create pull request",
+                text: pullRequest || activeSelection ? "Open pull request" : "Create pull request",
                 icon: "pull-request",
                 variant: "outline",
                 size: "small",

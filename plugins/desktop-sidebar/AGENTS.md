@@ -32,6 +32,11 @@ the sidebar opens so the info is visible without extra clicks.
   `… N pending`), merge/review status, change size and commits ahead/behind when a PR
   exists. When no PR exists, the pull request button opens GitHub's compare page for the
   current branch.
+- Follow the `raulmoracode-pull-requests.selection` contract (`Current()`, `Select()`,
+  `Changed`) so selecting a card in the `Pull requests` panel shows that pull request's
+  details (including its head/base branch) in this panel, and ignore selections for
+  another repository. Read the selected PR with `gh pr view <number> --repo <repo> --json`
+  and disconnect contract listeners on `ctx.Disposing`.
 - Show pull-request labels and issue labels in separate `PR tags` and `Issue tags` rows
   using each label's GitHub hex color and a contrasting text color.
 - Refresh cached GitHub data on a closed→open transition of the session side region.

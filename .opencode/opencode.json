@@ -14,7 +14,8 @@
     "../plugins/repository",
     "../plugins/skills",
     "../plugins/branch",
-    "../plugins/desktop-sidebar"
+    "../plugins/desktop-sidebar",
+    "../plugins/pull-requests"
   ],
   "skills": ["https://raulmoracode.github.io/raulmoracode-skills/"]
 }
