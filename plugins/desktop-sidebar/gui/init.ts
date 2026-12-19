@@ -3,9 +3,15 @@ import ui from "@opencode/ui";
 import {
   addSkill,
   aggregateUsage,
+  checkStatusTone,
+  compareArgs,
+  compareUrl,
   contextPercent,
   emptyState,
   formatBranchLabel,
+  formatCheckSummary,
+  formatCommitSummary,
+  formatFileCount,
   formatInt,
   formatModelTotals,
   formatMoney,
@@ -13,15 +19,22 @@ import {
   isRecord,
   issueUrl,
   issueViewArgs,
+  labelTextColor,
+  mergeLabels,
+  mergeStatusLabel,
+  mergeStatusTone,
   messageTokens,
   parseActivation,
+  parseCompare,
   parseIgnore,
-  parseIssueClosed,
+  parseIssueInfo,
   parseIssueNumber,
   parsePullRequest,
   parseRemoteUrl,
   parseRepoJson,
   pullRequestArgs,
+  pullRequestLabel,
+  pullRequestRepo,
   safeNumber,
   seedFromMessages,
   sessionContextTokens,
@@ -32,6 +45,12 @@ import {
 
 const COMMAND_TIMEOUT_SECONDS = 8;
 const MAX_MODEL_ROWS = 10;
+const TONE_COLOR = {
+  success: "status-success",
+  danger: "status-danger",
+  warning: "status-warning",
+  neutral: "text-muted",
+};
 
 export default plugin.defineWindow((ctx) => {
   const Sessions = ctx.GetService("Sessions");
@@ -126,7 +145,8 @@ export default plugin.defineWindow((ctx) => {
     }
     issueLoading.add(key);
     const output = await run("gh", issueViewArgs(repo, number), directory);
-    issues.set(key, output?.ok ? parseIssueClosed(output.stdout) === true : false);
+    const info = output?.ok ? parseIssueInfo(output.stdout) : null;
+    issues.set(key, info ?? { closed: null, title: "", labels: [] });
     issueLoading.delete(key);
     changed.Fire();
   }
@@ -167,7 +187,22 @@ export default plugin.defineWindow((ctx) => {
     }
     pullRequestLoading.add(key);
     const output = await run("gh", pullRequestArgs(branch), directory);
-    pullRequests.set(key, output?.ok ? parsePullRequest(output.stdout) : null);
+    let info = output?.ok ? parsePullRequest(output.stdout) : null;
+    pullRequests.set(key, info);
+    changed.Fire();
+    const repo = info ? pullRequestRepo(info.url) : null;
+    if (info && repo && info.baseRefName && info.headRefName) {
+      const compare = await run(
+        "gh",
+        compareArgs(repo, info.baseRefName, info.headRefName),
+        directory,
+      );
+      const counts = compare?.ok ? parseCompare(compare.stdout) : null;
+      if (counts) {
+        info = { ...info, aheadBy: counts.aheadBy, behindBy: counts.behindBy };
+        pullRequests.set(key, info);
+      }
+    }
     pullRequestLoading.delete(key);
     changed.Fire();
   }
@@ -233,6 +268,9 @@ export default plugin.defineWindow((ctx) => {
         if (state !== "visible" && state !== "selected") {
           Layout.OpenPanel("main", { sessionId: session.id });
         }
+        for (const directory of new Set([...branches.keys(), ...repos.keys()])) {
+          refreshDirectory(directory);
+        }
       }
       wasRegionOpen = open;
       watchRegion();
@@ -263,7 +301,7 @@ export default plugin.defineWindow((ctx) => {
   ctx.AddPanel({
     id: "main",
     title: "Sidebar",
-    description: "Context, tokens, skills and branch at a glance",
+    description: "Context, tokens, skills and GitHub at a glance",
     order: 10,
     first: true,
     launcher: false,
@@ -340,22 +378,41 @@ export default plugin.defineWindow((ctx) => {
           const issueNumber = parseIssueNumber(branch);
           const issueLink =
             issueNumber !== null && typeof repo === "string" ? issueUrl(repo, issueNumber) : null;
-          const issueClosed =
+          const issueInfo =
             issueNumber !== null && typeof repo === "string"
-              ? issues.get(`${repo}#${issueNumber}`) === true
-              : false;
+              ? (issues.get(`${repo}#${issueNumber}`) ?? null)
+              : null;
+          const issueClosed = issueInfo?.closed === true;
+          const issueTags = issueInfo?.labels ?? [];
+          const pullRequestTags = pullRequest?.labels ?? [];
+          const tags = mergeLabels(pullRequestTags, issueTags);
           const branchLabel = branch === undefined ? "…" : formatBranchLabel(branch);
-          const pullRequestLabel = pullRequest
-            ? pullRequest.state === "MERGED"
-              ? "Merged"
-              : pullRequest.state === "CLOSED"
-                ? "Closed"
-                : "Open"
-            : "None";
+          const pullRequestText = pullRequestLabel(pullRequest);
+          const mergeText = mergeStatusLabel(pullRequest);
+          const mergeColor = TONE_COLOR[mergeStatusTone(pullRequest)];
+          const checksText = pullRequest ? formatCheckSummary(pullRequest.checks) : "None";
+          const checksColor =
+            TONE_COLOR[pullRequest ? checkStatusTone(pullRequest.checks) : "neutral"];
+          const commitText = formatCommitSummary(pullRequest);
+          const createPullRequestUrl =
+            typeof repo === "string" && branch ? compareUrl(repo, branch) : null;
+          const pullRequestAction = pullRequest?.url ?? createPullRequestUrl;
           const issueLabel =
             issueNumber === null
               ? "None"
               : `#${issueNumber}${issueClosed ? " (closed)" : " (open)"}`;
+          const tagVariant = (tag) => {
+            if (tag.startsWith("risk:")) {
+              return "warning";
+            }
+            if (tag.startsWith("type:")) {
+              return "accent";
+            }
+            if (tag.startsWith("area:")) {
+              return "subtle";
+            }
+            return "neutral";
+          };
 
           return ui.col({ w: "full", h: "full", gap: 16, pad: 16, scrollY: true }, [
             ui.col({ w: "full", gap: 8 }, [
@@ -405,9 +462,21 @@ export default plugin.defineWindow((ctx) => {
             ]),
             ui.divider({ w: "full" }),
             ui.col({ w: "full", gap: 8 }, [
-              ui.text("Branch", { size: 13, weight: "semibold" }),
+              ui.text("GitHub", { size: 13, weight: "semibold" }),
+              ...(pullRequest
+                ? [
+                    ui.row({ w: "full", gap: 12, justify: "between" }, [
+                      ui.text("Checks", { size: 12, color: "text-weak" }),
+                      ui.text(checksText, { size: 12, color: checksColor }),
+                    ]),
+                    ui.row({ w: "full", gap: 12, justify: "between" }, [
+                      ui.text("Commits", { size: 12, color: "text-weak" }),
+                      ui.text(commitText, { size: 12, tabular: true }),
+                    ]),
+                  ]
+                : []),
               ui.row({ w: "full", gap: 12, justify: "between" }, [
-                ui.text("Current", { size: 12, color: "text-weak" }),
+                ui.text("Branch", { size: 12, color: "text-weak" }),
                 ui.text(branchLabel, {
                   size: 12,
                   weight: "medium",
@@ -417,26 +486,109 @@ export default plugin.defineWindow((ctx) => {
                   selectable: true,
                 }),
               ]),
-              ui.row({ w: "full", gap: 12, justify: "between" }, [
+              ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
                 ui.text("Pull request", { size: 12, color: "text-weak" }),
-                ui.text(pullRequestLabel, { size: 12 }),
+                ...(pullRequest?.title
+                  ? [
+                      ui.text(pullRequest.title, {
+                        size: 11,
+                        color: "text-muted",
+                        truncate: true,
+                        grow: 1,
+                      }),
+                    ]
+                  : []),
+                ui.text(pullRequestText, { size: 12 }),
               ]),
-              ui.row({ w: "full", gap: 12, justify: "between" }, [
+              ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
                 ui.text("Issue", { size: 12, color: "text-weak" }),
+                ...(issueInfo?.title
+                  ? [
+                      ui.text(issueInfo.title, {
+                        size: 11,
+                        color: "text-muted",
+                        truncate: true,
+                        grow: 1,
+                      }),
+                    ]
+                  : []),
                 ui.text(issueLabel, { size: 12 }),
               ]),
+              ...(pullRequest
+                ? [
+                    ui.row({ w: "full", gap: 12, justify: "between" }, [
+                      ui.text("Merge", { size: 12, color: "text-weak" }),
+                      ui.text(mergeText, { size: 12, color: mergeColor }),
+                    ]),
+                    ui.row({ w: "full", gap: 12, justify: "between" }, [
+                      ui.text("Changes", { size: 12, color: "text-weak" }),
+                      ui.row({ gap: 4, align: "center" }, [
+                        ui.text(`+${formatInt(pullRequest.additions)}`, {
+                          size: 12,
+                          color: "status-success",
+                          tabular: true,
+                        }),
+                        ui.text(`−${formatInt(pullRequest.deletions)}`, {
+                          size: 12,
+                          color: "status-danger",
+                          tabular: true,
+                        }),
+                        ui.text(`· ${formatFileCount(pullRequest.changedFiles)}`, {
+                          size: 12,
+                          color: "text-weak",
+                          tabular: true,
+                        }),
+                      ]),
+                    ]),
+                  ]
+                : []),
+              ui.row({ w: "full", gap: 12, justify: "between", align: "start", mt: 4 }, [
+                ui.text("Tags", { size: 12, color: "text-weak" }),
+                ui.row(
+                  { gap: 4, wrap: true, justify: "end", grow: 1 },
+                  tags.length > 0
+                    ? tags.map((tag) =>
+                        tag.color
+                          ? ui.row(
+                              {
+                                key: tag.name,
+                                align: "center",
+                                px: 6,
+                                py: 2,
+                                radius: 4,
+                                fill: tag.color,
+                                color: labelTextColor(tag.color),
+                              },
+                              [
+                                ui.text(tag.name, {
+                                  size: 11,
+                                  weight: "medium",
+                                  color: labelTextColor(tag.color),
+                                }),
+                              ],
+                            )
+                          : ui.badge({
+                              key: tag.name,
+                              text: tag.name,
+                              variant: tagVariant(tag.name),
+                            }),
+                      )
+                    : [ui.text("None", { size: 12, color: "text-muted" })],
+                ),
+              ]),
               ui.button({
-                text: pullRequest ? "Open pull request" : "No pull request",
-                icon: "arrow-up-right",
+                text: pullRequest ? "Open pull request" : "Create pull request",
+                icon: "pull-request",
                 variant: "outline",
                 size: "small",
                 w: "full",
-                disabled: !pullRequest,
-                onPress: () => openExternal(pullRequest?.url ?? null),
+                mt: 4,
+                disabled: !pullRequestAction,
+                onPress: () => openExternal(pullRequestAction),
               }),
               ui.button({
-                text: issueLink ? `Open issue #${issueNumber}` : "No linked issue",
-                icon: "arrow-up-right",
+                text: issueLink ? "Open issue" : "No linked issue",
+                icon: "issue",
                 variant: "outline",
                 size: "small",
                 w: "full",
