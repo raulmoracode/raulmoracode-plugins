@@ -2,14 +2,23 @@ import { describe, expect, it } from "vitest";
 import {
   addSkill,
   aggregateUsage,
+  checkStatusTone,
+  compareArgs,
+  compareUrl,
   contextPercent,
   formatBranchLabel,
+  formatChangeSummary,
+  formatCheckSummary,
+  formatCommitSummary,
   formatInt,
   formatMoney,
   hiddenSkills,
   labelTextColor,
   mergeLabels,
+  mergeStatusLabel,
+  mergeStatusTone,
   messageTokens,
+  parseCompare,
   parseIssueClosed,
   parseIssueInfo,
   parseIssueNumber,
@@ -18,9 +27,13 @@ import {
   parsePullRequest,
   parseRemoteUrl,
   parseRepoJson,
+  pullRequestArgs,
+  pullRequestLabel,
+  pullRequestRepo,
   seedFromMessages,
   sessionContextTokens,
   sessionUsageTokens,
+  summarizeChecks,
   visibleSkills,
 } from "../src/logic";
 
@@ -114,6 +127,21 @@ describe("branch helpers", () => {
           {
             url: "https://github.com/owner/repo/pull/1",
             state: "MERGED",
+            title: "  Add feature  ",
+            isDraft: false,
+            mergeable: "MERGEABLE",
+            reviewDecision: "APPROVED",
+            statusCheckRollup: [
+              { __typename: "CheckRun", status: "COMPLETED", conclusion: "SUCCESS" },
+              { __typename: "CheckRun", status: "IN_PROGRESS", conclusion: "" },
+              { __typename: "StatusContext", state: "FAILURE" },
+            ],
+            additions: 12,
+            deletions: 3,
+            changedFiles: 2,
+            commits: [{}, {}],
+            baseRefName: "main",
+            headRefName: "feat/70-desktop-sidebar",
             labels: [
               { name: "type:feat", color: "a2eeef" },
               { name: "risk:consequential", color: "fbca04" },
@@ -125,6 +153,19 @@ describe("branch helpers", () => {
       number: 1,
       url: "https://github.com/owner/repo/pull/1",
       state: "MERGED",
+      title: "Add feature",
+      isDraft: false,
+      mergeable: "MERGEABLE",
+      reviewDecision: "APPROVED",
+      checks: { total: 3, passed: 1, failed: 1, pending: 1 },
+      additions: 12,
+      deletions: 3,
+      changedFiles: 2,
+      commitCount: 2,
+      baseRefName: "main",
+      headRefName: "feat/70-desktop-sidebar",
+      aheadBy: null,
+      behindBy: null,
       labels: [
         { name: "type:feat", color: "#a2eeef" },
         { name: "risk:consequential", color: "#fbca04" },
@@ -137,16 +178,30 @@ describe("branch helpers", () => {
       number: 71,
       url: "https://github.com/owner/repo/pull/71",
       state: "OPEN",
+      title: "",
+      isDraft: false,
+      mergeable: "UNKNOWN",
+      reviewDecision: "",
+      checks: { total: 0, passed: 0, failed: 0, pending: 0 },
+      additions: 0,
+      deletions: 0,
+      changedFiles: 0,
+      commitCount: 0,
+      baseRefName: "",
+      headRefName: "",
+      aheadBy: null,
+      behindBy: null,
       labels: [],
     });
     expect(parseIssueClosed('{"state":"CLOSED"}')).toBe(true);
     expect(parseIssueClosed('{"state":"OPEN"}')).toBe(false);
     expect(
       parseIssueInfo(
-        '{"state":"OPEN","labels":[{"name":"type:feat","color":"a2eeef"},{"name":"area:frontend","color":"84b6eb"}]}',
+        '{"state":"OPEN","title":"Add feature","labels":[{"name":"type:feat","color":"a2eeef"},{"name":"area:frontend","color":"84b6eb"}]}',
       ),
     ).toEqual({
       closed: false,
+      title: "Add feature",
       labels: [
         { name: "type:feat", color: "#a2eeef" },
         { name: "area:frontend", color: "#84b6eb" },
@@ -174,5 +229,95 @@ describe("branch helpers", () => {
       { name: "b", color: "#333333" },
     ]);
     expect(parseRepoJson('{"nameWithOwner":"owner/repo"}')).toBe("owner/repo");
+  });
+
+  it("builds GitHub links and arguments", () => {
+    expect(pullRequestRepo("https://github.com/owner/repo/pull/71")).toBe("owner/repo");
+    expect(pullRequestRepo("https://example.com/owner/repo/pull/71")).toBeNull();
+    expect(compareUrl("owner/repo", "feat/70-desktop-sidebar")).toBe(
+      "https://github.com/owner/repo/compare/feat/70-desktop-sidebar?expand=1",
+    );
+    expect(compareArgs("owner/repo", "main", "feat/70-desktop-sidebar")).toEqual([
+      "api",
+      "repos/owner/repo/compare/main...feat%2F70-desktop-sidebar",
+    ]);
+    expect(pullRequestArgs("feat/70-desktop-sidebar")).toContain(
+      "number,url,state,labels,title,isDraft,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,commits,baseRefName,headRefName",
+    );
+    expect(parseCompare('{"ahead_by":11,"behind_by":2}')).toEqual({ aheadBy: 11, behindBy: 2 });
+    expect(parseCompare('{"ahead_by":"11"}')).toBeNull();
+  });
+
+  it("summarizes checks and formats GitHub status text", () => {
+    expect(
+      summarizeChecks([
+        { status: "COMPLETED", conclusion: "SUCCESS" },
+        { status: "COMPLETED", conclusion: "SKIPPED" },
+        { status: "IN_PROGRESS", conclusion: "" },
+        { conclusion: "FAILURE" },
+        { state: "PENDING" },
+      ]),
+    ).toEqual({ total: 5, passed: 2, failed: 1, pending: 2 });
+    expect(formatCheckSummary({ total: 0, passed: 0, failed: 0, pending: 0 })).toBe("None");
+    expect(formatCheckSummary({ total: 4, passed: 3, failed: 1, pending: 0 })).toBe("× 1 failing");
+    expect(formatCheckSummary({ total: 4, passed: 3, failed: 0, pending: 1 })).toBe("… 1 pending");
+    expect(formatCheckSummary({ total: 4, passed: 4, failed: 0, pending: 0 })).toBe("✓ 4/4");
+    expect(checkStatusTone({ total: 0, passed: 0, failed: 0, pending: 0 })).toBe("neutral");
+    expect(checkStatusTone({ total: 1, passed: 0, failed: 1, pending: 0 })).toBe("danger");
+    expect(checkStatusTone({ total: 1, passed: 0, failed: 0, pending: 1 })).toBe("warning");
+    expect(checkStatusTone({ total: 1, passed: 1, failed: 0, pending: 0 })).toBe("success");
+
+    const pullRequest = parsePullRequest(
+      JSON.stringify([
+        {
+          url: "https://github.com/owner/repo/pull/71",
+          state: "OPEN",
+          isDraft: true,
+          mergeable: "MERGEABLE",
+          reviewDecision: "REVIEW_REQUIRED",
+          additions: 1985,
+          deletions: 233,
+          changedFiles: 63,
+          commits: [{}, {}],
+        },
+      ]),
+    );
+    expect(pullRequest).not.toBeNull();
+    expect(pullRequestLabel(pullRequest)).toBe("#71 (open · draft)");
+    expect(mergeStatusLabel(pullRequest)).toBe("Draft");
+    expect(mergeStatusTone(pullRequest)).toBe("warning");
+    expect(formatChangeSummary(pullRequest)).toBe("+1,985 −233 · 63 files");
+    expect(formatCommitSummary(pullRequest)).toBe("2 commits");
+    expect(
+      formatCommitSummary(pullRequest ? { ...pullRequest, aheadBy: 2, behindBy: 0 } : null),
+    ).toBe("2 ahead");
+    expect(
+      formatCommitSummary(pullRequest ? { ...pullRequest, aheadBy: 2, behindBy: 1 } : null),
+    ).toBe("2 ahead · 1 behind");
+    expect(
+      formatCommitSummary(pullRequest ? { ...pullRequest, aheadBy: 0, behindBy: 0 } : null),
+    ).toBe("Up to date");
+    expect(formatCommitSummary(null)).toBe("None");
+    expect(formatChangeSummary(null)).toBe("None");
+
+    const status = (mergeable: string, reviewDecision: string) =>
+      parsePullRequest(
+        JSON.stringify([
+          {
+            url: "https://github.com/owner/repo/pull/71",
+            mergeable,
+            reviewDecision,
+          },
+        ]),
+      );
+    expect(mergeStatusLabel(status("CONFLICTING", "APPROVED"))).toBe("Conflicts");
+    expect(mergeStatusTone(status("CONFLICTING", "APPROVED"))).toBe("danger");
+    expect(mergeStatusLabel(status("MERGEABLE", "CHANGES_REQUESTED"))).toBe("Changes requested");
+    expect(mergeStatusLabel(status("MERGEABLE", "APPROVED"))).toBe("Approved");
+    expect(mergeStatusLabel(status("MERGEABLE", "REVIEW_REQUIRED"))).toBe("Review required");
+    expect(mergeStatusLabel(status("MERGEABLE", ""))).toBe("Ready to merge");
+    expect(mergeStatusLabel(status("UNKNOWN", ""))).toBe("Checking");
+    expect(mergeStatusLabel(null)).toBe("None");
+    expect(pullRequestLabel(null)).toBe("None");
   });
 });

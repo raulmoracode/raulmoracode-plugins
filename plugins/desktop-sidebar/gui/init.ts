@@ -3,9 +3,15 @@ import ui from "@opencode/ui";
 import {
   addSkill,
   aggregateUsage,
+  checkStatusTone,
+  compareArgs,
+  compareUrl,
   contextPercent,
   emptyState,
   formatBranchLabel,
+  formatChangeSummary,
+  formatCheckSummary,
+  formatCommitSummary,
   formatInt,
   formatModelTotals,
   formatMoney,
@@ -15,8 +21,11 @@ import {
   issueViewArgs,
   labelTextColor,
   mergeLabels,
+  mergeStatusLabel,
+  mergeStatusTone,
   messageTokens,
   parseActivation,
+  parseCompare,
   parseIgnore,
   parseIssueInfo,
   parseIssueNumber,
@@ -24,6 +33,8 @@ import {
   parseRemoteUrl,
   parseRepoJson,
   pullRequestArgs,
+  pullRequestLabel,
+  pullRequestRepo,
   safeNumber,
   seedFromMessages,
   sessionContextTokens,
@@ -34,6 +45,12 @@ import {
 
 const COMMAND_TIMEOUT_SECONDS = 8;
 const MAX_MODEL_ROWS = 10;
+const TONE_COLOR = {
+  success: "status-success",
+  danger: "status-danger",
+  warning: "status-warning",
+  neutral: "text-muted",
+};
 
 export default plugin.defineWindow((ctx) => {
   const Sessions = ctx.GetService("Sessions");
@@ -129,7 +146,7 @@ export default plugin.defineWindow((ctx) => {
     issueLoading.add(key);
     const output = await run("gh", issueViewArgs(repo, number), directory);
     const info = output?.ok ? parseIssueInfo(output.stdout) : null;
-    issues.set(key, info ?? { closed: null, labels: [] });
+    issues.set(key, info ?? { closed: null, title: "", labels: [] });
     issueLoading.delete(key);
     changed.Fire();
   }
@@ -170,7 +187,22 @@ export default plugin.defineWindow((ctx) => {
     }
     pullRequestLoading.add(key);
     const output = await run("gh", pullRequestArgs(branch), directory);
-    pullRequests.set(key, output?.ok ? parsePullRequest(output.stdout) : null);
+    let info = output?.ok ? parsePullRequest(output.stdout) : null;
+    pullRequests.set(key, info);
+    changed.Fire();
+    const repo = info ? pullRequestRepo(info.url) : null;
+    if (info && repo && info.baseRefName && info.headRefName) {
+      const compare = await run(
+        "gh",
+        compareArgs(repo, info.baseRefName, info.headRefName),
+        directory,
+      );
+      const counts = compare?.ok ? parseCompare(compare.stdout) : null;
+      if (counts) {
+        info = { ...info, aheadBy: counts.aheadBy, behindBy: counts.behindBy };
+        pullRequests.set(key, info);
+      }
+    }
     pullRequestLoading.delete(key);
     changed.Fire();
   }
@@ -236,6 +268,9 @@ export default plugin.defineWindow((ctx) => {
         if (state !== "visible" && state !== "selected") {
           Layout.OpenPanel("main", { sessionId: session.id });
         }
+        for (const directory of new Set([...branches.keys(), ...repos.keys()])) {
+          refreshDirectory(directory);
+        }
       }
       wasRegionOpen = open;
       watchRegion();
@@ -266,7 +301,7 @@ export default plugin.defineWindow((ctx) => {
   ctx.AddPanel({
     id: "main",
     title: "Sidebar",
-    description: "Context, tokens, skills and branch at a glance",
+    description: "Context, tokens, skills and GitHub at a glance",
     order: 10,
     first: true,
     launcher: false,
@@ -352,9 +387,17 @@ export default plugin.defineWindow((ctx) => {
           const pullRequestTags = pullRequest?.labels ?? [];
           const tags = mergeLabels(pullRequestTags, issueTags);
           const branchLabel = branch === undefined ? "…" : formatBranchLabel(branch);
-          const pullRequestLabel = pullRequest
-            ? `#${pullRequest.number} (${pullRequest.state.toLowerCase()})`
-            : "None";
+          const pullRequestText = pullRequestLabel(pullRequest);
+          const mergeText = mergeStatusLabel(pullRequest);
+          const mergeColor = TONE_COLOR[mergeStatusTone(pullRequest)];
+          const checksText = pullRequest ? formatCheckSummary(pullRequest.checks) : "None";
+          const checksColor =
+            TONE_COLOR[pullRequest ? checkStatusTone(pullRequest.checks) : "neutral"];
+          const changeText = formatChangeSummary(pullRequest);
+          const commitText = formatCommitSummary(pullRequest);
+          const createPullRequestUrl =
+            typeof repo === "string" && branch ? compareUrl(repo, branch) : null;
+          const pullRequestAction = pullRequest?.url ?? createPullRequestUrl;
           const issueLabel =
             issueNumber === null
               ? "None"
@@ -434,12 +477,52 @@ export default plugin.defineWindow((ctx) => {
               ]),
               ui.row({ w: "full", gap: 12, justify: "between" }, [
                 ui.text("Pull request", { size: 12, color: "text-weak" }),
-                ui.text(pullRequestLabel, { size: 12 }),
+                ui.text(pullRequestText, { size: 12 }),
               ]),
+              ...(pullRequest?.title
+                ? [
+                    ui.text(pullRequest.title, {
+                      size: 11,
+                      color: "text-muted",
+                      truncate: true,
+                      w: "full",
+                    }),
+                  ]
+                : []),
+              ...(pullRequest
+                ? [
+                    ui.row({ w: "full", gap: 12, justify: "between" }, [
+                      ui.text("Checks", { size: 12, color: "text-weak" }),
+                      ui.text(checksText, { size: 12, color: checksColor }),
+                    ]),
+                    ui.row({ w: "full", gap: 12, justify: "between" }, [
+                      ui.text("Merge", { size: 12, color: "text-weak" }),
+                      ui.text(mergeText, { size: 12, color: mergeColor }),
+                    ]),
+                    ui.row({ w: "full", gap: 12, justify: "between" }, [
+                      ui.text("Changes", { size: 12, color: "text-weak" }),
+                      ui.text(changeText, { size: 12, tabular: true }),
+                    ]),
+                    ui.row({ w: "full", gap: 12, justify: "between" }, [
+                      ui.text("Commits", { size: 12, color: "text-weak" }),
+                      ui.text(commitText, { size: 12, tabular: true }),
+                    ]),
+                  ]
+                : []),
               ui.row({ w: "full", gap: 12, justify: "between" }, [
                 ui.text("Issue", { size: 12, color: "text-weak" }),
                 ui.text(issueLabel, { size: 12 }),
               ]),
+              ...(issueInfo?.title
+                ? [
+                    ui.text(issueInfo.title, {
+                      size: 11,
+                      color: "text-muted",
+                      truncate: true,
+                      w: "full",
+                    }),
+                  ]
+                : []),
               ui.row({ w: "full", gap: 12, justify: "between", align: "start" }, [
                 ui.text("Tags", { size: 12, color: "text-weak" }),
                 ui.row(
@@ -475,14 +558,14 @@ export default plugin.defineWindow((ctx) => {
                 ),
               ]),
               ui.button({
-                text: pullRequest ? "Open pull request" : "No pull request",
+                text: pullRequest ? "Open pull request" : "Create pull request",
                 icon: "pull-request",
                 variant: "outline",
                 size: "small",
                 w: "full",
                 mt: 4,
-                disabled: !pullRequest,
-                onPress: () => openExternal(pullRequest?.url ?? null),
+                disabled: !pullRequestAction,
+                onPress: () => openExternal(pullRequestAction),
               }),
               ui.button({
                 text: issueLink ? "Open issue" : "No linked issue",
