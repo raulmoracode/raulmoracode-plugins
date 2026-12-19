@@ -11,9 +11,9 @@ clicking cards.
 - Skills: the skills activated in the current (or latest) turn, remaining visible after the
   turn stops until a new turn starts; `ignore` and `showOrchestrator` options apply.
 - GitHub: branch, pull request number/state/title, checks summary, merge/review status,
-  change size, commits ahead/behind the base branch, issue number/state/title and a
-  `Tags` row with the deduplicated labels from the pull request and issue rendered in
-  their GitHub label colors. Action buttons open the pull request (or open GitHub's
+  change size, commits ahead/behind the base branch, issue number/state/title and
+  separate `PR tags` and `Issue tags` rows rendered in their GitHub label colors. Action
+  buttons open the pull request (or open GitHub's
   compare page to create one when none exists) and the linked issue using the local
   `icons/pull-request.svg` and `icons/issue.svg` icons.
 

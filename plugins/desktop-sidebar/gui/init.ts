@@ -20,7 +20,6 @@ import {
   issueUrl,
   issueViewArgs,
   labelTextColor,
-  mergeLabels,
   mergeStatusLabel,
   mergeStatusTone,
   messageTokens,
@@ -385,7 +384,6 @@ export default plugin.defineWindow((ctx) => {
           const issueClosed = issueInfo?.closed === true;
           const issueTags = issueInfo?.labels ?? [];
           const pullRequestTags = pullRequest?.labels ?? [];
-          const tags = mergeLabels(pullRequestTags, issueTags);
           const branchLabel = branch === undefined ? "…" : formatBranchLabel(branch);
           const pullRequestText = pullRequestLabel(pullRequest);
           const mergeText = mergeStatusLabel(pullRequest);
@@ -413,6 +411,35 @@ export default plugin.defineWindow((ctx) => {
             }
             return "neutral";
           };
+          const renderTags = (prefix, labels) =>
+            labels.length > 0
+              ? labels.map((tag) =>
+                  tag.color
+                    ? ui.row(
+                        {
+                          key: `${prefix}:${tag.name}`,
+                          align: "center",
+                          px: 6,
+                          py: 2,
+                          radius: 4,
+                          fill: tag.color,
+                          color: labelTextColor(tag.color),
+                        },
+                        [
+                          ui.text(tag.name, {
+                            size: 11,
+                            weight: "medium",
+                            color: labelTextColor(tag.color),
+                          }),
+                        ],
+                      )
+                    : ui.badge({
+                        key: `${prefix}:${tag.name}`,
+                        text: tag.name,
+                        variant: tagVariant(tag.name),
+                      }),
+                )
+              : [ui.text("None", { size: 12, color: "text-muted" })];
 
           return ui.col({ w: "full", h: "full", gap: 16, pad: 16, scrollY: true }, [
             ui.col({ w: "full", gap: 8 }, [
@@ -541,37 +568,17 @@ export default plugin.defineWindow((ctx) => {
                   ]
                 : []),
               ui.row({ w: "full", gap: 12, justify: "between", align: "start", mt: 4 }, [
-                ui.text("Tags", { size: 12, color: "text-weak" }),
+                ui.text("PR tags", { size: 12, color: "text-weak" }),
                 ui.row(
                   { gap: 4, wrap: true, justify: "end", grow: 1 },
-                  tags.length > 0
-                    ? tags.map((tag) =>
-                        tag.color
-                          ? ui.row(
-                              {
-                                key: tag.name,
-                                align: "center",
-                                px: 6,
-                                py: 2,
-                                radius: 4,
-                                fill: tag.color,
-                                color: labelTextColor(tag.color),
-                              },
-                              [
-                                ui.text(tag.name, {
-                                  size: 11,
-                                  weight: "medium",
-                                  color: labelTextColor(tag.color),
-                                }),
-                              ],
-                            )
-                          : ui.badge({
-                              key: tag.name,
-                              text: tag.name,
-                              variant: tagVariant(tag.name),
-                            }),
-                      )
-                    : [ui.text("None", { size: 12, color: "text-muted" })],
+                  renderTags("pr", pullRequestTags),
+                ),
+              ]),
+              ui.row({ w: "full", gap: 12, justify: "between", align: "start" }, [
+                ui.text("Issue tags", { size: 12, color: "text-weak" }),
+                ui.row(
+                  { gap: 4, wrap: true, justify: "end", grow: 1 },
+                  renderTags("issue", issueTags),
                 ),
               ]),
               ui.button({
