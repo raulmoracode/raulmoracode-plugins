@@ -208,7 +208,9 @@ buttons. `options.links` is a list of `{ label, icon?, url }` entries; only abso
 `http:` and `https:` URLs without credentials are accepted, invalid entries and duplicate
 URLs are dropped, and at most ten links render. Without the option it keeps the three
 default buttons: the skills catalogue, the OpenCode console and the GitHub profile. The
-whole column is one slot claim with a per-link busy guard.
+whole column is one slot claim with a per-link busy guard. Its Desktop GUI part adds one
+direct action button per configured link to `session.panel.end`; it uses
+`System.OpenExternal` and needs no process capability.
 
 ## repository
 

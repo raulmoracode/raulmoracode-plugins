@@ -62,6 +62,16 @@ The block only renders for sessions whose directory is the project that loaded t
 plugin. The TUI keeps plugin registrations for the process lifetime, so this check stops
 the widget leaking into sessions from another project.
 
+## Desktop
+
+The same package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`). In
+OpenCode Desktop it adds one direct icon button per configured link to the session side
+sidebar header (`session.panel.end`); each click opens its URL with `System.OpenExternal`
+directly. The default links use local SVG icons: `book.svg` for Skills catalogue,
+`opencode.svg` for OpenCode console and `person.svg` for GitHub profile; other links use
+`arrow-up-right`. URL validation, defaults and limits are shared with the TUI part, and no
+process capability is needed.
+
 ## Install
 
 Requires OpenCode 2.0 or newer. From this workspace, point the config at the package:
@@ -80,5 +90,6 @@ The published package is `@raulmoracode/opencode-links`.
 - Plugin ID: `raulmoracode.links`
 - Source entrypoint: `src/index.tsx`
 - Package entrypoint: `dist/tui.tsx`
+- Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
 - Shared runtime: none. TUI plugins are copied without bundling; Solid and `@opentui/*`
   are provided by OpenCode at runtime.
