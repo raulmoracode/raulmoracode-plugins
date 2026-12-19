@@ -470,6 +470,10 @@ export default plugin.defineWindow((ctx) => {
                       ui.text("Checks", { size: 12, color: "text-weak" }),
                       ui.text(checksText, { size: 12, color: checksColor }),
                     ]),
+                    ui.row({ w: "full", gap: 12, justify: "between" }, [
+                      ui.text("Commits", { size: 12, color: "text-weak" }),
+                      ui.text(commitText, { size: 12, tabular: true }),
+                    ]),
                   ]
                 : []),
               ui.row({ w: "full", gap: 12, justify: "between" }, [
@@ -516,10 +520,6 @@ export default plugin.defineWindow((ctx) => {
                     ui.row({ w: "full", gap: 12, justify: "between" }, [
                       ui.text("Merge", { size: 12, color: "text-weak" }),
                       ui.text(mergeText, { size: 12, color: mergeColor }),
-                    ]),
-                    ui.row({ w: "full", gap: 12, justify: "between" }, [
-                      ui.text("Commits", { size: 12, color: "text-weak" }),
-                      ui.text(commitText, { size: 12, tabular: true }),
                     ]),
                     ui.row({ w: "full", gap: 12, justify: "between" }, [
                       ui.text("Changes", { size: 12, color: "text-weak" }),
