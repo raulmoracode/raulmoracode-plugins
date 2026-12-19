@@ -11,6 +11,7 @@
   },
   "files": [
     "dist",
+    "icons",
     "gui",
     "plugin.toml",
     "src/logic.ts",

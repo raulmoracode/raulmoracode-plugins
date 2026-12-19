@@ -2,6 +2,16 @@ import plugin from "@opencode/plugin";
 import ui from "@opencode/ui";
 import { formatError, resolveLinks } from "../src/logic.ts";
 
+const ICONS_BY_URL = {
+  "https://raulmoracode.github.io/raulmoracode-skills/catalogue.html": "book",
+  "https://opencode.ai/console": "opencode",
+  "https://github.com/raulmoracode": "person",
+};
+
+function iconFor(url) {
+  return ICONS_BY_URL[url] ?? "arrow-up-right";
+}
+
 export default plugin.defineWindow((ctx) => {
   const System = ctx.GetService("System");
   const Toast = ctx.GetService("Toast");
@@ -21,7 +31,7 @@ export default plugin.defineWindow((ctx) => {
           ...links.map((link) =>
             ui.iconButton({
               key: link.url,
-              icon: "arrow-up-right",
+              icon: iconFor(link.url),
               label: link.label,
               help: link.label,
               variant: "ghost",

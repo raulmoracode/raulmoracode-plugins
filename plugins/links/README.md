@@ -67,7 +67,9 @@ the widget leaking into sessions from another project.
 The same package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`). In
 OpenCode Desktop it adds one direct icon button per configured link to the session side
 sidebar header (`session.panel.end`); each click opens its URL with `System.OpenExternal`
-directly. URL validation, defaults and limits are shared with the TUI part, and no
+directly. The default links use local SVG icons: `book.svg` for Skills catalogue,
+`opencode.svg` for OpenCode console and `person.svg` for GitHub profile; other links use
+`arrow-up-right`. URL validation, defaults and limits are shared with the TUI part, and no
 process capability is needed.
 
 ## Install

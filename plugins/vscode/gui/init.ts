@@ -71,7 +71,7 @@ export default plugin.defineWindow((ctx) => {
       const isBusy = busy.has(targetKey);
       return view.Memo("vscode-button", `${targetKey}:${isBusy ? 1 : 0}:${changed.Version()}`, () =>
         ui.iconButton({
-          icon: "code",
+          icon: "vscode",
           label: LABEL,
           help: isBusy ? "Opening…" : LABEL,
           variant: "ghost",
