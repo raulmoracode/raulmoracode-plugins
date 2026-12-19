@@ -2,7 +2,7 @@
 
 ## What it does
 
-Appends a `Skills` block to the OpenCode TUI sidebar with one `→ <name>` line for each
+Appends a `Skills` block to the OpenCode TUI sidebar with one `<name>` line for each
 skill activated in the current chat turn. The block is hidden when the list is empty.
 
 ## Entrypoint

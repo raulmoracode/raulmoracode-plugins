@@ -65,6 +65,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- TUI and Desktop sidebar skill lists show skill names without the leading `→` marker.
 - TUI plugins load from their package entries in `.opencode/opencode.json`; the
   `.opencode/plugins/**` wrapper packages were removed so the same entry serves the
   server, TUI and Desktop GUI parts without duplicate plugins.
