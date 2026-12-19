@@ -19,7 +19,7 @@ copying shared tooling into every project that uses it.
 ├── commitlint.config.mjs          # commit-msg validation
 ├── packages/
 │   └── core/                      # shared runtime for the plugin suite
-├── plugins/                       # one package per plugin (server and TUI)
+├── plugins/                       # one package per plugin (server, TUI and GUI)
 ├── scripts/build.mjs              # esbuild plugin bundles
 ├── package.json                   # workspace scripts and shared dev tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
@@ -60,7 +60,8 @@ The paths are relative to the config file, so `.opencode/opencode.json` resolves
 prompt/context approval. Keep `doctor` after `policy` and `path` so it can read the
 options they register during setup. The seven TUI packages are listed in their sidebar
 order (context, tokens, vscode, links, repository, skills, branch). Each package can ship
-a server part and a TUI part; one config entry loads every part it declares.
+a server part, a TUI part or a Desktop GUI part; one config entry loads every part it
+declares.
 
 For each plugin, OpenCode:
 
@@ -91,8 +92,16 @@ entries serve both the server and the terminal sidebar. No per-project wrappers 
 needed. The TUI part of a plugin must be self-contained because the build copies it
 without bundling.
 
-Editing a loaded plugin's source requires `pnpm build` and `opencode reload`. Adding or
-removing a plugin directory requires a service restart.
+Desktop plugins export `"./gui-experimental"` pointing at `./plugin.toml` at the package
+root, with `entry = "gui/init.ts"`. Desktop loads GUI plugins from the active local
+project `opencode.json(c)` after approval, compiles the TypeScript entry directly and
+reads no files outside the plugin folder. A GUI part therefore imports pure logic from
+`../src/logic.ts`, which must stay free of Node built-ins and `Intl` (the Desktop plugin
+runtime is not Node).
+
+Editing a loaded plugin's source requires `pnpm build` and `opencode reload` for the
+server/TUI parts. Desktop reloads GUI source on save or from Settings › Extensions ›
+Plugins. Adding or removing a plugin directory requires a service restart.
 
 Plugins run inside the OpenCode server. They can use `ctx` to read skills, sessions,
 tools and configuration, but they do not receive the HTTP server or the terminal UI.

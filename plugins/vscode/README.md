@@ -40,6 +40,14 @@ widget leaking into sessions from another project.
 
 If no target can be resolved, the plugin shows an error toast instead of guessing.
 
+## Desktop
+
+The same package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`). In
+OpenCode Desktop it adds a direct VS Code icon button to the session side sidebar header
+(`session.panel.end`), using the local `icons/vscode.svg` mark. Clicking it launches the `code` CLI with the session directory and
+falls back to `open -a "Visual Studio Code" <path>` through `Process.RunAsync`; there is
+no intermediate panel or menu. `plugin.toml` declares the `process` capability.
+
 ## Install
 
 Requires OpenCode 2.0 or newer. From this workspace, point the config at the package:
@@ -58,6 +66,7 @@ The published package is `@raulmoracode/opencode-vscode`.
 - Plugin ID: `raulmoracode.vscode`
 - Source entrypoint: `src/index.tsx`
 - Package entrypoint: `dist/tui.tsx`
+- Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
 - Shared runtime: none. TUI plugins are copied without bundling; Solid and `@opentui/*`
   are provided by OpenCode at runtime.
 
