@@ -10,8 +10,9 @@ clicking cards.
 - Session Tokens: total tokens, cost and per-model rows (up to 10 plus `+N more`).
 - Skills: the skills activated in the current (or latest) turn, remaining visible after the
   turn stops until a new turn starts; `ignore` and `showOrchestrator` options apply.
-- Branch: current branch, pull request state and issue state, with buttons to open each
-  link using the local `icons/pull-request.svg` and `icons/issue.svg` icons.
+- Branch: current branch, pull request state, issue state and a `Tags` row with the
+  deduplicated labels from the pull request and issue, plus buttons to open each link
+  using the local `icons/pull-request.svg` and `icons/issue.svg` icons.
 
 The panel is selected automatically whenever the session side sidebar opens (the collapsible
 preview sidebar), and stays available as a tab. Direct VS Code, link and Repository action

@@ -9,7 +9,9 @@ import {
   hiddenSkills,
   messageTokens,
   parseIssueClosed,
+  parseIssueInfo,
   parseIssueNumber,
+  parseLabels,
   parsePullRequest,
   parseRemoteUrl,
   parseRepoJson,
@@ -105,12 +107,26 @@ describe("branch helpers", () => {
 
     expect(
       parsePullRequest(
-        JSON.stringify([{ url: "https://github.com/owner/repo/pull/1", state: "MERGED" }]),
+        JSON.stringify([
+          {
+            url: "https://github.com/owner/repo/pull/1",
+            state: "MERGED",
+            labels: [{ name: "type:feat" }, { name: "risk:consequential" }],
+          },
+        ]),
       ),
-    ).toEqual({ url: "https://github.com/owner/repo/pull/1", state: "MERGED" });
+    ).toEqual({
+      url: "https://github.com/owner/repo/pull/1",
+      state: "MERGED",
+      labels: ["type:feat", "risk:consequential"],
+    });
     expect(parsePullRequest("[]")).toBeNull();
     expect(parseIssueClosed('{"state":"CLOSED"}')).toBe(true);
     expect(parseIssueClosed('{"state":"OPEN"}')).toBe(false);
+    expect(
+      parseIssueInfo('{"state":"OPEN","labels":[{"name":"type:feat"},{"name":"area:frontend"}]}'),
+    ).toEqual({ closed: false, labels: ["type:feat", "area:frontend"] });
+    expect(parseLabels(["a", { name: " b " }, { name: "a" }, {}])).toEqual(["a", "b"]);
     expect(parseRepoJson('{"nameWithOwner":"owner/repo"}')).toBe("owner/repo");
   });
 });

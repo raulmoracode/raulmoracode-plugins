@@ -16,7 +16,7 @@ import {
   messageTokens,
   parseActivation,
   parseIgnore,
-  parseIssueClosed,
+  parseIssueInfo,
   parseIssueNumber,
   parsePullRequest,
   parseRemoteUrl,
@@ -126,7 +126,8 @@ export default plugin.defineWindow((ctx) => {
     }
     issueLoading.add(key);
     const output = await run("gh", issueViewArgs(repo, number), directory);
-    issues.set(key, output?.ok ? parseIssueClosed(output.stdout) === true : false);
+    const info = output?.ok ? parseIssueInfo(output.stdout) : null;
+    issues.set(key, info ?? { closed: null, labels: [] });
     issueLoading.delete(key);
     changed.Fire();
   }
@@ -340,10 +341,14 @@ export default plugin.defineWindow((ctx) => {
           const issueNumber = parseIssueNumber(branch);
           const issueLink =
             issueNumber !== null && typeof repo === "string" ? issueUrl(repo, issueNumber) : null;
-          const issueClosed =
+          const issueInfo =
             issueNumber !== null && typeof repo === "string"
-              ? issues.get(`${repo}#${issueNumber}`) === true
-              : false;
+              ? (issues.get(`${repo}#${issueNumber}`) ?? null)
+              : null;
+          const issueClosed = issueInfo?.closed === true;
+          const issueTags = issueInfo?.labels ?? [];
+          const pullRequestTags = pullRequest?.labels ?? [];
+          const tags = [...new Set([...pullRequestTags, ...issueTags])];
           const branchLabel = branch === undefined ? "…" : formatBranchLabel(branch);
           const pullRequestLabel = pullRequest
             ? pullRequest.state === "MERGED"
@@ -356,6 +361,18 @@ export default plugin.defineWindow((ctx) => {
             issueNumber === null
               ? "None"
               : `#${issueNumber}${issueClosed ? " (closed)" : " (open)"}`;
+          const tagVariant = (tag) => {
+            if (tag.startsWith("risk:")) {
+              return "warning";
+            }
+            if (tag.startsWith("type:")) {
+              return "accent";
+            }
+            if (tag.startsWith("area:")) {
+              return "subtle";
+            }
+            return "neutral";
+          };
 
           return ui.col({ w: "full", h: "full", gap: 16, pad: 16, scrollY: true }, [
             ui.col({ w: "full", gap: 8 }, [
@@ -424,6 +441,15 @@ export default plugin.defineWindow((ctx) => {
               ui.row({ w: "full", gap: 12, justify: "between" }, [
                 ui.text("Issue", { size: 12, color: "text-weak" }),
                 ui.text(issueLabel, { size: 12 }),
+              ]),
+              ui.row({ w: "full", gap: 12, justify: "between", align: "start" }, [
+                ui.text("Tags", { size: 12, color: "text-weak" }),
+                ui.row(
+                  { gap: 4, wrap: true, justify: "end", grow: 1 },
+                  tags.length > 0
+                    ? tags.map((tag) => ui.badge({ text: tag, variant: tagVariant(tag) }))
+                    : [ui.text("None", { size: 12, color: "text-muted" })],
+                ),
               ]),
               ui.button({
                 text: pullRequest ? "Open pull request" : "No pull request",

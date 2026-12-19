@@ -12,7 +12,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - OpenCode Desktop GUI parts (`./gui-experimental`): `desktop-sidebar` combines Context
   usage, Session Tokens, Skills and Branch in one session-sidebar panel that opens
   automatically with the sidebar; `vscode`, `links` and `repository` add direct action
-  buttons to the sidebar header, with local SVG icons for VS Code, book, OpenCode and person.
+  buttons to the sidebar header, with local SVG icons for VS Code, book, OpenCode and person;
+  the branch panel also shows pull-request and issue labels in a Tags row.
   The parts declare only the `process` capability where git/gh/VS Code launches need it.
 - pnpm workspace for OpenCode plugins.
 - `require` plugin (formerly `require-orchestrator`), which requires the

@@ -386,6 +386,32 @@ export type PullRequestState = "OPEN" | "CLOSED" | "MERGED";
 export interface PullRequestInfo {
   readonly url: string;
   readonly state: PullRequestState;
+  readonly labels: readonly string[];
+}
+
+export interface IssueInfo {
+  readonly closed: boolean | null;
+  readonly labels: readonly string[];
+}
+
+export function parseLabels(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const names = new Set<string>();
+  for (const item of value) {
+    const name =
+      typeof item === "string"
+        ? item
+        : isRecord(item) && typeof item.name === "string"
+          ? item.name
+          : "";
+    const trimmed = name.trim();
+    if (trimmed) {
+      names.add(trimmed);
+    }
+  }
+  return [...names];
 }
 
 const ISSUE_BRANCH = /^[a-z][a-z0-9-]*\/(\d+)-[a-z0-9][a-z0-9._-]*$/;
@@ -446,14 +472,14 @@ export function pullRequestArgs(branch: string): string[] {
     "--state",
     "all",
     "--json",
-    "number,url,state",
+    "number,url,state,labels",
     "--limit",
     "1",
   ];
 }
 
 export function issueViewArgs(repo: string, number: number): string[] {
-  return ["issue", "view", String(number), "--repo", repo, "--json", "state"];
+  return ["issue", "view", String(number), "--repo", repo, "--json", "state,labels"];
 }
 
 export function formatBranchLabel(branch: unknown): string {
@@ -481,17 +507,18 @@ export function parsePullRequest(output: unknown): PullRequestInfo | null {
   if (!first || typeof first !== "object") {
     return null;
   }
-  const { url, state } = first as { url?: unknown; state?: unknown };
+  const { url, state, labels } = first as { url?: unknown; state?: unknown; labels?: unknown };
   if (typeof url !== "string" || !GITHUB_PR_URL.test(url)) {
     return null;
   }
   return {
     url,
     state: state === "MERGED" || state === "CLOSED" ? state : "OPEN",
+    labels: parseLabels(labels),
   };
 }
 
-export function parseIssueClosed(output: unknown): boolean | null {
+export function parseIssueInfo(output: unknown): IssueInfo | null {
   if (typeof output !== "string") {
     return null;
   }
@@ -504,14 +531,13 @@ export function parseIssueClosed(output: unknown): boolean | null {
   if (!parsed || typeof parsed !== "object") {
     return null;
   }
-  const state = (parsed as { state?: unknown }).state;
-  if (state === "CLOSED") {
-    return true;
-  }
-  if (state === "OPEN") {
-    return false;
-  }
-  return null;
+  const record = parsed as { state?: unknown; labels?: unknown };
+  const closed = record.state === "CLOSED" ? true : record.state === "OPEN" ? false : null;
+  return { closed, labels: parseLabels(record.labels) };
+}
+
+export function parseIssueClosed(output: unknown): boolean | null {
+  return parseIssueInfo(output)?.closed ?? null;
 }
 
 export function parseRepoJson(output: unknown): string | null {
