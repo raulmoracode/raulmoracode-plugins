@@ -838,13 +838,6 @@ export function formatFileCount(value: number): string {
   return count === 1 ? "1 file" : `${formatInt(count)} files`;
 }
 
-export function formatChangeSummary(pullRequest: PullRequestInfo | null): string {
-  if (!pullRequest) {
-    return "None";
-  }
-  return `+${formatInt(pullRequest.additions)} −${formatInt(pullRequest.deletions)} · ${formatFileCount(pullRequest.changedFiles)}`;
-}
-
 export function formatCommitSummary(pullRequest: PullRequestInfo | null): string {
   if (!pullRequest) {
     return "None";
@@ -868,10 +861,6 @@ export function formatCommitSummary(pullRequest: PullRequestInfo | null): string
     return `${formatInt(pullRequest.commitCount)} ${pullRequest.commitCount === 1 ? "commit" : "commits"}`;
   }
   return "None";
-}
-
-export function parseIssueClosed(output: unknown): boolean | null {
-  return parseIssueInfo(output)?.closed ?? null;
 }
 
 export function parseRepoJson(output: unknown): string | null {
