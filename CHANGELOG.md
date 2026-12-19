@@ -56,6 +56,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- TUI plugins load from their package entries in `.opencode/opencode.json`; the
+  `.opencode/plugins/**` wrapper packages were removed so the same entry serves the
+  server and TUI parts without duplicate plugins.
 - The `links` column sits directly below the VS Code action, with no gap between the
   sidebar blocks.
 - The fixed-link `catalogue`, `console` and `github` TUI plugins were consolidated into

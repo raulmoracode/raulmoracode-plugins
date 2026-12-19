@@ -12,8 +12,7 @@ copying shared tooling into every project that uses it.
 .
 ├── .github/                       # CI, release and Dependabot configuration
 ├── .opencode/
-│   ├── opencode.json              # loads the server plugins and the skills catalog
-│   └── plugins/                   # per-project wrappers for the TUI plugins
+│   └── opencode.json              # loads the server and TUI plugins and the skills catalogue
 ├── .editorconfig
 ├── .node-version
 ├── biome.json                     # formatter and linter
@@ -44,15 +43,24 @@ This repository uses the explicit path in `.opencode/opencode.json`:
     "../plugins/path",
     "../plugins/doctor",
     "../plugins/usage",
-    "../plugins/git"
+    "../plugins/git",
+    "../plugins/context",
+    "../plugins/tokens",
+    "../plugins/vscode",
+    "../plugins/links",
+    "../plugins/repository",
+    "../plugins/skills",
+    "../plugins/branch"
   ]
 }
 ```
 
 The paths are relative to the config file, so `.opencode/opencode.json` resolves to the
-six `plugins/*` directories at the repository root. Keep `require` first: it owns the
+`plugins/*` directories at the repository root. Keep `require` first: it owns the
 prompt/context approval. Keep `doctor` after `policy` and `path` so it can read the
-options they register during setup.
+options they register during setup. The seven TUI packages are listed in their sidebar
+order (context, tokens, vscode, links, repository, skills, branch). Each package can ship
+a server part and a TUI part; one config entry loads every part it declares.
 
 For each plugin, OpenCode:
 
@@ -78,13 +86,13 @@ A TUI package also exports `"."` as a no-op server entrypoint (`src/index.ts`, b
 `dist/index.js`). OpenCode's plugin loader rejects a package with no server or GUI
 entrypoint before it reads `./tui`, so a TUI-only manifest never loads.
 
-TUI plugins are discovered per project. This workspace loads them through the wrappers in
-`.opencode/plugins/<NN>-<name>/`, which re-export `plugins/<name>/dist/tui.tsx`; the
-numeric prefix fixes the sidebar order.
+The TUI loads the TUI parts of the plugins its server loads, so the same project config
+entries serve both the server and the terminal sidebar. No per-project wrappers are
+needed. The TUI part of a plugin must be self-contained because the build copies it
+without bundling.
 
 Editing a loaded plugin's source requires `pnpm build` and `opencode reload`. Adding or
-removing a plugin directory requires a service restart: the loader discovers new paths at
-startup, not from a config reload alone.
+removing a plugin directory requires a service restart.
 
 Plugins run inside the OpenCode server. They can use `ctx` to read skills, sessions,
 tools and configuration, but they do not receive the HTTP server or the terminal UI.
@@ -191,8 +199,7 @@ buttons. `options.links` is a list of `{ label, icon?, url }` entries; only abso
 `http:` and `https:` URLs without credentials are accepted, invalid entries and duplicate
 URLs are dropped, and at most ten links render. Without the option it keeps the three
 default buttons: the skills catalogue, the OpenCode console and the GitHub profile. The
-whole column is one slot claim with a per-link busy guard, so `.opencode/plugins/04-links`
-replaces the former catalogue, console and GitHub wrappers.
+whole column is one slot claim with a per-link busy guard.
 
 ## repository
 
@@ -263,8 +270,7 @@ characters.
 2. Add a `README.md` and an `AGENTS.md` that explain the plugin's behavior, entrypoint and
    invariants.
 3. Add the directory to `.opencode/opencode.json`, after `require` and before `doctor`.
-   For a TUI plugin, add a wrapper under `.opencode/plugins/<NN>-<name>/` that re-exports
-   `plugins/<name>/dist/tui.tsx`; the numeric prefix fixes the sidebar order.
+   The config entry loads every server and TUI part the package declares.
 4. Add a typecheck script, install, build and run `pnpm check`.
 5. Open an issue, branch and pull request through `git-workflow`.
 

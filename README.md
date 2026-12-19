@@ -17,8 +17,7 @@ A pnpm workspace of OpenCode plugins.
 .
 ├── .github/                       # CI, release and Dependabot configuration
 ├── .opencode/
-│   ├── opencode.json              # loads the server plugins and the skills catalog
-│   └── plugins/                   # per-project wrappers for the TUI plugins
+│   └── opencode.json              # loads the server and TUI plugins and the skills catalogue
 ├── .editorconfig
 ├── .node-version
 ├── biome.json                     # formatter and linter
@@ -34,8 +33,8 @@ A pnpm workspace of OpenCode plugins.
 Each directory under `plugins/` is an independent plugin package. Its
 `package.json` `exports` points at `dist/index.js`; `scripts/build.mjs` produces
 that bundle from `src/index.ts` and embeds `packages/core`. OpenCode loads the
-export when the directory is listed in `plugins` (or when it sits directly under
-`.opencode/plugins/`).
+export when the directory is listed in `plugins` in `opencode.json`. A TUI part
+exports `./tui` (`dist/tui.tsx`, copied without bundling).
 
 ## Plugins
 
@@ -78,9 +77,8 @@ export when the directory is listed in `plugins` (or when it sits directly under
 
 3. Add the directory to the `plugins` array in
    [`.opencode/opencode.json`](.opencode/opencode.json), after `require` and before
-   `doctor`. Paths are relative to that config file. For a TUI plugin, add a wrapper under
-   `.opencode/plugins/<NN>-<name>/` that re-exports `plugins/<name>/dist/tui.tsx`; the
-   numeric prefix fixes the sidebar order.
+   `doctor`. Paths are relative to that config file. The TUI plugin packages are listed in
+   sidebar order.
 
 4. Install, build and run the checks:
 
