@@ -1,0 +1,6 @@
+id = "raulmoracode-links"
+name = "Links panel"
+version = "0.1.0"
+contract = "1.22"
+description = "Opens a configurable list of external links from the OpenCode Desktop sidebar"
+entry = "gui/init.ts"

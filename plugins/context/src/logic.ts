@@ -1,5 +1,3 @@
-import { fileURLToPath } from "node:url";
-
 export const BAR_WIDTH = 24;
 
 export function safeNumber(value: unknown): number {
@@ -18,6 +16,32 @@ export function outputTokens(tokens: unknown): number {
     return 0;
   }
   return safeNumber((tokens as { output?: unknown }).output);
+}
+
+/**
+ * Token count of a Desktop `Session.usage`: the same formula as
+ * `messageTokenCount`, with the flat cache fields the Desktop API exposes.
+ */
+export function sessionContextTokens(usage: unknown): number {
+  if (!usage || typeof usage !== "object") {
+    return 0;
+  }
+
+  const value = usage as {
+    input?: unknown;
+    output?: unknown;
+    reasoning?: unknown;
+    cacheRead?: unknown;
+    cacheWrite?: unknown;
+  };
+
+  return (
+    safeNumber(value.input) +
+    safeNumber(value.output) +
+    safeNumber(value.reasoning) +
+    safeNumber(value.cacheRead) +
+    safeNumber(value.cacheWrite)
+  );
 }
 
 export function messageTokenCount(tokens: unknown): number {
@@ -59,7 +83,8 @@ export function buildBar(percent: number): { bar: string; clamped: number } {
 }
 
 export function formatInt(value: number): string {
-  return new Intl.NumberFormat("en-US").format(Math.max(0, Math.round(safeNumber(value))));
+  const rounded = Math.max(0, Math.round(safeNumber(value)));
+  return String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
 export function formatMoney(value: number): string {
@@ -90,13 +115,18 @@ function normalizeProjectPath(value: string): string {
  * `<project>/plugins/<name>/dist/tui.tsx` (or `src/index.tsx`); three levels
  * up is the project. Packages under node_modules fall back to the loading location.
  */
-export function projectRootFrom(moduleUrl: string): string | null {
+export function projectRootFrom(moduleUrl: unknown): string | null {
+  if (typeof moduleUrl !== "string") {
+    return null;
+  }
+
   try {
     const url = new URL("../../..", moduleUrl);
     if (url.protocol !== "file:") {
       return null;
     }
-    const path = fileURLToPath(url).replace(/\/+$/, "");
+    const decoded = decodeURIComponent(url.pathname).replace(/^\/([A-Za-z]:\/)/, "$1");
+    const path = decoded.replace(/\/+$/, "");
     return path.length > 0 && !/(^|[/\\])node_modules([/\\]|$)/.test(path) ? path : null;
   } catch {
     return null;

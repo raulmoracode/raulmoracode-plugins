@@ -1,0 +1,7 @@
+id = "raulmoracode-vscode"
+name = "VS Code panel"
+version = "0.1.0"
+contract = "1.22"
+description = "Opens the session folder in Visual Studio Code from the OpenCode Desktop sidebar"
+entry = "gui/init.ts"
+capabilities = ["process"]

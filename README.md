@@ -17,14 +17,13 @@ A pnpm workspace of OpenCode plugins.
 .
 ├── .github/                       # CI, release and Dependabot configuration
 ├── .opencode/
-│   ├── opencode.json              # loads the server plugins and the skills catalog
-│   └── plugins/                   # per-project wrappers for the TUI plugins
+│   └── opencode.json              # loads every plugin part and the skills catalogue
 ├── .editorconfig
 ├── .node-version
 ├── biome.json                     # formatter and linter
 ├── commitlint.config.mjs          # commit-msg validation
 ├── packages/core/                 # shared runtime, bundled into each plugin
-├── plugins/                       # one package per plugin (server and TUI)
+├── plugins/                       # one package per plugin (server, TUI and GUI)
 ├── scripts/build.mjs              # esbuild bundles for the plugins
 ├── package.json                   # workspace scripts and shared tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
@@ -34,26 +33,31 @@ A pnpm workspace of OpenCode plugins.
 Each directory under `plugins/` is an independent plugin package. Its
 `package.json` `exports` points at `dist/index.js`; `scripts/build.mjs` produces
 that bundle from `src/index.ts` and embeds `packages/core`. OpenCode loads the
-export when the directory is listed in `plugins` (or when it sits directly under
-`.opencode/plugins/`).
+export when the directory is listed in `plugins` in `opencode.json`. A TUI part
+exports `./tui` (`dist/tui.tsx`, copied without bundling) and a Desktop GUI part exports
+`./gui-experimental` pointing at the package-root `plugin.toml` with a `gui/init.ts`
+entry.
 
 ## Plugins
 
-| Plugin                              | ID                        | Purpose                                                                          |
-| ----------------------------------- | ------------------------- | -------------------------------------------------------------------------------- |
-| [`require`](plugins/require/)       | `raulmoracode.require`    | Requires the `raulmoracode-mode` skill before file changes or subagent launches. |
-| [`policy`](plugins/policy/)         | `raulmoracode.policy`     | Enforces one orchestrator, the support budget and the subagent depth limit.      |
-| [`path`](plugins/path/)             | `raulmoracode.path`       | Requires a domain skill before editing files that match a glob.                  |
-| [`doctor`](plugins/doctor/)         | `raulmoracode.doctor`     | Validates the skill catalog and plugin configuration through `/doctor`.          |
-| [`usage`](plugins/usage/)           | `raulmoracode.usage`      | Records local skill usage and recent tool errors through `/usage`.               |
-| [`git`](plugins/git/)               | `raulmoracode.git`        | Requires `git-workflow` for git changes and `safe-git` for destructive ones.     |
-| [`context`](plugins/context/)       | `raulmoracode.context`    | Shows context usage, window and cost in the TUI sidebar.                         |
-| [`tokens`](plugins/tokens/)         | `raulmoracode.tokens`     | Shows session token totals and per-model breakdown in the TUI sidebar.           |
-| [`vscode`](plugins/vscode/)         | `raulmoracode.vscode`     | Opens the session folder in Visual Studio Code from the TUI sidebar.             |
-| [`links`](plugins/links/)           | `raulmoracode.links`      | Opens a configurable column of external links from the TUI sidebar.              |
-| [`repository`](plugins/repository/) | `raulmoracode.repository` | Opens the current project repository in the browser from the TUI sidebar.        |
-| [`skills`](plugins/skills/)         | `raulmoracode.skills`     | Lists the skills activated for the current turn in the TUI sidebar.              |
-| [`branch`](plugins/branch/)         | `raulmoracode.branch`     | Shows the current branch with PR and issue links in the TUI sidebar.             |
+| Plugin                              | ID                        | Purpose                                                                                  |
+| ----------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------- |
+| [`require`](plugins/require/)       | `raulmoracode.require`    | Requires the `raulmoracode-mode` skill before file changes or subagent launches.         |
+| [`policy`](plugins/policy/)         | `raulmoracode.policy`     | Enforces one orchestrator, the support budget and the subagent depth limit.              |
+| [`path`](plugins/path/)             | `raulmoracode.path`       | Requires a domain skill before editing files that match a glob.                          |
+| [`doctor`](plugins/doctor/)         | `raulmoracode.doctor`     | Validates the skill catalog and plugin configuration through `/doctor`.                  |
+| [`usage`](plugins/usage/)           | `raulmoracode.usage`      | Records local skill usage and recent tool errors through `/usage`.                       |
+| [`git`](plugins/git/)               | `raulmoracode.git`        | Requires `git-workflow` for git changes and `safe-git` for destructive ones.             |
+| [`context`](plugins/context/)       | `raulmoracode.context`    | Shows context usage, window and cost in the TUI sidebar and Desktop sidebar.             |
+| [`tokens`](plugins/tokens/)         | `raulmoracode.tokens`     | Shows token totals and per-model breakdown in the TUI sidebar and Desktop sidebar.       |
+| [`vscode`](plugins/vscode/)         | `raulmoracode.vscode`     | Opens the session folder in Visual Studio Code from the TUI sidebar and Desktop sidebar. |
+| [`links`](plugins/links/)           | `raulmoracode.links`      | Opens external links from the TUI sidebar and Desktop sidebar.                           |
+| [`repository`](plugins/repository/) | `raulmoracode.repository` | Opens the project repository from the TUI sidebar and Desktop sidebar.                   |
+| [`skills`](plugins/skills/)         | `raulmoracode.skills`     | Lists the skills activated for the current turn in the TUI sidebar and Desktop sidebar.  |
+| [`branch`](plugins/branch/)         | `raulmoracode.branch`     | Shows the current branch with PR and issue links in the TUI sidebar and Desktop sidebar. |
+
+The seven sidebar plugins also ship a Desktop GUI part (`./gui-experimental`) that adds a
+panel to the session side sidebar; see each package's `README.md`.
 
 ## Adding a plugin
 
@@ -78,9 +82,9 @@ export when the directory is listed in `plugins` (or when it sits directly under
 
 3. Add the directory to the `plugins` array in
    [`.opencode/opencode.json`](.opencode/opencode.json), after `require` and before
-   `doctor`. Paths are relative to that config file. For a TUI plugin, add a wrapper under
-   `.opencode/plugins/<NN>-<name>/` that re-exports `plugins/<name>/dist/tui.tsx`; the
-   numeric prefix fixes the sidebar order.
+   `doctor`. Paths are relative to that config file. The TUI plugin packages are listed in
+   sidebar order; for a Desktop GUI part add `plugin.toml`, `gui/init.ts` and the
+   `./gui-experimental` export.
 
 4. Install, build and run the checks:
 

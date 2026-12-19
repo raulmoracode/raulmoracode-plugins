@@ -39,6 +39,15 @@ the widget leaking into sessions from another project.
 4. If the remote is not a web remote, `gh repo view --json url` is tried.
 5. If neither resolves, the click shows a warning instead of opening a guessed URL.
 
+## Desktop
+
+The same package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`). In
+OpenCode Desktop it adds a `Repository` panel to the session side sidebar with an
+`Open repository` button. It resolves the remote with `git remote get-url origin` and
+falls back to `gh repo view --json url` through `Process.RunAsync`, then opens the
+normalized web URL with `System.OpenExternal`. `plugin.toml` declares the `process`
+capability.
+
 ## Install
 
 Requires OpenCode 2.0 or newer. From this workspace, point the config at the package:
@@ -57,5 +66,6 @@ The published package is `@raulmoracode/opencode-repository`.
 - Plugin ID: `raulmoracode.repository`
 - Source entrypoint: `src/index.tsx`
 - Package entrypoint: `dist/tui.tsx`
+- Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
 - Shared runtime: none. TUI plugins are copied without bundling; Solid and `@opentui/*`
   are provided by OpenCode at runtime.

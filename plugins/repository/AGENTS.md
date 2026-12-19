@@ -11,6 +11,7 @@ the web page of the repository that contains the current session folder.
 - Plugin ID: `raulmoracode.repository`
 - Source entrypoints: `src/index.tsx` (TUI) and `src/index.ts` (no-op server)
 - Package entrypoints: `dist/tui.tsx` (TUI) and `dist/index.js` (server)
+- Desktop GUI: `plugin.toml` -> `gui/init.ts`, plugin id `raulmoracode-repository`, contract `1.22`, capability `process`.
 - Shared runtime: none. TUI plugins are copied, not bundled.
 
 ## Invariants
@@ -47,6 +48,9 @@ the web page of the repository that contains the current session folder.
   platform has no opener, or when the launch fails; do not swallow the failure.
 - Do not do filesystem or network work in `setup`; resolution happens only on click.
 - Keep the per-session busy guard so a double click cannot start two launches.
+
+- Desktop invariants:
+  - In Desktop, contribute a `Repository` panel to the session side sidebar; resolve the repository from the session directory with `git`/`gh` through `Process.RunAsync` and open it with `System.OpenExternal`. Never log URLs or credentials.
 
 ## Testing
 

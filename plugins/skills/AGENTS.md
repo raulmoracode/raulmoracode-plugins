@@ -11,6 +11,7 @@ skill activated in the current chat turn. The block is hidden when the list is e
 - Plugin ID: `raulmoracode.skills`
 - Source entrypoints: `src/index.tsx` (TUI) and `src/index.ts` (no-op server)
 - Package entrypoints: `dist/tui.tsx` (TUI) and `dist/index.js` (server)
+- Desktop GUI: `plugin.toml` -> `gui/init.ts`, plugin id `raulmoracode-skills`, contract `1.22`, no capabilities.
 - Shared runtime: none. TUI plugins are copied, not bundled.
 
 ## Invariants
@@ -41,6 +42,9 @@ skill activated in the current chat turn. The block is hidden when the list is e
 - Theme colors come from `context.theme`, never hardcoded.
 - Do not do network or filesystem work in `setup`.
 - Read the `ignore` option defensively and default it to `[]`.
+
+- Desktop invariants:
+  - In Desktop, contribute a `Skills` panel to the session side sidebar, show the list only while `session.busy` (an empty state otherwise), follow the same live events and message seeding as the TUI, and respect `ignore`/`showOrchestrator`. Keep only skill ids and names.
 
 ## Testing
 

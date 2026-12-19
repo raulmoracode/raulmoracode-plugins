@@ -11,6 +11,7 @@ opens the current session folder in Visual Studio Code on macOS.
 - Plugin ID: `raulmoracode.vscode`
 - Source entrypoints: `src/index.tsx` (TUI) and `src/index.ts` (no-op server)
 - Package entrypoints: `dist/tui.tsx` (TUI) and `dist/index.js` (server)
+- Desktop GUI: `plugin.toml` -> `gui/init.ts`, plugin id `raulmoracode-vscode`, contract `1.22`, capability `process`.
 - Shared runtime: none. TUI plugins are copied, not bundled.
 
 ## Invariants
@@ -41,6 +42,9 @@ opens the current session folder in Visual Studio Code on macOS.
   resolved or the launch fails; do not swallow the failure.
 - Do not do filesystem work in `setup`; probe only when the line is clicked.
 - Keep the per-session busy guard so a double click cannot start two launches.
+
+- Desktop invariants:
+  - In Desktop, contribute a `VS Code` panel to the session side sidebar; try the `code` CLI first and fall back to `open -a "Visual Studio Code"` with `Process.RunAsync`, passing arguments as an array. Never build a shell string.
 
 ## Testing
 

@@ -1,0 +1,7 @@
+id = "raulmoracode-branch"
+name = "Branch panel"
+version = "0.1.0"
+contract = "1.22"
+description = "Shows the current branch with pull request and issue links in the OpenCode Desktop sidebar"
+entry = "gui/init.ts"
+capabilities = ["process"]

@@ -1,5 +1,3 @@
-import { fileURLToPath } from "node:url";
-
 export const MAX_SKILLS = 20;
 
 export interface SkillRef {
@@ -34,6 +32,24 @@ export function parseSkill(value: unknown): SkillRef | undefined {
   const id = readString(value.skill) ?? readString(value.id);
 
   return id ? { id, name } : { name };
+}
+
+/**
+ * Reads a `session.skill.activated` event payload into a session id and skill.
+ */
+export function parseActivation(
+  data: unknown,
+): { readonly sessionID: string; readonly skill: SkillRef } | undefined {
+  if (!isRecord(data) || typeof data.sessionID !== "string") {
+    return undefined;
+  }
+
+  const skill = parseSkill(data);
+  if (!skill) {
+    return undefined;
+  }
+
+  return { sessionID: data.sessionID, skill };
 }
 
 export function addSkill(state: SkillsState, value: unknown): SkillsState {
@@ -215,13 +231,18 @@ function normalizeProjectPath(value: string): string {
  * `<project>/plugins/<name>/dist/tui.tsx` (or `src/index.tsx`); three levels
  * up is the project. Packages under node_modules fall back to the loading location.
  */
-export function projectRootFrom(moduleUrl: string): string | null {
+export function projectRootFrom(moduleUrl: unknown): string | null {
+  if (typeof moduleUrl !== "string") {
+    return null;
+  }
+
   try {
     const url = new URL("../../..", moduleUrl);
     if (url.protocol !== "file:") {
       return null;
     }
-    const path = fileURLToPath(url).replace(/\/+$/, "");
+    const decoded = decodeURIComponent(url.pathname).replace(/^\/([A-Za-z]:\/)/, "$1");
+    const path = decoded.replace(/\/+$/, "");
     return path.length > 0 && !/(^|[/\\])node_modules([/\\]|$)/.test(path) ? path : null;
   } catch {
     return null;

@@ -7,6 +7,7 @@ import {
   isWithinProject,
   messageTokens,
   projectRootFrom,
+  sessionUsageTokens,
   shortModelLabel,
 } from "../src/logic";
 
@@ -194,6 +195,26 @@ describe("isWithinProject", () => {
     expect(isWithinProject(undefined, "/repo")).toBe(false);
     expect(isWithinProject("", "/repo")).toBe(false);
     expect(isWithinProject("/repo", "")).toBe(false);
+  });
+});
+
+describe("sessionUsageTokens", () => {
+  it("maps the flat Desktop usage fields to the message token shape", () => {
+    expect(
+      sessionUsageTokens({
+        input: 10,
+        output: 20,
+        reasoning: 30,
+        cacheRead: 400,
+        cacheWrite: 50,
+      }),
+    ).toEqual({ input: 10, output: 20, reasoning: 30, cache: { write: 50 } });
+  });
+
+  it("reads zero when the usage is missing", () => {
+    const tokens = sessionUsageTokens(undefined);
+    expect(tokens.input).toBeUndefined();
+    expect(tokens.cache.write).toBeUndefined();
   });
 });
 

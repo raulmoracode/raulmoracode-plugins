@@ -9,6 +9,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- OpenCode Desktop GUI parts (`./gui-experimental`) for `context`, `tokens`, `vscode`,
+  `links`, `repository`, `skills` and `branch`: one panel per plugin in the session side
+  sidebar (Context, Tokens, VS Code, Links, Repository, Skills, Branch). The parts declare
+  only the `process` capability where git/gh/VS Code launches need it.
 - pnpm workspace for OpenCode plugins.
 - `require` plugin (formerly `require-orchestrator`), which requires the
   `raulmoracode-mode` skill before file changes and subagent launches.
@@ -56,6 +60,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- TUI plugins load from their package entries in `.opencode/opencode.json`; the
+  `.opencode/plugins/**` wrapper packages were removed so the same entry serves the
+  server, TUI and Desktop GUI parts without duplicate plugins.
 - The `links` column sits directly below the VS Code action, with no gap between the
   sidebar blocks.
 - The fixed-link `catalogue`, `console` and `github` TUI plugins were consolidated into

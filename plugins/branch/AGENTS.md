@@ -13,6 +13,7 @@ clickable.
 - Plugin ID: `raulmoracode.branch`
 - Source entrypoints: `src/index.tsx` (TUI) and `src/index.ts` (no-op server)
 - Package entrypoints: `dist/tui.tsx` (TUI) and `dist/index.js` (server)
+- Desktop GUI: `plugin.toml` -> `gui/init.ts`, plugin id `raulmoracode-branch`, contract `1.22`, capability `process`.
 - Shared runtime: none. TUI plugins are copied, not bundled.
 
 ## Invariants
@@ -37,6 +38,9 @@ clickable.
   a dimmed icon when a command fails or is unavailable.
 - Theme colors come from `context.theme`, never hardcoded.
 - Do not do network or filesystem work in `setup`.
+
+- Desktop invariants:
+  - In Desktop, contribute a `Branch` panel to the session side sidebar; resolve branch, PR and issue state through `Process.RunAsync` with cached async loads and refresh on `vcs.branch.updated`. Invalid URLs render disabled actions; failures show a generic toast.
 
 ## Testing
 
