@@ -27,7 +27,7 @@ export default plugin.defineWindow((ctx) => {
       }
 
       return view.Memo("links-buttons", links.map((link) => link.url).join("|"), () =>
-        ui.row({ gap: 2, align: "center" }, [
+        ui.row({ gap: 8, align: "center" }, [
           ...links.map((link) =>
             ui.iconButton({
               key: link.url,
