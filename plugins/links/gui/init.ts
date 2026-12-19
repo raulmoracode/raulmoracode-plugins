@@ -7,27 +7,25 @@ export default plugin.defineWindow((ctx) => {
   const Toast = ctx.GetService("Toast");
   const links = resolveLinks(ctx.options?.links);
 
-  ctx.AddPanel({
-    id: "main",
-    title: "Links",
-    description: "Open a configured external link",
+  ctx.AddSlot({
+    id: "links",
+    at: "session.panel.end",
     order: 40,
     render: (view) => {
       if (links.length === 0) {
         return null;
       }
 
-      return view.Memo("links-panel", links.map((link) => link.url).join("|"), () =>
-        ui.col({ w: "full", gap: 8, pad: 16 }, [
-          ui.text("Links", { size: 15, weight: "semibold" }),
+      return view.Memo("links-buttons", links.map((link) => link.url).join("|"), () =>
+        ui.row({ gap: 2, align: "center" }, [
           ...links.map((link) =>
-            ui.button({
-              text: link.label,
+            ui.iconButton({
+              key: link.url,
               icon: "arrow-up-right",
-              variant: "outline",
-              size: "normal",
-              w: "full",
-              help: link.url,
+              label: link.label,
+              help: link.label,
+              variant: "ghost",
+              size: "small",
               onPress: () => {
                 try {
                   System.OpenExternal(link.url);

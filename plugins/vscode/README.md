@@ -43,10 +43,10 @@ If no target can be resolved, the plugin shows an error toast instead of guessin
 ## Desktop
 
 The same package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`). In
-OpenCode Desktop it adds a `VS Code` panel to the session side sidebar with the session
-folder and an `Open in VS Code` button. It launches the `code` CLI with the session
-directory and falls back to `open -a "Visual Studio Code" <path>` through
-`Process.RunAsync`, so `plugin.toml` declares the `process` capability.
+OpenCode Desktop it adds a direct VS Code icon button to the session side sidebar header
+(`session.panel.end`). Clicking it launches the `code` CLI with the session directory and
+falls back to `open -a "Visual Studio Code" <path>` through `Process.RunAsync`; there is
+no intermediate panel or menu. `plugin.toml` declares the `process` capability.
 
 ## Install
 

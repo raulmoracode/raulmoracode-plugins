@@ -71,7 +71,7 @@ A Desktop GUI part adds `plugin.toml` at the package root, `gui/init.ts` and
 `"./gui-experimental": "./plugin.toml"` to `exports`, and includes `gui`, `plugin.toml`
 and `src/logic.ts` in `files`. Desktop discovers GUI plugins from the active local
 project `opencode.json(c)` (they appear under Settings › Extensions › Plugins) and
-contributes a panel to the session side sidebar. Verify loading
+contributes to the session side sidebar (`AddPanel` or the `session.panel.end` slot). Verify loading
 with `opencode-desktop --plugin-dir <folder> --plugin-index` and the Desktop app. Without
 `opencode-desktop` on `PATH`, run `/Applications/OpenCode.app/Contents/MacOS/OpenCode`.
 

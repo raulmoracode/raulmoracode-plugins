@@ -42,11 +42,11 @@ the widget leaking into sessions from another project.
 ## Desktop
 
 The same package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`). In
-OpenCode Desktop it adds a `Repository` panel to the session side sidebar with an
-`Open repository` button. It resolves the remote with `git remote get-url origin` and
-falls back to `gh repo view --json url` through `Process.RunAsync`, then opens the
-normalized web URL with `System.OpenExternal`. `plugin.toml` declares the `process`
-capability.
+OpenCode Desktop it adds a direct repository icon button to the session side sidebar
+header (`session.panel.end`). Clicking it resolves `git remote get-url origin` and falls
+back to `gh repo view --json url` through `Process.RunAsync`, then opens the normalized
+web URL with `System.OpenExternal`; no intermediate panel or menu is shown. `plugin.toml`
+declares the `process` capability.
 
 ## Install
 

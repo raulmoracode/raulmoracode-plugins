@@ -50,7 +50,7 @@ the web page of the repository that contains the current session folder.
 - Keep the per-session busy guard so a double click cannot start two launches.
 
 - Desktop invariants:
-  - In Desktop, contribute a `Repository` panel to the session side sidebar; resolve the repository from the session directory with `git`/`gh` through `Process.RunAsync` and open it with `System.OpenExternal`. Never log URLs or credentials.
+  - In Desktop, contribute a direct repository icon button to `session.panel.end`; resolve the repository from the session directory with `git`/`gh` through `Process.RunAsync` and open it with `System.OpenExternal`. Never open a nested panel/menu and never log URLs or credentials.
 
 ## Testing
 

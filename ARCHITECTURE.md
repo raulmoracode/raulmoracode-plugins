@@ -101,9 +101,10 @@ runtime is not Node). Each package exports `"./gui-experimental"` for the seven 
 with a Desktop UI; the pure logic and template lists live in `src/logic.ts` and share the
 existing unit tests.
 
-The Desktop parts each contribute a panel to the session side sidebar: Context usage, Tokens,
-VS Code, Links, Repository, Skills and Branch, ordered 10..70. Panels receive the routed
-session and directory and render with the Rune UI API; each `plugin.toml` declares only the
+The Desktop parts live in the session side sidebar. Context usage, Tokens, Skills and
+Branch are panels in the sidebar tabs; VS Code, Links and Repository are direct action
+buttons in `session.panel.end` (the sidebar header after the tabs), so one click launches
+the action instead of opening a nested panel or menu. Each `plugin.toml` declares only the
 capabilities it needs (`process` for VS Code, repository and branch; none for the others).
 
 Editing a loaded plugin's source requires `pnpm build` and `opencode reload` for the
@@ -221,9 +222,9 @@ buttons. `options.links` is a list of `{ label, icon?, url }` entries; only abso
 `http:` and `https:` URLs without credentials are accepted, invalid entries and duplicate
 URLs are dropped, and at most ten links render. Without the option it keeps the three
 default buttons: the skills catalogue, the OpenCode console and the GitHub profile. The
-whole column is one slot claim with a per-link busy guard. Its Desktop GUI part adds a
-`Links` panel listing the configured links; it uses `System.OpenExternal` and needs no
-process capability.
+whole column is one slot claim with a per-link busy guard. Its Desktop GUI part adds one
+direct action button per configured link to `session.panel.end`; it uses
+`System.OpenExternal` and needs no process capability.
 
 ## repository
 

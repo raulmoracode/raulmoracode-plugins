@@ -1,7 +1,7 @@
 id = "raulmoracode-repository"
-name = "Repository panel"
+name = "Repository button"
 version = "0.1.0"
 contract = "1.22"
-description = "Opens the session folder's web repository from the OpenCode Desktop sidebar"
+description = "Opens the session folder's web repository directly from the OpenCode Desktop sidebar header"
 entry = "gui/init.ts"
 capabilities = ["process"]

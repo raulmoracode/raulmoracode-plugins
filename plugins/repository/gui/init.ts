@@ -71,37 +71,34 @@ export default plugin.defineWindow((ctx) => {
     }
   }
 
-  ctx.AddPanel({
-    id: "main",
-    title: "Repository",
-    description: "Open the project repository in the browser",
+  ctx.AddSlot({
+    id: "repository",
+    at: "session.panel.end",
     order: 50,
     render: (view, props) => {
-      const targetKey = `${props.sessionId}:${props.directory}`;
-      const isBusy = busy.has(targetKey);
+      const directory = props.directory;
+      const sessionId = props.sessionId;
+      if (!directory || !sessionId) {
+        return null;
+      }
 
+      const targetKey = `${sessionId}:${directory}`;
+      const isBusy = busy.has(targetKey);
       return view.Memo(
-        "repository-panel",
+        "repository-button",
         `${targetKey}:${isBusy ? 1 : 0}:${changed.Version()}`,
         () =>
-          ui.col({ w: "full", gap: 12, pad: 16 }, [
-            ui.text("Repository", { size: 15, weight: "semibold" }),
-            ui.text("Resolves the origin remote of the session folder, falling back to gh.", {
-              size: 12,
-              color: "text-weak",
-            }),
-            ui.button({
-              text: isBusy ? "Opening…" : "Open repository",
-              icon: "github",
-              variant: "outline",
-              size: "normal",
-              w: "full",
-              loading: isBusy,
-              onPress: () => {
-                void openRepository(targetKey, props.directory);
-              },
-            }),
-          ]),
+          ui.iconButton({
+            icon: "github",
+            label: "Open repository",
+            help: isBusy ? "Opening…" : "Open repository",
+            variant: "ghost",
+            size: "small",
+            disabled: isBusy,
+            onPress: () => {
+              void openRepository(targetKey, directory);
+            },
+          }),
       );
     },
   });

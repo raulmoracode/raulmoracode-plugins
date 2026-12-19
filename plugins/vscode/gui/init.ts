@@ -56,37 +56,31 @@ export default plugin.defineWindow((ctx) => {
     }
   }
 
-  ctx.AddPanel({
-    id: "main",
-    title: "VS Code",
-    description: "Open the session folder in Visual Studio Code",
+  ctx.AddSlot({
+    id: "vscode",
+    at: "session.panel.end",
     order: 30,
     render: (view, props) => {
-      const targetKey = `${props.sessionId}:${props.directory}`;
-      const isBusy = busy.has(targetKey);
+      const directory = props.directory;
+      const sessionId = props.sessionId;
+      if (!directory || !sessionId) {
+        return null;
+      }
 
-      return view.Memo("vscode-panel", `${targetKey}:${isBusy ? 1 : 0}:${changed.Version()}`, () =>
-        ui.col({ w: "full", gap: 12, pad: 16 }, [
-          ui.text("Visual Studio Code", { size: 15, weight: "semibold" }),
-          ui.text(props.directory, {
-            size: 12,
-            color: "text-weak",
-            mono: true,
-            selectable: true,
-            wrap: true,
-          }),
-          ui.button({
-            text: isBusy ? "Opening…" : LABEL,
-            icon: "code",
-            variant: "outline",
-            size: "normal",
-            w: "full",
-            loading: isBusy,
-            onPress: () => {
-              void openInVSCode(targetKey, props.directory);
-            },
-          }),
-        ]),
+      const targetKey = `${sessionId}:${directory}`;
+      const isBusy = busy.has(targetKey);
+      return view.Memo("vscode-button", `${targetKey}:${isBusy ? 1 : 0}:${changed.Version()}`, () =>
+        ui.iconButton({
+          icon: "code",
+          label: LABEL,
+          help: isBusy ? "Opening…" : LABEL,
+          variant: "ghost",
+          size: "small",
+          disabled: isBusy,
+          onPress: () => {
+            void openInVSCode(targetKey, directory);
+          },
+        }),
       );
     },
   });

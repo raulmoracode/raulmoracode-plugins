@@ -40,24 +40,25 @@ entry.
 
 ## Plugins
 
-| Plugin                              | ID                        | Purpose                                                                                  |
-| ----------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------- |
-| [`require`](plugins/require/)       | `raulmoracode.require`    | Requires the `raulmoracode-mode` skill before file changes or subagent launches.         |
-| [`policy`](plugins/policy/)         | `raulmoracode.policy`     | Enforces one orchestrator, the support budget and the subagent depth limit.              |
-| [`path`](plugins/path/)             | `raulmoracode.path`       | Requires a domain skill before editing files that match a glob.                          |
-| [`doctor`](plugins/doctor/)         | `raulmoracode.doctor`     | Validates the skill catalog and plugin configuration through `/doctor`.                  |
-| [`usage`](plugins/usage/)           | `raulmoracode.usage`      | Records local skill usage and recent tool errors through `/usage`.                       |
-| [`git`](plugins/git/)               | `raulmoracode.git`        | Requires `git-workflow` for git changes and `safe-git` for destructive ones.             |
-| [`context`](plugins/context/)       | `raulmoracode.context`    | Shows context usage, window and cost in the TUI sidebar and Desktop sidebar.             |
-| [`tokens`](plugins/tokens/)         | `raulmoracode.tokens`     | Shows token totals and per-model breakdown in the TUI sidebar and Desktop sidebar.       |
-| [`vscode`](plugins/vscode/)         | `raulmoracode.vscode`     | Opens the session folder in Visual Studio Code from the TUI sidebar and Desktop sidebar. |
-| [`links`](plugins/links/)           | `raulmoracode.links`      | Opens external links from the TUI sidebar and Desktop sidebar.                           |
-| [`repository`](plugins/repository/) | `raulmoracode.repository` | Opens the project repository from the TUI sidebar and Desktop sidebar.                   |
-| [`skills`](plugins/skills/)         | `raulmoracode.skills`     | Lists the skills activated for the current turn in the TUI sidebar and Desktop sidebar.  |
-| [`branch`](plugins/branch/)         | `raulmoracode.branch`     | Shows the current branch with PR and issue links in the TUI sidebar and Desktop sidebar. |
+| Plugin                              | ID                        | Purpose                                                                                         |
+| ----------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------- |
+| [`require`](plugins/require/)       | `raulmoracode.require`    | Requires the `raulmoracode-mode` skill before file changes or subagent launches.                |
+| [`policy`](plugins/policy/)         | `raulmoracode.policy`     | Enforces one orchestrator, the support budget and the subagent depth limit.                     |
+| [`path`](plugins/path/)             | `raulmoracode.path`       | Requires a domain skill before editing files that match a glob.                                 |
+| [`doctor`](plugins/doctor/)         | `raulmoracode.doctor`     | Validates the skill catalog and plugin configuration through `/doctor`.                         |
+| [`usage`](plugins/usage/)           | `raulmoracode.usage`      | Records local skill usage and recent tool errors through `/usage`.                              |
+| [`git`](plugins/git/)               | `raulmoracode.git`        | Requires `git-workflow` for git changes and `safe-git` for destructive ones.                    |
+| [`context`](plugins/context/)       | `raulmoracode.context`    | Shows context usage, window and cost in the TUI sidebar and Desktop sidebar.                    |
+| [`tokens`](plugins/tokens/)         | `raulmoracode.tokens`     | Shows token totals and per-model breakdown in the TUI sidebar and Desktop sidebar.              |
+| [`vscode`](plugins/vscode/)         | `raulmoracode.vscode`     | Opens the session folder in Visual Studio Code from the TUI sidebar and Desktop sidebar header. |
+| [`links`](plugins/links/)           | `raulmoracode.links`      | Opens external links from the TUI sidebar and Desktop sidebar header.                           |
+| [`repository`](plugins/repository/) | `raulmoracode.repository` | Opens the project repository from the TUI sidebar and Desktop sidebar header.                   |
+| [`skills`](plugins/skills/)         | `raulmoracode.skills`     | Lists the skills activated for the current turn in the TUI sidebar and Desktop sidebar.         |
+| [`branch`](plugins/branch/)         | `raulmoracode.branch`     | Shows the current branch with PR and issue links in the TUI sidebar and Desktop sidebar.        |
 
-The seven sidebar plugins also ship a Desktop GUI part (`./gui-experimental`) that adds a
-panel to the session side sidebar; see each package's `README.md`.
+The seven sidebar plugins also ship a Desktop GUI part (`./gui-experimental`) inside the
+session side sidebar: panels for context, tokens, skills and branch, and direct action
+buttons for VS Code, links and repository. See each package's `README.md`.
 
 ## Adding a plugin
 

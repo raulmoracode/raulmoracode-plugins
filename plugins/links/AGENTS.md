@@ -46,7 +46,7 @@ replaces the former `catalogue`, `console` and `github` plugins.
 - Keep the per-session, per-link busy guard so a double click cannot start two launches.
 
 - Desktop invariants:
-  - In Desktop, contribute a `Links` panel to the session side sidebar listing the configured links and call `System.OpenExternal`. Never render raw `javascript:` or `file:` URLs.
+  - In Desktop, contribute one direct icon button per configured link to `session.panel.end`; each opens its URL with `System.OpenExternal`. Never open a nested menu/dialog and never render raw `javascript:` or `file:` URLs.
 
 ## Testing
 

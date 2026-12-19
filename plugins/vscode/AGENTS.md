@@ -44,7 +44,7 @@ opens the current session folder in Visual Studio Code on macOS.
 - Keep the per-session busy guard so a double click cannot start two launches.
 
 - Desktop invariants:
-  - In Desktop, contribute a `VS Code` panel to the session side sidebar; try the `code` CLI first and fall back to `open -a "Visual Studio Code"` with `Process.RunAsync`, passing arguments as an array. Never build a shell string.
+  - In Desktop, contribute a direct VS Code icon button to `session.panel.end`; try the `code` CLI first and fall back to `open -a "Visual Studio Code"` with `Process.RunAsync`, passing arguments as an array. Never build a shell string and never open a nested panel/menu.
 
 ## Testing
 

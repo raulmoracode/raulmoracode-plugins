@@ -10,9 +10,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Added
 
 - OpenCode Desktop GUI parts (`./gui-experimental`) for `context`, `tokens`, `vscode`,
-  `links`, `repository`, `skills` and `branch`: one panel per plugin in the session side
-  sidebar (Context, Tokens, VS Code, Links, Repository, Skills, Branch). The parts declare
-  only the `process` capability where git/gh/VS Code launches need it.
+  `links`, `repository`, `skills` and `branch`: Context usage, Tokens, Skills and Branch
+  panels in the session side sidebar, plus direct VS Code, live link and repository action
+  buttons in its header. The parts declare only the `process` capability where git/gh/VS
+  Code launches need it.
 - pnpm workspace for OpenCode plugins.
 - `require` plugin (formerly `require-orchestrator`), which requires the
   `raulmoracode-mode` skill before file changes and subagent launches.
