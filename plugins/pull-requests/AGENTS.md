@@ -26,8 +26,9 @@ so its GitHub section shows that pull request's details.
   `gh pr list --state open --limit 100 --json number,title,url` for the session directory,
   with loading, empty and error states and a refresh action.
 - Provide the selection contract only under this plugin's own id:
-  `raulmoracode-pull-requests.selection`, with `Current()`, `Select(value)` and
-  `Changed`. Validate selection values before publishing.
+  `raulmoracode-pull-requests.selection`, with `Current()` and `Select(value)` plus plain
+  data only. Validate selection values before publishing, and call `Contracts.Provide`
+  again on every change so consumers' host `Live.Changed` signal fires.
 - On selecting a card, publish `{ repo, number, title }` and open
   `raulmoracode-sidebar:main` for the same session; never read `desktop-sidebar`
   internals directly.

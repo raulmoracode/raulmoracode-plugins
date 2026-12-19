@@ -18,10 +18,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   using their GitHub colors; when no PR exists, the pull request button opens GitHub's
   compare page to create one.
   A `pull-requests` Desktop panel lists the repository's open pull requests as simple title
-  cards; selecting a card publishes it on the `raulmoracode-pull-requests.selection`
-  contract and opens the sidebar panel, which loads and shows that pull request's full
-  GitHub details (including its head/base branch and linked issue) even when the current
-  branch is different.
+  cards; selecting a card re-publishes it on the
+  `raulmoracode-pull-requests.selection` contract and opens the sidebar panel, which
+  follows the host `Live.Changed` signal and loads that pull request's full GitHub details
+  (including its head/base branch and linked issue) even when the current branch is
+  different.
   The parts declare only the `process` capability where git/gh/VS Code launches need it.
 - pnpm workspace for OpenCode plugins.
 - `require` plugin (formerly `require-orchestrator`), which requires the

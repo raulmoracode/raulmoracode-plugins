@@ -276,10 +276,11 @@ plugin folder. Its GitHub section also follows the
 
 `plugins/pull-requests` is a GUI-only package (`./gui-experimental`, contract `1.22`,
 capability `process`) that lists the current repository's open pull requests as simple
-title cards in the session side sidebar. Selecting a card publishes
-`{ repo, number, title }` on the `raulmoracode-pull-requests.selection` contract and opens
-`raulmoracode-sidebar:main`, which asks `desktop-sidebar` to load and show that pull
-request's GitHub details even when the current branch differs. It reads pull requests with
+title cards in the session side sidebar. Selecting a card re-publishes
+`{ repo, number, title }` on the `raulmoracode-pull-requests.selection` contract (so the
+host `Live.Changed` signal fires) and opens `raulmoracode-sidebar:main`, which asks
+`desktop-sidebar` to load and show that pull request's GitHub details even when the
+current branch differs. It reads pull requests with
 `gh pr list --state open --limit 100 --json number,title,url`, keeps pure parsing and
 selection validation in `src/logic.ts` with unit tests, and stays self-contained in its
 plugin folder.

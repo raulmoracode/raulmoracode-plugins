@@ -68,13 +68,10 @@ export default plugin.defineWindow((ctx) => {
   const changed = ctx.CreateSignal();
 
   let disposed = false;
-  let selectionConnection: { Disconnect(): void } | null = null;
   let selectionLiveConnection: { Disconnect(): void } | null = null;
   ctx.Disposing.Connect(() => {
     disposed = true;
-    selectionConnection?.Disconnect();
     selectionLiveConnection?.Disconnect();
-    selectionConnection = null;
     selectionLiveConnection = null;
   });
 
@@ -90,21 +87,13 @@ export default plugin.defineWindow((ctx) => {
   const issues = new Map();
   const issueLoading = new Set();
   let selectedSelection: ReturnType<typeof parseSelectedPullRequest> = null;
+  const selectionLive = Contracts.Use("raulmoracode-pull-requests.selection");
 
   function syncSelection() {
-    selectionConnection?.Disconnect();
-    selectionConnection = null;
     const service = selectionLive.Get();
     selectedSelection = service ? parseSelectedPullRequest(service.Current()) : null;
-    if (service && typeof service.Changed?.Connect === "function") {
-      selectionConnection = service.Changed.Connect(() => {
-        selectedSelection = parseSelectedPullRequest(service.Current());
-        changed.Fire();
-      });
-    }
     changed.Fire();
   }
-  const selectionLive = Contracts.Use("raulmoracode-pull-requests.selection");
   selectionLiveConnection = selectionLive.Changed.Connect(() => {
     syncSelection();
   });

@@ -33,9 +33,11 @@ buttons come from their own plugins in the sidebar header (`session.panel.end`).
   compare API for ahead/behind counts and reads issue state/title/labels. For the
   current branch it uses `gh pr list`; when a pull request is selected from the `Pull
   requests` panel it reads it with `gh pr view` for the matching repository.
-- Follows the `raulmoracode-pull-requests.selection` contract (`Current()`, `Select()`,
-  `Changed`) to switch the displayed pull request and its linked issue; ignores a
-  selection from another repository and disconnects contract listeners on disposal.
+- Follows the host `Live.Changed` signal from `Contracts.Use` for the
+  `raulmoracode-pull-requests.selection` contract (`Get()`, `Current()` and
+  `Changed.Connect`) to switch the displayed pull request and its linked issue; the
+  provider re-publishes the contract on each selection change. Ignores a selection from
+  another repository and disconnects contract listeners on disposal.
 - Follows skill events (`session.skill.activated`, `session.execution.started`,
   `session.execution.succeeded`) and `vcs.branch.updated`.
 - A small loop watches `Layout.RegionOpen` so a closed→open transition selects this panel

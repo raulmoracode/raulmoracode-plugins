@@ -17,7 +17,8 @@ in the session side sidebar and shows the selected pull request in the
 - Reads open pull requests with `gh pr list --state open --limit 100 --json number,title,url`
   through `Process.RunAsync`, refreshed on `vcs.branch.updated`.
 - Clicking a card publishes `{ repo, number, title }` on the contract
-  `raulmoracode-pull-requests.selection` (the host's `Contracts` service) and opens the
+  `raulmoracode-pull-requests.selection` (the host's `Contracts` service) by calling
+  `Contracts.Provide` again so consumers' host `Live.Changed` signal fires, and opens the
   `raulmoracode-sidebar:main` panel for the same session so the GitHub section loads and
   shows that pull request's details.
 - Pure parsing and selection validation live in `src/logic.ts` and are unit tested in

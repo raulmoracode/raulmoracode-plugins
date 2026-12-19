@@ -18,26 +18,36 @@ export default plugin.defineWindow((ctx) => {
   const Layout = ctx.GetService("Layout");
   const Server = ctx.GetService("Server");
   const changed = ctx.CreateSignal();
-  const selectionChanged = ctx.CreateSignal();
   const lists = new Map<string, OpenPullRequest[] | null>();
   const loading = new Set<string>();
   let selected: SelectedPullRequest | null = null;
   let disposed = false;
 
-  const selection = {
-    Current: () => selected,
-    Select: (value: unknown) => {
-      const next = parseSelectedPullRequest(value);
-      if (!next) {
-        return;
-      }
-      selected = next;
-      selectionChanged.Fire();
-      changed.Fire();
-    },
-    Changed: selectionChanged,
-  };
-  Contracts.Provide(SELECTION_CONTRACT, selection);
+  function select(value: unknown) {
+    const next = parseSelectedPullRequest(value);
+    if (!next) {
+      return;
+    }
+    if (
+      selected &&
+      selected.repo === next.repo &&
+      selected.number === next.number &&
+      selected.title === next.title
+    ) {
+      return;
+    }
+    selected = next;
+    publishSelection();
+    changed.Fire();
+  }
+
+  function publishSelection() {
+    Contracts.Provide(SELECTION_CONTRACT, {
+      Current: () => selected,
+      Select: select,
+    });
+  }
+  publishSelection();
 
   ctx.Disposing.Connect(() => {
     disposed = true;
@@ -92,7 +102,7 @@ export default plugin.defineWindow((ctx) => {
   });
 
   function openInSidebar(pullRequest: OpenPullRequest, sessionId: string) {
-    selection.Select({
+    select({
       repo: pullRequest.repo,
       number: pullRequest.number,
       title: pullRequest.title,
