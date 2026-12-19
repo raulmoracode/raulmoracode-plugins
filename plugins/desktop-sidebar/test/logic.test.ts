@@ -122,6 +122,7 @@ describe("branch helpers", () => {
         ]),
       ),
     ).toEqual({
+      number: 1,
       url: "https://github.com/owner/repo/pull/1",
       state: "MERGED",
       labels: [
@@ -130,6 +131,14 @@ describe("branch helpers", () => {
       ],
     });
     expect(parsePullRequest("[]")).toBeNull();
+    expect(
+      parsePullRequest(JSON.stringify([{ url: "https://github.com/owner/repo/pull/71" }])),
+    ).toEqual({
+      number: 71,
+      url: "https://github.com/owner/repo/pull/71",
+      state: "OPEN",
+      labels: [],
+    });
     expect(parseIssueClosed('{"state":"CLOSED"}')).toBe(true);
     expect(parseIssueClosed('{"state":"OPEN"}')).toBe(false);
     expect(

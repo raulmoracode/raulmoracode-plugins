@@ -353,11 +353,7 @@ export default plugin.defineWindow((ctx) => {
           const tags = mergeLabels(pullRequestTags, issueTags);
           const branchLabel = branch === undefined ? "…" : formatBranchLabel(branch);
           const pullRequestLabel = pullRequest
-            ? pullRequest.state === "MERGED"
-              ? "Merged"
-              : pullRequest.state === "CLOSED"
-                ? "Closed"
-                : "Open"
+            ? `#${pullRequest.number} (${pullRequest.state.toLowerCase()})`
             : "None";
           const issueLabel =
             issueNumber === null

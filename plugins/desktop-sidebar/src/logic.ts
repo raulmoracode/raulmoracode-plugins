@@ -389,6 +389,7 @@ export interface LabelInfo {
 }
 
 export interface PullRequestInfo {
+  readonly number: number;
   readonly url: string;
   readonly state: PullRequestState;
   readonly labels: readonly LabelInfo[];
@@ -475,7 +476,7 @@ export function labelTextColor(color: string | null): string {
 
 const ISSUE_BRANCH = /^[a-z][a-z0-9-]*\/(\d+)-[a-z0-9][a-z0-9._-]*$/;
 const GITHUB_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-const GITHUB_PR_URL = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/pull\/\d+$/;
+const GITHUB_PR_URL = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/pull\/(\d+)$/;
 const SSH_REMOTE = /^git@github\.com:([^/\s]+)\/([^/\s]+)$/;
 const SSH_URL_REMOTE = /^ssh:\/\/git@github\.com\/([^/\s]+)\/([^/\s]+)$/;
 const HTTPS_REMOTE = /^https?:\/\/github\.com\/([^/\s]+)\/([^/\s]+)$/;
@@ -567,10 +568,16 @@ export function parsePullRequest(output: unknown): PullRequestInfo | null {
     return null;
   }
   const { url, state, labels } = first as { url?: unknown; state?: unknown; labels?: unknown };
-  if (typeof url !== "string" || !GITHUB_PR_URL.test(url)) {
+  if (typeof url !== "string") {
+    return null;
+  }
+  const match = GITHUB_PR_URL.exec(url);
+  const number = match ? Number(match[1]) : NaN;
+  if (!match || !Number.isSafeInteger(number) || number <= 0) {
     return null;
   }
   return {
+    number,
     url,
     state: state === "MERGED" || state === "CLOSED" ? state : "OPEN",
     labels: parseLabels(labels),
