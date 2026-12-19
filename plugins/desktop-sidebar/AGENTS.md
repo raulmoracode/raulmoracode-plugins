@@ -23,7 +23,8 @@ the sidebar opens so the info is visible without extra clicks.
 - Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/logic.ts`
   and are unit tested.
 - Keep only `process` as a capability; links use `System.OpenExternal`, not a browser
-  launcher command.
+  launcher command. Keep the branch buttons on the local `icons/pull-request.svg` and
+  `icons/issue.svg` icons.
 - Read messages through `Server.Resource` with the API limit `200` (the maximum); use
   session totals for token totals and newest-page rows for per-model breakdown.
 - Follow the same skills rules as the TUI plugin: per-session state, reset by turn/user

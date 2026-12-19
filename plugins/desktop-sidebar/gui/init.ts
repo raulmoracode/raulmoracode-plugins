@@ -427,7 +427,7 @@ export default plugin.defineWindow((ctx) => {
               ]),
               ui.button({
                 text: pullRequest ? "Open pull request" : "No pull request",
-                icon: "arrow-up-right",
+                icon: "pull-request",
                 variant: "outline",
                 size: "small",
                 w: "full",
@@ -435,8 +435,8 @@ export default plugin.defineWindow((ctx) => {
                 onPress: () => openExternal(pullRequest?.url ?? null),
               }),
               ui.button({
-                text: issueLink ? `Open issue #${issueNumber}` : "No linked issue",
-                icon: "arrow-up-right",
+                text: issueLink ? "Open issue" : "No linked issue",
+                icon: "issue",
                 variant: "outline",
                 size: "small",
                 w: "full",
