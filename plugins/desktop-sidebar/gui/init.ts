@@ -13,6 +13,8 @@ import {
   isRecord,
   issueUrl,
   issueViewArgs,
+  labelTextColor,
+  mergeLabels,
   messageTokens,
   parseActivation,
   parseIgnore,
@@ -348,7 +350,7 @@ export default plugin.defineWindow((ctx) => {
           const issueClosed = issueInfo?.closed === true;
           const issueTags = issueInfo?.labels ?? [];
           const pullRequestTags = pullRequest?.labels ?? [];
-          const tags = [...new Set([...pullRequestTags, ...issueTags])];
+          const tags = mergeLabels(pullRequestTags, issueTags);
           const branchLabel = branch === undefined ? "…" : formatBranchLabel(branch);
           const pullRequestLabel = pullRequest
             ? pullRequest.state === "MERGED"
@@ -447,7 +449,32 @@ export default plugin.defineWindow((ctx) => {
                 ui.row(
                   { gap: 4, wrap: true, justify: "end", grow: 1 },
                   tags.length > 0
-                    ? tags.map((tag) => ui.badge({ text: tag, variant: tagVariant(tag) }))
+                    ? tags.map((tag) =>
+                        tag.color
+                          ? ui.row(
+                              {
+                                key: tag.name,
+                                align: "center",
+                                px: 6,
+                                py: 2,
+                                radius: 4,
+                                fill: tag.color,
+                                color: labelTextColor(tag.color),
+                              },
+                              [
+                                ui.text(tag.name, {
+                                  size: 11,
+                                  weight: "medium",
+                                  color: labelTextColor(tag.color),
+                                }),
+                              ],
+                            )
+                          : ui.badge({
+                              key: tag.name,
+                              text: tag.name,
+                              variant: tagVariant(tag.name),
+                            }),
+                      )
                     : [ui.text("None", { size: 12, color: "text-muted" })],
                 ),
               ]),
@@ -457,6 +484,7 @@ export default plugin.defineWindow((ctx) => {
                 variant: "outline",
                 size: "small",
                 w: "full",
+                mt: 4,
                 disabled: !pullRequest,
                 onPress: () => openExternal(pullRequest?.url ?? null),
               }),

@@ -11,8 +11,9 @@ clicking cards.
 - Skills: the skills activated in the current (or latest) turn, remaining visible after the
   turn stops until a new turn starts; `ignore` and `showOrchestrator` options apply.
 - Branch: current branch, pull request state, issue state and a `Tags` row with the
-  deduplicated labels from the pull request and issue, plus buttons to open each link
-  using the local `icons/pull-request.svg` and `icons/issue.svg` icons.
+  deduplicated labels from the pull request and issue rendered in their GitHub label
+  colors, plus buttons to open each link using the local `icons/pull-request.svg` and
+  `icons/issue.svg` icons.
 
 The panel is selected automatically whenever the session side sidebar opens (the collapsible
 preview sidebar), and stays available as a tab. Direct VS Code, link and Repository action

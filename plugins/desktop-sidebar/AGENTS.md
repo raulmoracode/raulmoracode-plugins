@@ -28,7 +28,8 @@ the sidebar opens so the info is visible without extra clicks.
 - Read messages through `Server.Resource` with the API limit `200` (the maximum); use
   session totals for token totals and newest-page rows for per-model breakdown.
 - Read pull request and issue labels with `gh pr list --json number,url,state,labels` and
-  `gh issue view --json state,labels`; show the deduplicated tags in one row.
+  `gh issue view --json state,labels`; show the deduplicated tags in one row using each
+  label's GitHub hex color and a contrasting text color.
 - Follow the same skills rules as the TUI plugin: per-session state, reset by turn/user
   message, seed from completed skill tool parts, and respect `ignore`/`showOrchestrator`.
   Unlike the TUI, keep the latest turn's list visible after the turn stops so the sidebar

@@ -7,10 +7,13 @@ import {
   formatInt,
   formatMoney,
   hiddenSkills,
+  labelTextColor,
+  mergeLabels,
   messageTokens,
   parseIssueClosed,
   parseIssueInfo,
   parseIssueNumber,
+  parseLabelColor,
   parseLabels,
   parsePullRequest,
   parseRemoteUrl,
@@ -111,22 +114,56 @@ describe("branch helpers", () => {
           {
             url: "https://github.com/owner/repo/pull/1",
             state: "MERGED",
-            labels: [{ name: "type:feat" }, { name: "risk:consequential" }],
+            labels: [
+              { name: "type:feat", color: "a2eeef" },
+              { name: "risk:consequential", color: "fbca04" },
+            ],
           },
         ]),
       ),
     ).toEqual({
       url: "https://github.com/owner/repo/pull/1",
       state: "MERGED",
-      labels: ["type:feat", "risk:consequential"],
+      labels: [
+        { name: "type:feat", color: "#a2eeef" },
+        { name: "risk:consequential", color: "#fbca04" },
+      ],
     });
     expect(parsePullRequest("[]")).toBeNull();
     expect(parseIssueClosed('{"state":"CLOSED"}')).toBe(true);
     expect(parseIssueClosed('{"state":"OPEN"}')).toBe(false);
     expect(
-      parseIssueInfo('{"state":"OPEN","labels":[{"name":"type:feat"},{"name":"area:frontend"}]}'),
-    ).toEqual({ closed: false, labels: ["type:feat", "area:frontend"] });
-    expect(parseLabels(["a", { name: " b " }, { name: "a" }, {}])).toEqual(["a", "b"]);
+      parseIssueInfo(
+        '{"state":"OPEN","labels":[{"name":"type:feat","color":"a2eeef"},{"name":"area:frontend","color":"84b6eb"}]}',
+      ),
+    ).toEqual({
+      closed: false,
+      labels: [
+        { name: "type:feat", color: "#a2eeef" },
+        { name: "area:frontend", color: "#84b6eb" },
+      ],
+    });
+    expect(parseLabels(["a", { name: " b ", color: "abc" }, { name: "a" }, {}])).toEqual([
+      { name: "a", color: null },
+      { name: "b", color: "#aabbcc" },
+    ]);
+    expect(parseLabelColor("84B6EB")).toBe("#84b6eb");
+    expect(parseLabelColor("xyz")).toBeNull();
+    expect(labelTextColor("#fbca04")).toBe("#000000");
+    expect(labelTextColor("#1b1f23")).toBe("#ffffff");
+    expect(labelTextColor(null)).toBe("#ffffff");
+    expect(
+      mergeLabels(
+        [{ name: "a", color: "#111111" }],
+        [
+          { name: "a", color: "#222222" },
+          { name: "b", color: "#333333" },
+        ],
+      ),
+    ).toEqual([
+      { name: "a", color: "#111111" },
+      { name: "b", color: "#333333" },
+    ]);
     expect(parseRepoJson('{"nameWithOwner":"owner/repo"}')).toBe("owner/repo");
   });
 });

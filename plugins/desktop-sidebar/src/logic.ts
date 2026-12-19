@@ -383,22 +383,45 @@ export function hiddenSkills(configured: readonly string[], showOrchestrator: bo
 
 export type PullRequestState = "OPEN" | "CLOSED" | "MERGED";
 
+export interface LabelInfo {
+  readonly name: string;
+  readonly color: string | null;
+}
+
 export interface PullRequestInfo {
   readonly url: string;
   readonly state: PullRequestState;
-  readonly labels: readonly string[];
+  readonly labels: readonly LabelInfo[];
 }
 
 export interface IssueInfo {
   readonly closed: boolean | null;
-  readonly labels: readonly string[];
+  readonly labels: readonly LabelInfo[];
 }
 
-export function parseLabels(value: unknown): string[] {
+export function parseLabelColor(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const hex = value.trim().replace(/^#/, "");
+  if (/^[0-9a-fA-F]{3}$/.test(hex)) {
+    return `#${hex
+      .split("")
+      .map((char) => `${char}${char}`)
+      .join("")
+      .toLowerCase()}`;
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(hex)) {
+    return `#${hex.toLowerCase()}`;
+  }
+  return null;
+}
+
+export function parseLabels(value: unknown): LabelInfo[] {
   if (!Array.isArray(value)) {
     return [];
   }
-  const names = new Set<string>();
+  const labels = new Map<string, LabelInfo>();
   for (const item of value) {
     const name =
       typeof item === "string"
@@ -407,11 +430,47 @@ export function parseLabels(value: unknown): string[] {
           ? item.name
           : "";
     const trimmed = name.trim();
-    if (trimmed) {
-      names.add(trimmed);
+    if (!trimmed) {
+      continue;
+    }
+    const color = isRecord(item) ? parseLabelColor(item.color) : null;
+    const existing = labels.get(trimmed);
+    if (!existing || (!existing.color && color)) {
+      labels.set(trimmed, { name: trimmed, color: color ?? existing?.color ?? null });
     }
   }
-  return [...names];
+  return [...labels.values()];
+}
+
+export function mergeLabels(...groups: readonly (readonly LabelInfo[])[]): LabelInfo[] {
+  const merged = new Map<string, LabelInfo>();
+  for (const group of groups) {
+    for (const label of group) {
+      const existing = merged.get(label.name);
+      if (!existing || (!existing.color && label.color)) {
+        merged.set(label.name, label);
+      }
+    }
+  }
+  return [...merged.values()];
+}
+
+export function labelTextColor(color: string | null): string {
+  const normalized = parseLabelColor(color);
+  if (!normalized) {
+    return "#ffffff";
+  }
+  const value = normalized.slice(1);
+  const channels = [0, 2, 4].map(
+    (offset) => Number.parseInt(value.slice(offset, offset + 2), 16) / 255,
+  );
+  const [r, g, b] = channels.map((channel) =>
+    channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+  );
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const contrastWithBlack = (luminance + 0.05) / 0.05;
+  const contrastWithWhite = 1.05 / (luminance + 0.05);
+  return contrastWithBlack >= contrastWithWhite ? "#000000" : "#ffffff";
 }
 
 const ISSUE_BRANCH = /^[a-z][a-z0-9-]*\/(\d+)-[a-z0-9][a-z0-9._-]*$/;
