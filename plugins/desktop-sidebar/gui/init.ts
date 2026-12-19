@@ -518,12 +518,12 @@ export default plugin.defineWindow((ctx) => {
                       ui.text(mergeText, { size: 12, color: mergeColor }),
                     ]),
                     ui.row({ w: "full", gap: 12, justify: "between" }, [
-                      ui.text("Changes", { size: 12, color: "text-weak" }),
-                      ui.text(changeText, { size: 12, tabular: true }),
-                    ]),
-                    ui.row({ w: "full", gap: 12, justify: "between" }, [
                       ui.text("Commits", { size: 12, color: "text-weak" }),
                       ui.text(commitText, { size: 12, tabular: true }),
+                    ]),
+                    ui.row({ w: "full", gap: 12, justify: "between" }, [
+                      ui.text("Changes", { size: 12, color: "text-weak" }),
+                      ui.text(changeText, { size: 12, tabular: true }),
                     ]),
                   ]
                 : []),
