@@ -14,14 +14,21 @@ pnpm check
 
 OpenCode loads the local plugins through `.opencode/opencode.json`. Server plugins export
 `dist/index.js`, which `scripts/build.mjs` produces with esbuild. The build bundles
-`packages/core` into the plugin; only `@opencode/plugin` stays external. Desktop GUI parts
-export `./gui-experimental` pointing at the package-root `plugin.toml`.
+`packages/core` into the plugin; only `@opencode/plugin` stays external. GUI-only packages
+such as `desktop-sidebar` export only `./gui-experimental`.
 
 TUI plugins export `dist/tui.tsx` and also `dist/index.js` as a no-op server entrypoint.
 The UI source is copied without bundling, so the plugin must be self-contained and must not
 import `packages/core`. A package that only exports `./tui` is rejected by the loader.
 Their TUI parts load from the package entries in `.opencode/opencode.json`; no per-project
 wrappers are needed.
+
+Desktop GUI parts export `./gui-experimental` pointing at the package-root
+`plugin.toml` with `entry = "gui/init.ts"`. The Desktop runtime is not Node: avoid
+`node:*` built-ins and `Intl` in the code the GUI imports, use semantic theme tokens and
+Desktop services, declare required capabilities in `plugin.toml`, and keep the GUI part
+self-contained in the package folder. The pure helpers in `src/logic.ts` are shared with
+the TUI part and covered by the existing tests.
 
 After changing a server or TUI source, run `pnpm build` and `opencode reload` (or `/reload`
 in the TUI). Desktop reloads changed GUI files on save or from Settings › Extensions ›
@@ -63,13 +70,12 @@ instead of bundled. It must not import `packages/core`. Declare `@opentui/core`,
 
 A Desktop GUI part adds `plugin.toml` at the package root, `gui/init.ts` and
 `"./gui-experimental": "./plugin.toml"` to `exports`, and includes `gui`, `plugin.toml`
-and `src/logic.ts` in `files`. The Desktop runtime is not Node: avoid `node:*` built-ins
-and `Intl` in the code the GUI imports, use semantic theme tokens and Desktop services,
-declare required capabilities in `plugin.toml`, and keep the GUI part self-contained in
-the package folder. Desktop discovers GUI plugins from the active local project
-`opencode.json(c)` (they appear under Settings › Extensions › Plugins) and contributes to
-the session side sidebar (`AddPanel` or `session.panel.end` slot). Verify loading with
-`opencode-desktop --plugin-dir <folder> --plugin-index` and the Desktop app. Without
+and `src/logic.ts` in `files`. Desktop discovers GUI plugins from the active local
+project `opencode.json(c)` (they appear under Settings › Extensions › Plugins) and
+contributes to the session side sidebar (`AddPanel` or the `session.panel.end` slot).
+`plugins/desktop-sidebar` owns the combined info panel and the action packages
+(`vscode`, `links`, `repository`) own the direct sidebar-header buttons. Verify loading
+with `opencode-desktop --plugin-dir <folder> --plugin-index` and the Desktop app. Without
 `opencode-desktop` on `PATH`, run `/Applications/OpenCode.app/Contents/MacOS/OpenCode`.
 
 ## Commits

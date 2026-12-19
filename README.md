@@ -17,7 +17,7 @@ A pnpm workspace of OpenCode plugins.
 .
 ├── .github/                       # CI, release and Dependabot configuration
 ├── .opencode/
-│   └── opencode.json              # loads the server and TUI plugins and the skills catalogue
+│   └── opencode.json              # loads every plugin part and the skills catalogue
 ├── .editorconfig
 ├── .node-version
 ├── biome.json                     # formatter and linter
@@ -49,12 +49,17 @@ entry.
 | [`usage`](plugins/usage/)           | `raulmoracode.usage`      | Records local skill usage and recent tool errors through `/usage`.                              |
 | [`git`](plugins/git/)               | `raulmoracode.git`        | Requires `git-workflow` for git changes and `safe-git` for destructive ones.                    |
 | [`context`](plugins/context/)       | `raulmoracode.context`    | Shows context usage, window and cost in the TUI sidebar.                                        |
-| [`tokens`](plugins/tokens/)         | `raulmoracode.tokens`     | Shows session token totals and per-model breakdown in the TUI sidebar.                          |
+| [`tokens`](plugins/tokens/)         | `raulmoracode.tokens`     | Shows token totals and per-model breakdown in the TUI sidebar.                                  |
 | [`vscode`](plugins/vscode/)         | `raulmoracode.vscode`     | Opens the session folder in Visual Studio Code from the TUI sidebar and Desktop sidebar header. |
 | [`links`](plugins/links/)           | `raulmoracode.links`      | Opens external links from the TUI sidebar and Desktop sidebar header.                           |
 | [`repository`](plugins/repository/) | `raulmoracode.repository` | Opens the project repository from the TUI sidebar and Desktop sidebar header.                   |
 | [`skills`](plugins/skills/)         | `raulmoracode.skills`     | Lists the skills activated for the current turn in the TUI sidebar.                             |
 | [`branch`](plugins/branch/)         | `raulmoracode.branch`     | Shows the current branch with PR and issue links in the TUI sidebar.                            |
+
+Desktop GUI parts live in the session side sidebar: [`desktop-sidebar`](plugins/desktop-sidebar/)
+shows context, tokens, skills and branch together in one panel that opens automatically,
+while `vscode`, `links` and `repository` add direct action buttons to the sidebar header.
+See each package's `README.md`.
 
 ## Adding a plugin
 
@@ -80,7 +85,8 @@ entry.
 3. Add the directory to the `plugins` array in
    [`.opencode/opencode.json`](.opencode/opencode.json), after `require` and before
    `doctor`. Paths are relative to that config file. The TUI plugin packages are listed in
-   sidebar order.
+   sidebar order; for a Desktop GUI part add `plugin.toml`, `gui/init.ts` and the
+   `./gui-experimental` export.
 
 4. Install, build and run the checks:
 
