@@ -1,6 +1,3 @@
-import { isAbsolute, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-
 export const LABEL = "Open in VS Code";
 export const LABEL_BUSY = "Opening VS Code…";
 export const ICON = "\u{F0A1E}";
@@ -16,15 +13,46 @@ export interface LaunchPlan {
  * resolved against the session directory. Without a subpath the directory is
  * the target.
  */
+function isAbsolutePath(value: string): boolean {
+  return value.startsWith("/") || /^[A-Za-z]:[\\/]/.test(value) || value.startsWith("\\\\");
+}
+
+function normalizePath(value: string): string {
+  const windows = /^[A-Za-z]:/.test(value);
+  const normalized = value.replace(/\\/g, "/");
+  const segments = normalized.split("/");
+  const stack: string[] = [];
+
+  for (const segment of segments) {
+    if (!segment || segment === ".") {
+      continue;
+    }
+    if (segment === "..") {
+      if (stack.length > (windows ? 1 : 0)) {
+        stack.pop();
+      }
+      continue;
+    }
+    stack.push(segment);
+  }
+
+  return windows ? stack.join("/") : `/${stack.join("/")}`;
+}
+
+function resolvePath(base: string, relative: string): string {
+  const joined = base.replace(/[\\/]+$/, "");
+  return normalizePath(`${joined}/${relative}`);
+}
+
 export function resolveTargetPath(subpath: unknown, directory: unknown): string | undefined {
   const relative = typeof subpath === "string" ? subpath.trim() : "";
   const base = typeof directory === "string" ? directory.trim() : "";
 
   if (relative) {
-    if (isAbsolute(relative)) {
+    if (isAbsolutePath(relative)) {
       return relative;
     }
-    return base ? resolve(base, relative) : undefined;
+    return base ? resolvePath(base, relative) : undefined;
   }
 
   return base || undefined;
@@ -75,13 +103,18 @@ function normalizeProjectPath(value: string): string {
  * `<project>/plugins/<name>/dist/tui.tsx` (or `src/index.tsx`); three levels
  * up is the project. Packages under node_modules fall back to the loading location.
  */
-export function projectRootFrom(moduleUrl: string): string | null {
+export function projectRootFrom(moduleUrl: unknown): string | null {
+  if (typeof moduleUrl !== "string") {
+    return null;
+  }
+
   try {
     const url = new URL("../../..", moduleUrl);
     if (url.protocol !== "file:") {
       return null;
     }
-    const path = fileURLToPath(url).replace(/\/+$/, "");
+    const decoded = decodeURIComponent(url.pathname).replace(/^\/([A-Za-z]:\/)/, "$1");
+    const path = decoded.replace(/\/+$/, "");
     return path.length > 0 && !/(^|[/\\])node_modules([/\\]|$)/.test(path) ? path : null;
   } catch {
     return null;

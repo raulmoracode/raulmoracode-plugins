@@ -9,6 +9,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- `vscode` Desktop GUI part adds a direct VS Code icon button to the sidebar header
+  (`session.panel.end`) using a local SVG icon.
 - pnpm workspace for OpenCode plugins.
 - `require` plugin (formerly `require-orchestrator`), which requires the
   `raulmoracode-mode` skill before file changes and subagent launches.
