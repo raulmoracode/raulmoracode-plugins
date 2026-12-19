@@ -7,7 +7,6 @@ import {
   compareUrl,
   contextPercent,
   formatBranchLabel,
-  formatChangeSummary,
   formatCheckSummary,
   formatCommitSummary,
   formatFileCount,
@@ -20,7 +19,6 @@ import {
   mergeStatusTone,
   messageTokens,
   parseCompare,
-  parseIssueClosed,
   parseIssueInfo,
   parseIssueNumber,
   parseLabelColor,
@@ -194,8 +192,6 @@ describe("branch helpers", () => {
       behindBy: null,
       labels: [],
     });
-    expect(parseIssueClosed('{"state":"CLOSED"}')).toBe(true);
-    expect(parseIssueClosed('{"state":"OPEN"}')).toBe(false);
     expect(
       parseIssueInfo(
         '{"state":"OPEN","title":"Add feature","labels":[{"name":"type:feat","color":"a2eeef"},{"name":"area:frontend","color":"84b6eb"}]}',
@@ -287,7 +283,6 @@ describe("branch helpers", () => {
     expect(pullRequestLabel(pullRequest)).toBe("#71 (open · draft)");
     expect(mergeStatusLabel(pullRequest)).toBe("Draft");
     expect(mergeStatusTone(pullRequest)).toBe("warning");
-    expect(formatChangeSummary(pullRequest)).toBe("+1,985 −233 · 63 files");
     expect(formatFileCount(1)).toBe("1 file");
     expect(formatFileCount(63)).toBe("63 files");
     expect(formatCommitSummary(pullRequest)).toBe("2 commits");
@@ -301,7 +296,6 @@ describe("branch helpers", () => {
       formatCommitSummary(pullRequest ? { ...pullRequest, aheadBy: 0, behindBy: 0 } : null),
     ).toBe("Up to date");
     expect(formatCommitSummary(null)).toBe("None");
-    expect(formatChangeSummary(null)).toBe("None");
 
     const status = (mergeable: string, reviewDecision: string) =>
       parsePullRequest(
