@@ -1,5 +1,3 @@
-import { fileURLToPath } from "node:url";
-
 export interface UsageMessage {
   id?: unknown;
   cost?: unknown;
@@ -20,8 +18,6 @@ export interface UsageSummary {
   hasPerModelCost: boolean;
   perModel: ModelUsage[];
 }
-
-const INT_FORMATTER = new Intl.NumberFormat("en-US");
 
 export function safeNumber(value: unknown): number {
   if (typeof value === "number" && Number.isFinite(value)) {
@@ -139,7 +135,8 @@ export function aggregateUsage(messages: readonly UsageMessage[], session: unkno
 }
 
 export function formatInt(value: number): string {
-  return INT_FORMATTER.format(Math.max(0, Math.round(safeNumber(value))));
+  const rounded = Math.max(0, Math.round(safeNumber(value)));
+  return String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
 export function formatMoney(value: number): string {
@@ -194,13 +191,18 @@ function normalizeProjectPath(value: string): string {
  * `<project>/plugins/<name>/dist/tui.tsx` (or `src/index.tsx`); three levels
  * up is the project. Packages under node_modules fall back to the loading location.
  */
-export function projectRootFrom(moduleUrl: string): string | null {
+export function projectRootFrom(moduleUrl: unknown): string | null {
+  if (typeof moduleUrl !== "string") {
+    return null;
+  }
+
   try {
     const url = new URL("../../..", moduleUrl);
     if (url.protocol !== "file:") {
       return null;
     }
-    const path = fileURLToPath(url).replace(/\/+$/, "");
+    const decoded = decodeURIComponent(url.pathname).replace(/^\/([A-Za-z]:\/)/, "$1");
+    const path = decoded.replace(/\/+$/, "");
     return path.length > 0 && !/(^|[/\\])node_modules([/\\]|$)/.test(path) ? path : null;
   } catch {
     return null;
