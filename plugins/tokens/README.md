@@ -30,14 +30,6 @@ the widget leaking into sessions from another project.
 The view lives in `src/index.tsx`; the calculations live in `src/logic.ts` and are unit
 tested.
 
-## Desktop
-
-The same package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`). In
-OpenCode Desktop it adds a `Tokens` panel to the session side sidebar with the total token
-count, cost and the per-model rows (up to 10 plus `+N more`). Totals come from the session
-resource and per-model rows from the message page; both are read through
-`Server.Resource`. No privileged capabilities are required.
-
 ## Install
 
 Requires OpenCode 2.0 or newer. From this workspace, point the config at the package:
@@ -56,7 +48,6 @@ The published package is `@raulmoracode/opencode-tokens`.
 - Plugin ID: `raulmoracode.tokens`
 - Source entrypoint: `src/index.tsx`
 - Package entrypoint: `dist/tui.tsx`
-- Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
 - Shared runtime: none. TUI plugins are copied without bundling; Solid and `@opentui/*`
   are provided by OpenCode at runtime.
 

@@ -74,19 +74,6 @@ export function messageTokens(tokens: unknown): number {
   );
 }
 
-/**
- * Turns a Desktop `Session.usage` into the token object `messageTokens` reads,
- * so `aggregateUsage` can fall back to the session totals before messages load.
- */
-export function sessionUsageTokens(usage: unknown) {
-  return {
-    input: property(usage, "input"),
-    output: property(usage, "output"),
-    reasoning: property(usage, "reasoning"),
-    cache: { write: property(usage, "cacheWrite") },
-  };
-}
-
 export function aggregateUsage(messages: readonly UsageMessage[], session: unknown): UsageSummary {
   const tokenTotals = new Map<string, number>();
   const costTotals = new Map<string, number>();

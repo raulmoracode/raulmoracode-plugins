@@ -12,9 +12,10 @@ pnpm install
 pnpm check
 ```
 
-OpenCode loads the local plugins through `.opencode/opencode.json`. Each plugin exports
+OpenCode loads the local plugins through `.opencode/opencode.json`. Server plugins export
 `dist/index.js`, which `scripts/build.mjs` produces with esbuild. The build bundles
-`packages/core` into the plugin; only `@opencode/plugin` stays external.
+`packages/core` into the plugin; only `@opencode/plugin` stays external. GUI-only packages
+such as `desktop-sidebar` export only `./gui-experimental`.
 
 TUI plugins export `dist/tui.tsx` and also `dist/index.js` as a no-op server entrypoint.
 The UI source is copied without bundling, so the plugin must be self-contained and must not
@@ -71,7 +72,9 @@ A Desktop GUI part adds `plugin.toml` at the package root, `gui/init.ts` and
 `"./gui-experimental": "./plugin.toml"` to `exports`, and includes `gui`, `plugin.toml`
 and `src/logic.ts` in `files`. Desktop discovers GUI plugins from the active local
 project `opencode.json(c)` (they appear under Settings › Extensions › Plugins) and
-contributes to the session side sidebar (`AddPanel` or the `session.panel.end` slot). Verify loading
+contributes to the session side sidebar (`AddPanel` or the `session.panel.end` slot).
+`plugins/desktop-sidebar` owns the combined info panel and the action packages
+(`vscode`, `links`, `repository`) own the direct sidebar-header buttons. Verify loading
 with `opencode-desktop --plugin-dir <folder> --plugin-index` and the Desktop app. Without
 `opencode-desktop` on `PATH`, run `/Applications/OpenCode.app/Contents/MacOS/OpenCode`.
 

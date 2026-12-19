@@ -47,15 +47,6 @@ the widget leaking into sessions from another project.
 
 Names are matched exactly. `ignore` defaults to `[]` and `showOrchestrator` to `false`.
 
-## Desktop
-
-The same package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`). In
-OpenCode Desktop it adds a `Skills` panel to the session side sidebar with one
-`→ <name>` row per active skill, or an empty-state line while none is active. It follows
-`session.skill.activated`, `session.execution.started` and `session.execution.succeeded`
-events, seeds from the message page through `Server.Resource`, and respects the same
-`ignore` and `showOrchestrator` options. No privileged capabilities are required.
-
 ## Install
 
 Requires OpenCode 2.0 or newer. From this workspace, point the config at the package:
@@ -74,6 +65,5 @@ The published package is `@raulmoracode/opencode-skills`.
 - Plugin ID: `raulmoracode.skills`
 - Source entrypoint: `src/index.tsx`
 - Package entrypoint: `dist/tui.tsx`
-- Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
 - Shared runtime: none. TUI plugins are copied without bundling; Solid and `@opentui/*`
   are provided by OpenCode at runtime.

@@ -1,0 +1,44 @@
+# desktop-sidebar
+
+## What it does
+
+Contributes one `Sidebar` panel to the OpenCode Desktop session side sidebar combining
+Context usage, Session Tokens, Skills and Branch info. It is selected automatically when
+the sidebar opens so the info is visible without extra clicks.
+
+## Entrypoint
+
+- Package: `@raulmoracode/opencode-desktop-sidebar`
+- Desktop GUI: `plugin.toml` -> `gui/init.ts`, plugin id `raulmoracode-sidebar`, contract
+  `1.22`, capability `process`.
+- Package entrypoint: `plugin.toml` (`./gui-experimental`)
+
+## Invariants
+
+- Keep the panel content visible directly when the sidebar opens; do not add a launcher
+  card or wrap info behind a button/menu.
+- Keep the panel selected on a closed→open transition of the session side region, without
+  overriding a panel the user picks while the sidebar is open. Stop the watcher on
+  `ctx.Disposing`.
+- Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/logic.ts`
+  and are unit tested.
+- Keep only `process` as a capability; links use `System.OpenExternal`, not a browser
+  launcher command.
+- Read messages through `Server.Resource` with the API limit `200` (the maximum); use
+  session totals for token totals and newest-page rows for per-model breakdown.
+- Follow the same skills rules as the TUI plugin: per-session state, reset by turn/user
+  message, seed from completed skill tool parts, only while `session.busy`, and respect
+  `ignore`/`showOrchestrator`.
+- Never log prompts, file content, URLs or credentials.
+
+## Testing
+
+```sh
+pnpm --filter @raulmoracode/opencode-desktop-sidebar typecheck
+pnpm test
+pnpm build
+opencode plugin list
+```
+
+`test/logic.test.ts` covers the pure helpers. The Desktop panel rendering and sidebar
+auto-selection are manual checks with OpenCode Desktop.

@@ -1,0 +1,7 @@
+id = "raulmoracode-sidebar"
+name = "Sidebar"
+version = "0.1.0"
+contract = "1.22"
+description = "Shows context usage, session tokens, active skills and branch links in the OpenCode Desktop sidebar"
+entry = "gui/init.ts"
+capabilities = ["process"]

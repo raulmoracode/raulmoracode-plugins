@@ -1,0 +1,452 @@
+import plugin from "@opencode/plugin";
+import ui from "@opencode/ui";
+import {
+  addSkill,
+  aggregateUsage,
+  contextPercent,
+  emptyState,
+  formatBranchLabel,
+  formatInt,
+  formatModelTotals,
+  formatMoney,
+  hiddenSkills,
+  isRecord,
+  issueUrl,
+  issueViewArgs,
+  messageTokens,
+  parseActivation,
+  parseIgnore,
+  parseIssueClosed,
+  parseIssueNumber,
+  parsePullRequest,
+  parseRemoteUrl,
+  parseRepoJson,
+  pullRequestArgs,
+  safeNumber,
+  seedFromMessages,
+  sessionContextTokens,
+  sessionUsageTokens,
+  shortModelLabel,
+  visibleSkills,
+} from "../src/logic.ts";
+
+const COMMAND_TIMEOUT_SECONDS = 8;
+const MAX_MODEL_ROWS = 10;
+
+export default plugin.defineWindow((ctx) => {
+  const Sessions = ctx.GetService("Sessions");
+  const Server = ctx.GetService("Server");
+  const Models = ctx.GetService("Models");
+  const Process = ctx.GetService("Process");
+  const Layout = ctx.GetService("Layout");
+  const System = ctx.GetService("System");
+  const Toast = ctx.GetService("Toast");
+  const options = isRecord(ctx.options) ? ctx.options : {};
+  const ignore = hiddenSkills(parseIgnore(options.ignore), options.showOrchestrator === true);
+  const changed = ctx.CreateSignal();
+
+  let disposed = false;
+  ctx.Disposing.Connect(() => {
+    disposed = true;
+  });
+
+  const skillStates = new Map();
+  const branches = new Map();
+  const branchLoading = new Set();
+  const repos = new Map();
+  const repoLoading = new Set();
+  const pullRequests = new Map();
+  const pullRequestLoading = new Set();
+  const issues = new Map();
+  const issueLoading = new Set();
+
+  function updateSkillSession(sessionId, reduce) {
+    const before = skillStates.get(sessionId) ?? emptyState();
+    const next = reduce(before);
+    if (next !== before) {
+      skillStates.set(sessionId, next);
+      changed.Fire();
+    }
+  }
+
+  Server.OnEvent("session.skill.activated", { allServers: true }).Connect((event) => {
+    const activation = parseActivation(event.data);
+    if (!activation) {
+      return;
+    }
+    updateSkillSession(activation.sessionID, (state) => addSkill(state, activation.skill));
+  });
+
+  Server.OnEvent("session.execution.started", { allServers: true }).Connect((event) => {
+    const data = event.data;
+    if (!isRecord(data) || typeof data.sessionID !== "string") {
+      return;
+    }
+    if (skillStates.delete(data.sessionID)) {
+      changed.Fire();
+    }
+  });
+
+  Server.OnEvent("session.execution.succeeded", { allServers: true }).Connect(() => {
+    changed.Fire();
+  });
+
+  async function run(program, args, directory) {
+    try {
+      return await Process.RunAsync({
+        program,
+        args,
+        cwd: directory,
+        timeout: COMMAND_TIMEOUT_SECONDS,
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  function openExternal(url) {
+    if (!url) {
+      return;
+    }
+    try {
+      System.OpenExternal(url);
+    } catch {
+      Toast.Show({
+        title: "Sidebar",
+        description: "Could not open the link.",
+        variant: "error",
+      });
+    }
+  }
+
+  async function loadIssueState(directory, repo, number) {
+    const key = `${repo}#${number}`;
+    if (issueLoading.has(key)) {
+      return;
+    }
+    issueLoading.add(key);
+    const output = await run("gh", issueViewArgs(repo, number), directory);
+    issues.set(key, output?.ok ? parseIssueClosed(output.stdout) === true : false);
+    issueLoading.delete(key);
+    changed.Fire();
+  }
+
+  async function loadRepo(directory) {
+    if (repoLoading.has(directory)) {
+      return;
+    }
+    repoLoading.add(directory);
+
+    let repo = null;
+    const remote = await run("git", ["remote", "get-url", "origin"], directory);
+    if (remote?.ok) {
+      repo = parseRemoteUrl(remote.stdout);
+    }
+    if (!repo) {
+      const fallback = await run("gh", ["repo", "view", "--json", "nameWithOwner"], directory);
+      if (fallback?.ok) {
+        repo = parseRepoJson(fallback.stdout);
+      }
+    }
+
+    repos.set(directory, repo);
+    repoLoading.delete(directory);
+    changed.Fire();
+
+    const branch = branches.get(directory);
+    const number = parseIssueNumber(branch);
+    if (typeof repo === "string" && number !== null) {
+      void loadIssueState(directory, repo, number);
+    }
+  }
+
+  async function loadPullRequest(directory, branch) {
+    const key = `${directory}\0${branch}`;
+    if (pullRequestLoading.has(key)) {
+      return;
+    }
+    pullRequestLoading.add(key);
+    const output = await run("gh", pullRequestArgs(branch), directory);
+    pullRequests.set(key, output?.ok ? parsePullRequest(output.stdout) : null);
+    pullRequestLoading.delete(key);
+    changed.Fire();
+  }
+
+  async function loadBranch(directory) {
+    if (branchLoading.has(directory)) {
+      return;
+    }
+    branchLoading.add(directory);
+    const output = await run("git", ["branch", "--show-current"], directory);
+    const branch = output?.ok ? output.stdout.trim() || null : null;
+    branches.set(directory, branch);
+    branchLoading.delete(directory);
+    changed.Fire();
+
+    if (branch) {
+      void loadRepo(directory);
+      void loadPullRequest(directory, branch);
+    }
+  }
+
+  function refreshDirectory(directory) {
+    branches.delete(directory);
+    repos.delete(directory);
+    for (const key of [...pullRequests.keys()]) {
+      if (key.startsWith(`${directory}\0`)) {
+        pullRequests.delete(key);
+      }
+    }
+    changed.Fire();
+    task.spawn(loadBranch, directory);
+  }
+
+  Server.OnEvent("vcs.branch.updated", { allServers: true }).Connect((event) => {
+    const directory = event.directory ?? event.data?.location?.directory ?? null;
+    if (typeof directory === "string" && directory.length > 0) {
+      refreshDirectory(directory);
+      return;
+    }
+    for (const dir of new Set([...branches.keys(), ...repos.keys()])) {
+      refreshDirectory(dir);
+    }
+  });
+
+  let wasRegionOpen = false;
+  function watchRegion() {
+    if (disposed) {
+      return;
+    }
+    task.delay(0.25, () => {
+      if (disposed) {
+        return;
+      }
+      const session = Sessions.Routed();
+      if (!session) {
+        wasRegionOpen = false;
+        watchRegion();
+        return;
+      }
+      const open = Layout.RegionOpen(session.id);
+      if (open && !wasRegionOpen) {
+        const state = Layout.PanelState("main", session.id);
+        if (state !== "visible" && state !== "selected") {
+          Layout.OpenPanel("main", { sessionId: session.id });
+        }
+      }
+      wasRegionOpen = open;
+      watchRegion();
+    });
+  }
+  watchRegion();
+
+  function usageFor(sessionId, session, rawMessages) {
+    const encoded = Server.EncodeUri(sessionId);
+    const sessionResource = Server.Resource(`/api/session/${encoded}`, session.version, {
+      server: session.serverId,
+    });
+    const sessionData = sessionResource.json?.data;
+    const messages = Array.isArray(rawMessages)
+      ? rawMessages.filter((message) => message?.type === "assistant")
+      : [];
+    const data = aggregateUsage(messages, {
+      cost: sessionData?.cost ?? session.cost,
+      tokens: sessionData?.tokens ?? sessionUsageTokens(session.usage),
+    });
+    const totalTokens = messageTokens(sessionData?.tokens);
+    if (totalTokens > 0) {
+      return { ...data, totalTokens };
+    }
+    return data;
+  }
+
+  ctx.AddPanel({
+    id: "main",
+    title: "Sidebar",
+    description: "Context, tokens, skills and branch at a glance",
+    order: 10,
+    first: true,
+    launcher: false,
+    render: (view, props) => {
+      const session = Sessions.Get(props.sessionId);
+      if (!session) {
+        return null;
+      }
+      const directory = props.directory;
+      if (directory && !branches.has(directory) && !branchLoading.has(directory)) {
+        task.spawn(loadBranch, directory);
+      }
+
+      const encoded = Server.EncodeUri(props.sessionId);
+      const messageResource = Server.Resource(
+        `/api/session/${encoded}/message?limit=200&order=desc`,
+        session.messagesVersion,
+        { server: session.serverId },
+      );
+
+      return view.Memo(
+        "sidebar-panel",
+        `${props.sessionId}:${session.version}:${session.messagesVersion}:${directory}:${changed.Version()}`,
+        () => {
+          const contextTokens = sessionContextTokens(session.usage);
+          const providerId = session.usageProviderId ?? session.providerId;
+          const modelId = session.usageModelId ?? session.modelId;
+          const model = providerId && modelId ? Models.Get(providerId, modelId) : null;
+          const contextWindow = safeNumber(model?.contextLimit);
+          const percent = contextPercent(contextTokens, contextWindow);
+          const tone = percent >= 90 ? "danger" : percent >= 70 ? "warning" : "accent";
+          const limit = contextWindow > 0 ? formatInt(contextWindow) : "--";
+
+          const rawMessages = Array.isArray(messageResource.json?.data)
+            ? messageResource.json.data
+            : [];
+          const usage = usageFor(props.sessionId, session, rawMessages);
+          const summary = `${formatInt(usage.totalTokens)}${usage.hasCost ? ` (${formatMoney(usage.totalCost)})` : ""}`;
+          const modelRows = usage.perModel.slice(0, MAX_MODEL_ROWS).map((row) =>
+            ui.row({ w: "full", gap: 12, justify: "between" }, [
+              ui.text(shortModelLabel(row.model), {
+                size: 12,
+                color: "text-weak",
+                truncate: true,
+                grow: 1,
+              }),
+              ui.text(formatModelTotals(row.tokens, row.cost, usage.hasPerModelCost), {
+                size: 12,
+                color: "text-base",
+                tabular: true,
+              }),
+            ]),
+          );
+          if (usage.perModel.length > MAX_MODEL_ROWS) {
+            modelRows.push(
+              ui.text(`+${usage.perModel.length - MAX_MODEL_ROWS} more`, {
+                size: 12,
+                color: "text-weaker",
+              }),
+            );
+          }
+
+          const rawSkills = [...rawMessages].reverse();
+          const seeded = seedFromMessages(
+            skillStates.get(props.sessionId) ?? emptyState(),
+            rawSkills,
+          );
+          const activeSkills = visibleSkills(seeded, ignore, session.busy === true);
+
+          const branch = directory && branches.has(directory) ? branches.get(directory) : undefined;
+          const repo = directory && repos.has(directory) ? repos.get(directory) : undefined;
+          const pullRequest =
+            directory && branch ? (pullRequests.get(`${directory}\0${branch}`) ?? null) : null;
+          const issueNumber = parseIssueNumber(branch);
+          const issueLink =
+            issueNumber !== null && typeof repo === "string" ? issueUrl(repo, issueNumber) : null;
+          const issueClosed =
+            issueNumber !== null && typeof repo === "string"
+              ? issues.get(`${repo}#${issueNumber}`) === true
+              : false;
+          const branchLabel = branch === undefined ? "…" : formatBranchLabel(branch);
+          const pullRequestLabel = pullRequest
+            ? pullRequest.state === "MERGED"
+              ? "Merged"
+              : pullRequest.state === "CLOSED"
+                ? "Closed"
+                : "Open"
+            : "None";
+          const issueLabel =
+            issueNumber === null
+              ? "None"
+              : `#${issueNumber}${issueClosed ? " (closed)" : " (open)"}`;
+
+          return ui.col({ w: "full", h: "full", gap: 16, pad: 16, scrollY: true }, [
+            ui.col({ w: "full", gap: 8 }, [
+              ui.text("Context usage", { size: 13, weight: "semibold" }),
+              ui.row({ w: "full", gap: 10, align: "center" }, [
+                ui.progressBar({
+                  value: percent,
+                  max: 100,
+                  tone,
+                  height: 8,
+                  grow: 1,
+                  label: "Context usage",
+                }),
+                ui.text(`${percent}%`, { size: 12, weight: "semibold", tabular: true }),
+              ]),
+              ui.row({ w: "full", gap: 12, justify: "between" }, [
+                ui.text("Used", { size: 12, color: "text-weak" }),
+                ui.text(formatInt(contextTokens), { size: 12, tabular: true }),
+              ]),
+              ui.row({ w: "full", gap: 12, justify: "between" }, [
+                ui.text("Context window", { size: 12, color: "text-weak" }),
+                ui.text(limit, { size: 12, tabular: true }),
+              ]),
+              ui.row({ w: "full", gap: 12, justify: "between" }, [
+                ui.text("Session cost", { size: 12, color: "text-weak" }),
+                ui.text(formatMoney(session.cost), { size: 12, tabular: true }),
+              ]),
+            ]),
+            ui.divider({ w: "full" }),
+            ui.col({ w: "full", gap: 8 }, [
+              ui.row({ w: "full", gap: 12, justify: "between", align: "center" }, [
+                ui.text("Session Tokens", { size: 13, weight: "semibold", grow: 1 }),
+                ui.text(summary, { size: 12, weight: "semibold", tabular: true }),
+              ]),
+              ...(modelRows.length > 0
+                ? modelRows
+                : [ui.text("No token usage yet.", { size: 12, color: "text-weak" })]),
+            ]),
+            ui.divider({ w: "full" }),
+            ui.col({ w: "full", gap: 6 }, [
+              ui.text("Skills", { size: 13, weight: "semibold" }),
+              ...(activeSkills.length > 0
+                ? activeSkills.map((skill) =>
+                    ui.text(`→ ${skill.name}`, { size: 12, color: "text-weak" }),
+                  )
+                : [ui.text("No skills active in this turn.", { size: 12, color: "text-weak" })]),
+            ]),
+            ui.divider({ w: "full" }),
+            ui.col({ w: "full", gap: 8 }, [
+              ui.text("Branch", { size: 13, weight: "semibold" }),
+              ui.row({ w: "full", gap: 12, justify: "between" }, [
+                ui.text("Current", { size: 12, color: "text-weak" }),
+                ui.text(branchLabel, {
+                  size: 12,
+                  weight: "medium",
+                  mono: true,
+                  truncate: true,
+                  maxW: 220,
+                  selectable: true,
+                }),
+              ]),
+              ui.row({ w: "full", gap: 12, justify: "between" }, [
+                ui.text("Pull request", { size: 12, color: "text-weak" }),
+                ui.text(pullRequestLabel, { size: 12 }),
+              ]),
+              ui.row({ w: "full", gap: 12, justify: "between" }, [
+                ui.text("Issue", { size: 12, color: "text-weak" }),
+                ui.text(issueLabel, { size: 12 }),
+              ]),
+              ui.button({
+                text: pullRequest ? "Open pull request" : "No pull request",
+                icon: "arrow-up-right",
+                variant: "outline",
+                size: "small",
+                w: "full",
+                disabled: !pullRequest,
+                onPress: () => openExternal(pullRequest?.url ?? null),
+              }),
+              ui.button({
+                text: issueLink ? `Open issue #${issueNumber}` : "No linked issue",
+                icon: "arrow-up-right",
+                variant: "outline",
+                size: "small",
+                w: "full",
+                disabled: !issueLink,
+                onPress: () => openExternal(issueLink),
+              }),
+            ]),
+          ]);
+        },
+      );
+    },
+  });
+});

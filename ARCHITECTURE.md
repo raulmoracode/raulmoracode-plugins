@@ -97,15 +97,19 @@ root, with `entry = "gui/init.ts"`. Desktop loads GUI plugins from the active lo
 project `opencode.json(c)` after approval, compiles the TypeScript entry directly and
 reads no files outside the plugin folder. A GUI part therefore imports pure logic from
 `../src/logic.ts`, which must stay free of Node built-ins and `Intl` (the Desktop plugin
-runtime is not Node). Each package exports `"./gui-experimental"` for the seven plugins
-with a Desktop UI; the pure logic and template lists live in `src/logic.ts` and share the
-existing unit tests.
+runtime is not Node). Four packages export `"./gui-experimental"`: `vscode`, `links`,
+`repository` and `desktop-sidebar`. The pure logic lives in each package's `src/logic.ts`
+with unit tests next to it; the GUI copy in `desktop-sidebar` is kept self-contained
+because Desktop reads only the plugin folder.
 
-The Desktop parts live in the session side sidebar. Context usage, Tokens, Skills and
-Branch are panels in the sidebar tabs; VS Code, Links and Repository are direct action
-buttons in `session.panel.end` (the sidebar header after the tabs), so one click launches
-the action instead of opening a nested panel or menu. Each `plugin.toml` declares only the
-capabilities it needs (`process` for VS Code, repository and branch; none for the others).
+The Desktop parts live in the session side sidebar. `plugins/desktop-sidebar` contributes
+one `Sidebar` panel with Context usage, Session Tokens, Skills and Branch stacked together,
+and selects it automatically when the sidebar opens so the info is visible without extra
+clicks. VS Code, Links and Repository contribute direct action buttons in
+`session.panel.end` (the sidebar header after the tabs), so one click launches the action
+instead of opening a nested panel or menu. Each `plugin.toml` declares only the
+capabilities it needs (`process` for VS Code, repository, branch and the sidebar; none for
+links).
 
 Editing a loaded plugin's source requires `pnpm build` and `opencode reload` for the
 server/TUI parts. Desktop reloads GUI source on save or from Settings › Extensions ›
@@ -247,6 +251,18 @@ and supports an `ignore` option. The reducer lives in `src/logic.ts` and is unit
 to the sidebar. The branch comes from the VCS store; the issue number is parsed from
 `<prefix>/<number>-<slug>` and the PR is resolved with `gh pr list --head`. It degrades
 to dimmed icons when the repository, the PR or the tools are unavailable.
+
+## desktop-sidebar
+
+`plugins/desktop-sidebar` is a GUI-only package (`./gui-experimental`, contract `1.22`)
+that contributes one `Sidebar` panel to the Desktop session side sidebar. It stacks
+Context usage, Session Tokens, Skills and Branch info in one scrollable panel and selects
+it automatically on a closed→open transition of the side region. It uses `Sessions`,
+`Models`, `Server.Resource`, `Process.RunAsync` and `System.OpenExternal`, declares the
+`process` capability, and shares pure helpers in `src/logic.ts` covered by tests. Context,
+tokens, skills and branch stay as TUI-only packages; the four feature areas share the
+existing TUI pure-logic rules while the GUI copy is kept self-contained for the Desktop
+plugin folder.
 
 ## Packages and dependencies
 

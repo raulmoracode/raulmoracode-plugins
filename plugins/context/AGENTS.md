@@ -11,7 +11,6 @@ consumed tokens, the model context window and the session cost.
 - Plugin ID: `raulmoracode.context`
 - Source entrypoints: `src/index.tsx` (TUI) and `src/index.ts` (no-op server)
 - Package entrypoints: `dist/tui.tsx` (TUI) and `dist/index.js` (server)
-- Desktop GUI: `plugin.toml` -> `gui/init.ts`, plugin id `raulmoracode-context`, contract `1.22`, no capabilities.
 - Shared runtime: none. TUI plugins are copied, not bundled.
 
 ## Invariants
@@ -28,9 +27,6 @@ consumed tokens, the model context window and the session cost.
 - Theme colors come from `context.theme`, never hardcoded.
 - Do not do network or filesystem work in `setup`.
 - Never record prompt text, file content or credentials.
-
-- Desktop invariants:
-  - In Desktop, contribute a `Context usage` panel to the session side sidebar with the progress bar, percentage, used tokens, context window and cost. Use `Sessions` and `Models`, never Node built-ins or `Intl` in GUI code.
 
 ## Testing
 

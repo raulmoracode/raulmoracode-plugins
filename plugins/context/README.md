@@ -20,13 +20,6 @@ the widget leaking into sessions from another project.
 - Context window comes from the active provider and model metadata.
 - Bar color: theme accent below 70%, warning at 70%, error at 90%.
 
-## Desktop
-
-The same package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`). In
-OpenCode Desktop it adds a `Context usage` panel to the session side sidebar with a progress
-bar, percentage, used tokens, context window and session cost. It uses `Sessions` and
-`Models` with semantic theme tokens and needs no privileged capabilities.
-
 ## Install
 
 Requires OpenCode 2.0 or newer. From this workspace, point the config at the package:
@@ -45,7 +38,6 @@ The published package is `@raulmoracode/opencode-context`.
 - Plugin ID: `raulmoracode.context`
 - Source entrypoint: `src/index.tsx`
 - Package entrypoint: `dist/tui.tsx`
-- Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
 - Shared runtime: none. TUI plugins are copied without bundling; Solid and `@opentui/*`
   are provided by OpenCode at runtime.
 

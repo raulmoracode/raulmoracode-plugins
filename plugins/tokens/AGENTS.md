@@ -12,7 +12,6 @@ cost rows (at most 10) when expanded.
 - Plugin ID: `raulmoracode.tokens`
 - Source entrypoints: `src/index.tsx` (TUI) and `src/index.ts` (no-op server)
 - Package entrypoints: `dist/tui.tsx` (TUI) and `dist/index.js` (server)
-- Desktop GUI: `plugin.toml` -> `gui/init.ts`, plugin id `raulmoracode-tokens`, contract `1.22`, no capabilities.
 - Shared runtime: none. TUI plugins are copied, not bundled.
 
 ## Invariants
@@ -32,9 +31,6 @@ cost rows (at most 10) when expanded.
 - Theme colors come from `context.theme`, never hardcoded.
 - Do not do network or filesystem work in `setup`.
 - Never record prompt text, file content or credentials.
-
-- Desktop invariants:
-  - In Desktop, contribute a `Tokens` panel to the session side sidebar with the total, cost and per-model rows. Use `Server.Resource` with message limit `200` (the API maximum) and session totals for the total count.
 
 ## Testing
 

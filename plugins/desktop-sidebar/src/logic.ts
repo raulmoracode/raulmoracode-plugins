@@ -1,0 +1,532 @@
+export interface TokenUsage {
+  readonly input: number;
+  readonly output: number;
+  readonly reasoning: number;
+  readonly cacheRead: number;
+  readonly cacheWrite: number;
+}
+
+export function safeNumber(value: unknown): number {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === "string" && value !== "") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+}
+
+export function formatInt(value: number): string {
+  const rounded = Math.max(0, Math.round(safeNumber(value)));
+  return String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+export function formatMoney(value: number): string {
+  const amount = Math.max(0, safeNumber(value));
+  if (amount === 0) {
+    return "$0.00";
+  }
+  if (amount < 0.01) {
+    return "<$0.01";
+  }
+  if (amount < 1) {
+    return `$${amount.toFixed(3)}`;
+  }
+  return `$${amount.toFixed(2)}`;
+}
+
+export function contextPercent(tokens: number, contextWindow: number): number {
+  if (!Number.isFinite(tokens) || !Number.isFinite(contextWindow) || contextWindow <= 0) {
+    return 0;
+  }
+  return Math.round((Math.max(0, tokens) / contextWindow) * 100);
+}
+
+export function sessionContextTokens(usage: unknown): number {
+  if (!usage || typeof usage !== "object") {
+    return 0;
+  }
+  const value = usage as {
+    input?: unknown;
+    output?: unknown;
+    reasoning?: unknown;
+    cacheRead?: unknown;
+    cacheWrite?: unknown;
+  };
+  return (
+    safeNumber(value.input) +
+    safeNumber(value.output) +
+    safeNumber(value.reasoning) +
+    safeNumber(value.cacheRead) +
+    safeNumber(value.cacheWrite)
+  );
+}
+
+export interface UsageMessage {
+  id?: unknown;
+  cost?: unknown;
+  tokens?: unknown;
+  model?: { id?: unknown };
+}
+
+export interface ModelUsage {
+  model: string;
+  tokens: number;
+  cost: number;
+}
+
+export interface UsageSummary {
+  totalTokens: number;
+  totalCost: number;
+  hasCost: boolean;
+  hasPerModelCost: boolean;
+  perModel: ModelUsage[];
+}
+
+function property(source: unknown, key: string): unknown {
+  if (!source || typeof source !== "object") {
+    return undefined;
+  }
+  return (source as Record<string, unknown>)[key];
+}
+
+function positiveNumber(value: unknown): number | null {
+  const parsed = safeNumber(value);
+  return parsed > 0 ? parsed : null;
+}
+
+export function readCost(source: unknown): { value: number; present: boolean } {
+  const cost = positiveNumber(property(source, "cost"));
+  if (cost === null) {
+    return { value: 0, present: false };
+  }
+  return { value: cost, present: true };
+}
+
+export function messageTokens(tokens: unknown): number {
+  if (!tokens || typeof tokens !== "object") {
+    return 0;
+  }
+  const value = tokens as {
+    input?: unknown;
+    output?: unknown;
+    reasoning?: unknown;
+    cache?: { write?: unknown };
+  };
+  return (
+    safeNumber(value.input) +
+    safeNumber(value.output) +
+    safeNumber(value.reasoning) +
+    safeNumber(value.cache?.write)
+  );
+}
+
+export function sessionUsageTokens(usage: unknown) {
+  return {
+    input: property(usage, "input"),
+    output: property(usage, "output"),
+    reasoning: property(usage, "reasoning"),
+    cache: { write: property(usage, "cacheWrite") },
+  };
+}
+
+export function aggregateUsage(messages: readonly UsageMessage[], session: unknown): UsageSummary {
+  const tokenTotals = new Map<string, number>();
+  const costTotals = new Map<string, number>();
+  const seen = new Set<string>();
+  let breakdownTokenTotal = 0;
+  let breakdownCostTotal = 0;
+  let hasBreakdownCost = false;
+
+  for (const message of messages) {
+    const id = message?.id;
+    if (typeof id === "string") {
+      if (seen.has(id)) {
+        continue;
+      }
+      seen.add(id);
+    }
+
+    const tokenCount = messageTokens(message?.tokens);
+    const messageCost = readCost(message);
+    if (tokenCount <= 0 && !messageCost.present) {
+      continue;
+    }
+
+    const modelID = message?.model?.id;
+    const model = typeof modelID === "string" && modelID.length > 0 ? modelID : "unknown";
+
+    if (tokenCount > 0) {
+      breakdownTokenTotal += tokenCount;
+      tokenTotals.set(model, (tokenTotals.get(model) ?? 0) + tokenCount);
+    }
+
+    if (messageCost.present) {
+      hasBreakdownCost = true;
+      breakdownCostTotal += messageCost.value;
+      costTotals.set(model, (costTotals.get(model) ?? 0) + messageCost.value);
+    }
+  }
+
+  const perModel = [...new Set([...tokenTotals.keys(), ...costTotals.keys()])]
+    .map((model) => ({
+      model,
+      tokens: tokenTotals.get(model) ?? 0,
+      cost: costTotals.get(model) ?? 0,
+    }))
+    .sort((a, b) => b.tokens - a.tokens || b.cost - a.cost);
+
+  const sessionTokens = messageTokens(property(session, "tokens"));
+  const sessionCost = readCost(session);
+  const totalTokens = breakdownTokenTotal > 0 ? breakdownTokenTotal : sessionTokens;
+  const totalCost = hasBreakdownCost ? breakdownCostTotal : sessionCost.value;
+
+  return {
+    totalTokens,
+    totalCost,
+    hasCost: hasBreakdownCost || sessionCost.present,
+    hasPerModelCost: costTotals.size > 0,
+    perModel,
+  };
+}
+
+export function shortModelLabel(label: string): string {
+  if (label.length <= 28) {
+    return label;
+  }
+  return `${label.slice(0, 25)}...`;
+}
+
+export function formatModelTotals(tokens: number, cost: number, showCost: boolean): string {
+  if (showCost && cost > 0) {
+    return `${formatInt(tokens)} (${formatMoney(cost)})`;
+  }
+  return formatInt(tokens);
+}
+
+export const MAX_SKILLS = 20;
+
+export interface SkillRef {
+  readonly id?: string;
+  readonly name: string;
+}
+
+export interface SkillsState {
+  readonly skills: readonly SkillRef[];
+  readonly turnID?: string;
+}
+
+export function emptyState(): SkillsState {
+  return { skills: [] };
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readString(value: unknown): string | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+export function parseSkill(value: unknown): SkillRef | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const name = readString(value.name) ?? readString(value.skill);
+  if (!name) {
+    return undefined;
+  }
+  const id = readString(value.skill) ?? readString(value.id);
+  return id ? { id, name } : { name };
+}
+
+export function parseActivation(
+  data: unknown,
+): { readonly sessionID: string; readonly skill: SkillRef } | undefined {
+  if (!isRecord(data) || typeof data.sessionID !== "string") {
+    return undefined;
+  }
+  const skill = parseSkill(data);
+  if (!skill) {
+    return undefined;
+  }
+  return { sessionID: data.sessionID, skill };
+}
+
+export function addSkill(state: SkillsState, value: unknown): SkillsState {
+  const skill = parseSkill(value);
+  if (!skill) {
+    return state;
+  }
+  const index = state.skills.findIndex((entry) => entry.name === skill.name);
+  if (index >= 0) {
+    const existing = state.skills[index];
+    if (existing && !existing.id && skill.id) {
+      const skills = state.skills.slice();
+      skills[index] = { ...existing, id: skill.id };
+      return { ...state, skills };
+    }
+    return state;
+  }
+  if (state.skills.length >= MAX_SKILLS) {
+    return state;
+  }
+  return { ...state, skills: [...state.skills, skill] };
+}
+
+function skillFromToolPart(part: unknown): SkillRef | undefined {
+  if (!isRecord(part) || part.type !== "tool" || part.name !== "skill") {
+    return undefined;
+  }
+  const state = part.state;
+  if (!isRecord(state) || state.status !== "completed") {
+    return undefined;
+  }
+  const input = state.input;
+  if (!isRecord(input)) {
+    return undefined;
+  }
+  const id = readString(input.id) ?? readString(input.skill);
+  return id ? { id, name: id } : undefined;
+}
+
+export function seedFromMessages(state: SkillsState, messages: unknown): SkillsState {
+  const list = Array.isArray(messages) ? messages : [];
+  let userIndex = -1;
+  for (let index = list.length - 1; index >= 0; index--) {
+    const message = list[index];
+    if (isRecord(message) && message.type === "user") {
+      userIndex = index;
+      break;
+    }
+  }
+
+  let next = state;
+  if (userIndex >= 0) {
+    const user = list[userIndex];
+    const turnID = isRecord(user) && typeof user.id === "string" ? user.id : undefined;
+    if (turnID !== undefined) {
+      if (next.turnID === undefined) {
+        next = { ...next, turnID };
+      } else if (next.turnID !== turnID) {
+        next = { ...emptyState(), turnID };
+      }
+    }
+    if (isRecord(user) && Array.isArray(user.skills)) {
+      for (const skill of user.skills) {
+        next = addSkill(next, skill);
+      }
+    }
+  }
+  for (let index = userIndex + 1; index < list.length; index++) {
+    const message = list[index];
+    if (!isRecord(message)) {
+      continue;
+    }
+    if (message.type === "skill") {
+      next = addSkill(next, message);
+      continue;
+    }
+    if (message.type !== "assistant" || !Array.isArray(message.content)) {
+      continue;
+    }
+    for (const part of message.content) {
+      const skill = skillFromToolPart(part);
+      if (skill) {
+        next = addSkill(next, skill);
+      }
+    }
+  }
+  return next;
+}
+
+export function visibleSkills(
+  state: SkillsState,
+  ignore: readonly string[] = [],
+  running = true,
+): readonly SkillRef[] {
+  if (!running) {
+    return [];
+  }
+  const ignored = new Set(ignore);
+  return state.skills.filter((skill) => !ignored.has(skill.name)).slice(0, MAX_SKILLS);
+}
+
+export function parseIgnore(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const names = new Set<string>();
+  for (const item of value) {
+    const name = readString(item);
+    if (name) {
+      names.add(name);
+    }
+  }
+  return [...names];
+}
+
+const ORCHESTRATOR_SKILL = "raulmoracode-mode";
+
+export function hiddenSkills(configured: readonly string[], showOrchestrator: boolean): string[] {
+  const names = new Set(configured);
+  if (!showOrchestrator) {
+    names.add(ORCHESTRATOR_SKILL);
+  }
+  return [...names];
+}
+
+export type PullRequestState = "OPEN" | "CLOSED" | "MERGED";
+
+export interface PullRequestInfo {
+  readonly url: string;
+  readonly state: PullRequestState;
+}
+
+const ISSUE_BRANCH = /^[a-z][a-z0-9-]*\/(\d+)-[a-z0-9][a-z0-9._-]*$/;
+const GITHUB_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const GITHUB_PR_URL = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/pull\/\d+$/;
+const SSH_REMOTE = /^git@github\.com:([^/\s]+)\/([^/\s]+)$/;
+const SSH_URL_REMOTE = /^ssh:\/\/git@github\.com\/([^/\s]+)\/([^/\s]+)$/;
+const HTTPS_REMOTE = /^https?:\/\/github\.com\/([^/\s]+)\/([^/\s]+)$/;
+
+export function parseIssueNumber(branch: unknown): number | null {
+  if (typeof branch !== "string") {
+    return null;
+  }
+  const match = ISSUE_BRANCH.exec(branch.trim());
+  if (!match) {
+    return null;
+  }
+  const number = Number(match[1]);
+  return Number.isSafeInteger(number) && number > 0 ? number : null;
+}
+
+function cleanRepo(owner: string, name: string): string | null {
+  const repoName = name.endsWith(".git") ? name.slice(0, -4) : name;
+  const repo = `${owner}/${repoName}`;
+  return GITHUB_REPO.test(repo) ? repo : null;
+}
+
+export function parseRemoteUrl(remote: unknown): string | null {
+  if (typeof remote !== "string") {
+    return null;
+  }
+  const value = remote.trim().replace(/\/+$/, "");
+  const ssh = SSH_REMOTE.exec(value);
+  if (ssh) {
+    return cleanRepo(ssh[1], ssh[2]);
+  }
+  const sshUrl = SSH_URL_REMOTE.exec(value);
+  if (sshUrl) {
+    return cleanRepo(sshUrl[1], sshUrl[2]);
+  }
+  const https = HTTPS_REMOTE.exec(value);
+  if (https) {
+    return cleanRepo(https[1], https[2]);
+  }
+  return null;
+}
+
+export function issueUrl(repo: string, number: number): string {
+  return `https://github.com/${repo}/issues/${number}`;
+}
+
+export function pullRequestArgs(branch: string): string[] {
+  return [
+    "pr",
+    "list",
+    "--head",
+    branch,
+    "--state",
+    "all",
+    "--json",
+    "number,url,state",
+    "--limit",
+    "1",
+  ];
+}
+
+export function issueViewArgs(repo: string, number: number): string[] {
+  return ["issue", "view", String(number), "--repo", repo, "--json", "state"];
+}
+
+export function formatBranchLabel(branch: unknown): string {
+  if (typeof branch !== "string") {
+    return "detached";
+  }
+  const value = branch.trim();
+  return value.length > 0 ? value : "detached";
+}
+
+export function parsePullRequest(output: unknown): PullRequestInfo | null {
+  if (typeof output !== "string") {
+    return null;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(output) as unknown;
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed)) {
+    return null;
+  }
+  const first: unknown = parsed[0];
+  if (!first || typeof first !== "object") {
+    return null;
+  }
+  const { url, state } = first as { url?: unknown; state?: unknown };
+  if (typeof url !== "string" || !GITHUB_PR_URL.test(url)) {
+    return null;
+  }
+  return {
+    url,
+    state: state === "MERGED" || state === "CLOSED" ? state : "OPEN",
+  };
+}
+
+export function parseIssueClosed(output: unknown): boolean | null {
+  if (typeof output !== "string") {
+    return null;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(output) as unknown;
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object") {
+    return null;
+  }
+  const state = (parsed as { state?: unknown }).state;
+  if (state === "CLOSED") {
+    return true;
+  }
+  if (state === "OPEN") {
+    return false;
+  }
+  return null;
+}
+
+export function parseRepoJson(output: unknown): string | null {
+  if (typeof output !== "string") {
+    return null;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(output) as unknown;
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object") {
+    return null;
+  }
+  const repo = (parsed as { nameWithOwner?: unknown }).nameWithOwner;
+  return typeof repo === "string" && GITHUB_REPO.test(repo) ? repo : null;
+}

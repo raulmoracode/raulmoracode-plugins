@@ -10,7 +10,6 @@ import {
   outputTokens,
   projectRootFrom,
   safeNumber,
-  sessionContextTokens,
 } from "../src/logic";
 
 describe("safeNumber", () => {
@@ -87,26 +86,6 @@ describe("messageTokenCount", () => {
     expect(messageTokenCount(undefined)).toBe(0);
     expect(messageTokenCount({ input: "10", cache: { read: "5" } })).toBe(15);
     expect(messageTokenCount({ input: "nope" })).toBe(0);
-  });
-});
-
-describe("sessionContextTokens", () => {
-  it("sums the flat Desktop session usage fields", () => {
-    expect(
-      sessionContextTokens({
-        input: 1,
-        output: 2,
-        reasoning: 3,
-        cacheRead: 4,
-        cacheWrite: 5,
-      }),
-    ).toBe(15);
-  });
-
-  it("ignores missing and malformed fields", () => {
-    expect(sessionContextTokens(undefined)).toBe(0);
-    expect(sessionContextTokens({ input: "10", cacheRead: "5" })).toBe(15);
-    expect(sessionContextTokens({ output: "nope" })).toBe(0);
   });
 });
 

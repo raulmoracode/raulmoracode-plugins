@@ -5,7 +5,6 @@ import {
   hiddenSkills,
   isWithinProject,
   MAX_SKILLS,
-  parseActivation,
   parseIgnore,
   projectRootFrom,
   type SkillsState,
@@ -289,21 +288,6 @@ describe("isWithinProject", () => {
     expect(isWithinProject(undefined, "/repo")).toBe(false);
     expect(isWithinProject("", "/repo")).toBe(false);
     expect(isWithinProject("/repo", "")).toBe(false);
-  });
-});
-
-describe("parseActivation", () => {
-  it("reads the session id and skill from a skill activation payload", () => {
-    expect(parseActivation({ sessionID: "ses_1", skill: "code", name: "Code" })).toEqual({
-      sessionID: "ses_1",
-      skill: { id: "code", name: "Code" },
-    });
-  });
-
-  it("rejects payloads without a session or skill name", () => {
-    expect(parseActivation({ skill: "code" })).toBeUndefined();
-    expect(parseActivation({ sessionID: "ses_1" })).toBeUndefined();
-    expect(parseActivation(undefined)).toBeUndefined();
   });
 });
 

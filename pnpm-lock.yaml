@@ -92,6 +92,8 @@ importers:
         specifier: 'catalog:'
         version: 1.9.20
 
+  plugins/desktop-sidebar: {}
+
   plugins/doctor:
     dependencies:
       '@opencode/plugin':

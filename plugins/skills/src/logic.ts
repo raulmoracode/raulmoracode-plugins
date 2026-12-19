@@ -34,24 +34,6 @@ export function parseSkill(value: unknown): SkillRef | undefined {
   return id ? { id, name } : { name };
 }
 
-/**
- * Reads a `session.skill.activated` event payload into a session id and skill.
- */
-export function parseActivation(
-  data: unknown,
-): { readonly sessionID: string; readonly skill: SkillRef } | undefined {
-  if (!isRecord(data) || typeof data.sessionID !== "string") {
-    return undefined;
-  }
-
-  const skill = parseSkill(data);
-  if (!skill) {
-    return undefined;
-  }
-
-  return { sessionID: data.sessionID, skill };
-}
-
 export function addSkill(state: SkillsState, value: unknown): SkillsState {
   const skill = parseSkill(value);
   if (!skill) {

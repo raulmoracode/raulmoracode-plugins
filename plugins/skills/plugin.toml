@@ -1,6 +1,0 @@
-id = "raulmoracode-skills"
-name = "Skills panel"
-version = "0.1.0"
-contract = "1.22"
-description = "Shows the skills activated in the current turn in the OpenCode Desktop sidebar"
-entry = "gui/init.ts"

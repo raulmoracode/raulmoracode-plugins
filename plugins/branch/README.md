@@ -43,15 +43,6 @@ widget leaking into sessions from another project.
 
 Commands run in the session directory with argument arrays, never through a shell.
 
-## Desktop
-
-The same package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`). In
-OpenCode Desktop it adds a `Branch` panel to the session side sidebar with the current
-branch, pull request state and issue state, plus buttons to open each link. Branch,
-repository and issue state are resolved with `git`/`gh` through `Process.RunAsync` and
-cached per directory; links open with `System.OpenExternal`. `plugin.toml` declares the
-`process` capability.
-
 ## Install
 
 Requires OpenCode 2.0 or newer. From this workspace, point the config at the package:
@@ -81,6 +72,5 @@ The published package is `@raulmoracode/opencode-branch`.
 - Plugin ID: `raulmoracode.branch`
 - Source entrypoint: `src/index.tsx`
 - Package entrypoint: `dist/tui.tsx`
-- Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
 - Shared runtime: none. TUI plugins are copied without bundling; Solid and `@opentui/*`
   are provided by OpenCode at runtime.

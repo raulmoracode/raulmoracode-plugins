@@ -18,32 +18,6 @@ export function outputTokens(tokens: unknown): number {
   return safeNumber((tokens as { output?: unknown }).output);
 }
 
-/**
- * Token count of a Desktop `Session.usage`: the same formula as
- * `messageTokenCount`, with the flat cache fields the Desktop API exposes.
- */
-export function sessionContextTokens(usage: unknown): number {
-  if (!usage || typeof usage !== "object") {
-    return 0;
-  }
-
-  const value = usage as {
-    input?: unknown;
-    output?: unknown;
-    reasoning?: unknown;
-    cacheRead?: unknown;
-    cacheWrite?: unknown;
-  };
-
-  return (
-    safeNumber(value.input) +
-    safeNumber(value.output) +
-    safeNumber(value.reasoning) +
-    safeNumber(value.cacheRead) +
-    safeNumber(value.cacheWrite)
-  );
-}
-
 export function messageTokenCount(tokens: unknown): number {
   if (!tokens || typeof tokens !== "object") {
     return 0;

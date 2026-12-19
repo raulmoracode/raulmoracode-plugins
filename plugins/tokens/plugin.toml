@@ -1,6 +1,0 @@
-id = "raulmoracode-tokens"
-name = "Tokens panel"
-version = "0.1.0"
-contract = "1.22"
-description = "Shows session token totals and per-model usage in the OpenCode Desktop sidebar"
-entry = "gui/init.ts"

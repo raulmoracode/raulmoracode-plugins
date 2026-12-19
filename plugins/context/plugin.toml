@@ -1,6 +1,0 @@
-id = "raulmoracode-context"
-name = "Context panel"
-version = "0.1.0"
-contract = "1.22"
-description = "Shows context usage, context window and session cost in the OpenCode Desktop sidebar"
-entry = "gui/init.ts"
