@@ -1,9 +1,0 @@
-{
-  "name": "local-links-wrapper",
-  "private": true,
-  "type": "module",
-  "exports": {
-    ".": "./index.ts",
-    "./tui": "./tui.tsx"
-  }
-}

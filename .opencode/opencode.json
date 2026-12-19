@@ -6,7 +6,14 @@
     "../plugins/path",
     "../plugins/doctor",
     "../plugins/usage",
-    "../plugins/git"
+    "../plugins/git",
+    "../plugins/context",
+    "../plugins/tokens",
+    "../plugins/vscode",
+    "../plugins/links",
+    "../plugins/repository",
+    "../plugins/skills",
+    "../plugins/branch"
   ],
   "skills": ["https://raulmoracode.github.io/raulmoracode-skills/"]
 }
