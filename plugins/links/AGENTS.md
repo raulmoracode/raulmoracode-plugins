@@ -11,6 +11,7 @@ replaces the former `catalogue`, `console` and `github` plugins.
 - Plugin ID: `raulmoracode.links`
 - Source entrypoints: `src/index.tsx` (TUI) and `src/index.ts` (no-op server)
 - Package entrypoints: `dist/tui.tsx` (TUI) and `dist/index.js` (server)
+- Desktop GUI: `plugin.toml` -> `gui/init.ts`, plugin id `raulmoracode-links`, contract `1.22`, no capabilities.
 - Shared runtime: none. TUI plugins are copied, not bundled.
 
 ## Invariants
@@ -43,6 +44,9 @@ replaces the former `catalogue`, `console` and `github` plugins.
   do not swallow the failure.
 - Do not do filesystem or network work in `setup`; the launch happens only on click.
 - Keep the per-session, per-link busy guard so a double click cannot start two launches.
+
+- Desktop invariants:
+  - In Desktop, contribute one direct icon button per configured link to `session.panel.end`; each opens its URL with `System.OpenExternal`. Default links use `icons/book.svg`, `icons/opencode.svg` and `icons/person.svg`; other links use `arrow-up-right`. Never open a nested menu/dialog and never render raw `javascript:` or `file:` URLs.
 
 ## Testing
 

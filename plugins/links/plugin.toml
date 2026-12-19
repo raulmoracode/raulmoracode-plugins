@@ -1,0 +1,6 @@
+id = "raulmoracode-links"
+name = "Links buttons"
+version = "0.1.0"
+contract = "1.22"
+description = "Opens configured external links directly from the OpenCode Desktop sidebar header"
+entry = "gui/init.ts"
