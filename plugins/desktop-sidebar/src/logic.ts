@@ -472,19 +472,6 @@ export function parseLabels(value: unknown): LabelInfo[] {
   return [...labels.values()];
 }
 
-export function mergeLabels(...groups: readonly (readonly LabelInfo[])[]): LabelInfo[] {
-  const merged = new Map<string, LabelInfo>();
-  for (const group of groups) {
-    for (const label of group) {
-      const existing = merged.get(label.name);
-      if (!existing || (!existing.color && label.color)) {
-        merged.set(label.name, label);
-      }
-    }
-  }
-  return [...merged.values()];
-}
-
 export function labelTextColor(color: string | null): string {
   const normalized = parseLabelColor(color);
   if (!normalized) {

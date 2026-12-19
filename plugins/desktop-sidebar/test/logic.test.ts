@@ -15,7 +15,6 @@ import {
   formatMoney,
   hiddenSkills,
   labelTextColor,
-  mergeLabels,
   mergeStatusLabel,
   mergeStatusTone,
   messageTokens,
@@ -217,18 +216,6 @@ describe("branch helpers", () => {
     expect(labelTextColor("#fbca04")).toBe("#000000");
     expect(labelTextColor("#1b1f23")).toBe("#ffffff");
     expect(labelTextColor(null)).toBe("#ffffff");
-    expect(
-      mergeLabels(
-        [{ name: "a", color: "#111111" }],
-        [
-          { name: "a", color: "#222222" },
-          { name: "b", color: "#333333" },
-        ],
-      ),
-    ).toEqual([
-      { name: "a", color: "#111111" },
-      { name: "b", color: "#333333" },
-    ]);
     expect(parseRepoJson('{"nameWithOwner":"owner/repo"}')).toBe("owner/repo");
   });
 
