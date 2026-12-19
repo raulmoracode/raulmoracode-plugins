@@ -424,9 +424,9 @@ export default plugin.defineWindow((ctx) => {
             ]),
             ui.divider({ w: "full" }),
             ui.col({ w: "full", gap: 8 }, [
-              ui.text("Branch", { size: 13, weight: "semibold" }),
+              ui.text("GitHub", { size: 13, weight: "semibold" }),
               ui.row({ w: "full", gap: 12, justify: "between" }, [
-                ui.text("Current", { size: 12, color: "text-weak" }),
+                ui.text("Branch", { size: 12, color: "text-weak" }),
                 ui.text(branchLabel, {
                   size: 12,
                   weight: "medium",
