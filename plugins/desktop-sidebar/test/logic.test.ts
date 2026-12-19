@@ -10,6 +10,7 @@ import {
   formatChangeSummary,
   formatCheckSummary,
   formatCommitSummary,
+  formatFileCount,
   formatInt,
   formatMoney,
   hiddenSkills,
@@ -287,6 +288,8 @@ describe("branch helpers", () => {
     expect(mergeStatusLabel(pullRequest)).toBe("Draft");
     expect(mergeStatusTone(pullRequest)).toBe("warning");
     expect(formatChangeSummary(pullRequest)).toBe("+1,985 −233 · 63 files");
+    expect(formatFileCount(1)).toBe("1 file");
+    expect(formatFileCount(63)).toBe("63 files");
     expect(formatCommitSummary(pullRequest)).toBe("2 commits");
     expect(
       formatCommitSummary(pullRequest ? { ...pullRequest, aheadBy: 2, behindBy: 0 } : null),

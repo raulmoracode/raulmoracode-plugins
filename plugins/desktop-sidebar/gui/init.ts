@@ -9,9 +9,9 @@ import {
   contextPercent,
   emptyState,
   formatBranchLabel,
-  formatChangeSummary,
   formatCheckSummary,
   formatCommitSummary,
+  formatFileCount,
   formatInt,
   formatModelTotals,
   formatMoney,
@@ -393,7 +393,6 @@ export default plugin.defineWindow((ctx) => {
           const checksText = pullRequest ? formatCheckSummary(pullRequest.checks) : "None";
           const checksColor =
             TONE_COLOR[pullRequest ? checkStatusTone(pullRequest.checks) : "neutral"];
-          const changeText = formatChangeSummary(pullRequest);
           const commitText = formatCommitSummary(pullRequest);
           const createPullRequestUrl =
             typeof repo === "string" && branch ? compareUrl(repo, branch) : null;
@@ -523,7 +522,23 @@ export default plugin.defineWindow((ctx) => {
                     ]),
                     ui.row({ w: "full", gap: 12, justify: "between" }, [
                       ui.text("Changes", { size: 12, color: "text-weak" }),
-                      ui.text(changeText, { size: 12, tabular: true }),
+                      ui.row({ gap: 4, align: "center" }, [
+                        ui.text(`+${formatInt(pullRequest.additions)}`, {
+                          size: 12,
+                          color: "status-success",
+                          tabular: true,
+                        }),
+                        ui.text(`−${formatInt(pullRequest.deletions)}`, {
+                          size: 12,
+                          color: "status-danger",
+                          tabular: true,
+                        }),
+                        ui.text(`· ${formatFileCount(pullRequest.changedFiles)}`, {
+                          size: 12,
+                          color: "text-weak",
+                          tabular: true,
+                        }),
+                      ]),
                     ]),
                   ]
                 : []),

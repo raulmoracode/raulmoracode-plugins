@@ -846,13 +846,16 @@ export function mergeStatusTone(pullRequest: PullRequestInfo | null): StatusTone
   return "warning";
 }
 
+export function formatFileCount(value: number): string {
+  const count = Math.max(0, Math.round(safeNumber(value)));
+  return count === 1 ? "1 file" : `${formatInt(count)} files`;
+}
+
 export function formatChangeSummary(pullRequest: PullRequestInfo | null): string {
   if (!pullRequest) {
     return "None";
   }
-  const files =
-    pullRequest.changedFiles === 1 ? "1 file" : `${formatInt(pullRequest.changedFiles)} files`;
-  return `+${formatInt(pullRequest.additions)} −${formatInt(pullRequest.deletions)} · ${files}`;
+  return `+${formatInt(pullRequest.additions)} −${formatInt(pullRequest.deletions)} · ${formatFileCount(pullRequest.changedFiles)}`;
 }
 
 export function formatCommitSummary(pullRequest: PullRequestInfo | null): string {
