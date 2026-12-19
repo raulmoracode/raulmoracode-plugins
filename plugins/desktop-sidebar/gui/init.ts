@@ -464,6 +464,14 @@ export default plugin.defineWindow((ctx) => {
             ui.divider({ w: "full" }),
             ui.col({ w: "full", gap: 8 }, [
               ui.text("GitHub", { size: 13, weight: "semibold" }),
+              ...(pullRequest
+                ? [
+                    ui.row({ w: "full", gap: 12, justify: "between" }, [
+                      ui.text("Checks", { size: 12, color: "text-weak" }),
+                      ui.text(checksText, { size: 12, color: checksColor }),
+                    ]),
+                  ]
+                : []),
               ui.row({ w: "full", gap: 12, justify: "between" }, [
                 ui.text("Branch", { size: 12, color: "text-weak" }),
                 ui.text(branchLabel, {
@@ -505,10 +513,6 @@ export default plugin.defineWindow((ctx) => {
               ]),
               ...(pullRequest
                 ? [
-                    ui.row({ w: "full", gap: 12, justify: "between" }, [
-                      ui.text("Checks", { size: 12, color: "text-weak" }),
-                      ui.text(checksText, { size: 12, color: checksColor }),
-                    ]),
                     ui.row({ w: "full", gap: 12, justify: "between" }, [
                       ui.text("Merge", { size: 12, color: "text-weak" }),
                       ui.text(mergeText, { size: 12, color: mergeColor }),
