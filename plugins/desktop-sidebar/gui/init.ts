@@ -475,20 +475,20 @@ export default plugin.defineWindow((ctx) => {
                   selectable: true,
                 }),
               ]),
-              ui.row({ w: "full", gap: 12, justify: "between" }, [
+              ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
                 ui.text("Pull request", { size: 12, color: "text-weak" }),
+                ...(pullRequest?.title
+                  ? [
+                      ui.text(pullRequest.title, {
+                        size: 11,
+                        color: "text-muted",
+                        truncate: true,
+                        grow: 1,
+                      }),
+                    ]
+                  : []),
                 ui.text(pullRequestText, { size: 12 }),
               ]),
-              ...(pullRequest?.title
-                ? [
-                    ui.text(pullRequest.title, {
-                      size: 11,
-                      color: "text-muted",
-                      truncate: true,
-                      w: "full",
-                    }),
-                  ]
-                : []),
               ...(pullRequest
                 ? [
                     ui.row({ w: "full", gap: 12, justify: "between" }, [
@@ -509,20 +509,20 @@ export default plugin.defineWindow((ctx) => {
                     ]),
                   ]
                 : []),
-              ui.row({ w: "full", gap: 12, justify: "between" }, [
+              ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
                 ui.text("Issue", { size: 12, color: "text-weak" }),
+                ...(issueInfo?.title
+                  ? [
+                      ui.text(issueInfo.title, {
+                        size: 11,
+                        color: "text-muted",
+                        truncate: true,
+                        grow: 1,
+                      }),
+                    ]
+                  : []),
                 ui.text(issueLabel, { size: 12 }),
               ]),
-              ...(issueInfo?.title
-                ? [
-                    ui.text(issueInfo.title, {
-                      size: 11,
-                      color: "text-muted",
-                      truncate: true,
-                      w: "full",
-                    }),
-                  ]
-                : []),
               ui.row({ w: "full", gap: 12, justify: "between", align: "start" }, [
                 ui.text("Tags", { size: 12, color: "text-weak" }),
                 ui.row(
