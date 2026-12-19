@@ -13,6 +13,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   (`session.panel.end`) using a local SVG icon.
 - `links` Desktop GUI part adds one direct icon button per configured link to the sidebar
   header, with local SVG icons for the default links.
+- `repository` Desktop GUI part adds a direct repository icon button to the sidebar
+  header.
 - pnpm workspace for OpenCode plugins.
 - `require` plugin (formerly `require-orchestrator`), which requires the
   `raulmoracode-mode` skill before file changes and subagent launches.
