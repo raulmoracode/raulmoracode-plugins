@@ -98,7 +98,7 @@ function View(props: { sessionID: string; ignore: readonly string[] }) {
         <text fg={theme().text.base} attributes={TextAttributes.BOLD}>
           Skills
         </text>
-        <For each={visible()}>{(skill) => <text fg={theme().text.muted}>→ {skill.name}</text>}</For>
+        <For each={visible()}>{(skill) => <text fg={theme().text.muted}>{skill.name}</text>}</For>
       </box>
     </Show>
   );

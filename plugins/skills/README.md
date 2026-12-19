@@ -4,7 +4,7 @@ OpenCode TUI sidebar plugin that shows which skills were activated in the curren
 
 ## What it shows
 
-- A `Skills` header followed by one `→ <name>` line per activated skill.
+- A `Skills` header followed by one `<name>` line per activated skill.
 - Skills in activation order, deduplicated by name.
 - Nothing at all when no skill is active in the current turn.
 

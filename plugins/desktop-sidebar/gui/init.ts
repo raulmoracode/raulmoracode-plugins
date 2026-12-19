@@ -455,9 +455,7 @@ export default plugin.defineWindow((ctx) => {
             ui.col({ w: "full", gap: 6 }, [
               ui.text("Skills", { size: 13, weight: "semibold" }),
               ...(activeSkills.length > 0
-                ? activeSkills.map((skill) =>
-                    ui.text(`→ ${skill.name}`, { size: 12, color: "text-weak" }),
-                  )
+                ? activeSkills.map((skill) => ui.text(skill.name, { size: 12, color: "text-weak" }))
                 : [ui.text("No skills active in this turn.", { size: 12, color: "text-weak" })]),
             ]),
             ui.divider({ w: "full" }),
