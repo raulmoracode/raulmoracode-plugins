@@ -8,8 +8,8 @@ clicking cards.
 
 - Context usage: progress bar, percentage, used tokens, context window and session cost.
 - Session Tokens: total tokens, cost and per-model rows (up to 10 plus `+N more`).
-- Skills: the skills activated in the current turn, hidden outside a running turn
-  (empty-state line otherwise), with `ignore` and `showOrchestrator` options.
+- Skills: the skills activated in the current (or latest) turn, remaining visible after the
+  turn stops until a new turn starts; `ignore` and `showOrchestrator` options apply.
 - Branch: current branch, pull request state and issue state, with buttons to open each
   link.
 

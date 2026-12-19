@@ -27,8 +27,9 @@ the sidebar opens so the info is visible without extra clicks.
 - Read messages through `Server.Resource` with the API limit `200` (the maximum); use
   session totals for token totals and newest-page rows for per-model breakdown.
 - Follow the same skills rules as the TUI plugin: per-session state, reset by turn/user
-  message, seed from completed skill tool parts, only while `session.busy`, and respect
-  `ignore`/`showOrchestrator`.
+  message, seed from completed skill tool parts, and respect `ignore`/`showOrchestrator`.
+  Unlike the TUI, keep the latest turn's list visible after the turn stops so the sidebar
+  does not go blank while idle.
 - Never log prompts, file content, URLs or credentials.
 
 ## Testing
