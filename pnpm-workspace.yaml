@@ -8,9 +8,9 @@ allowBuilds:
   esbuild: true
 
 catalog:
-  "@opencode/plugin": ^2.4.4
-  "@opentui/core": ^0.9.13
-  "@opentui/solid": ^0.9.13
-  "@types/node": ^26.6.11
+  "@opencode/plugin": ^2.5.1
+  "@opentui/core": ^0.9.18
+  "@opentui/solid": ^0.9.18
+  "@types/node": ^26.6.12
   "solid-js": ^2.0.5
   "typescript": ^7.0.2
