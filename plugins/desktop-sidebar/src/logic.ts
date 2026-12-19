@@ -429,6 +429,12 @@ export interface IssueInfo {
   readonly labels: readonly LabelInfo[];
 }
 
+export interface SelectedPullRequest {
+  readonly repo: string;
+  readonly number: number;
+  readonly title: string;
+}
+
 export function parseLabelColor(value: unknown): string | null {
   if (typeof value !== "string") {
     return null;
@@ -535,6 +541,24 @@ export function parseRemoteUrl(remote: unknown): string | null {
   return null;
 }
 
+export function parseSelectedPullRequest(value: unknown): SelectedPullRequest | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const repo = readString(value.repo);
+  const number = value.number;
+  if (
+    !repo ||
+    !GITHUB_REPO.test(repo) ||
+    typeof number !== "number" ||
+    !Number.isSafeInteger(number) ||
+    number <= 0
+  ) {
+    return null;
+  }
+  return { repo, number, title: readString(value.title) ?? "" };
+}
+
 export function issueUrl(repo: string, number: number): string {
   return `https://github.com/${repo}/issues/${number}`;
 }
@@ -559,6 +583,9 @@ export function pullRequestRepo(url: unknown): string | null {
   return match ? match[1] : null;
 }
 
+const PULL_REQUEST_FIELDS =
+  "number,url,state,labels,title,isDraft,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,commits,baseRefName,headRefName";
+
 export function pullRequestArgs(branch: string): string[] {
   return [
     "pr",
@@ -568,10 +595,14 @@ export function pullRequestArgs(branch: string): string[] {
     "--state",
     "all",
     "--json",
-    "number,url,state,labels,title,isDraft,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,commits,baseRefName,headRefName",
+    PULL_REQUEST_FIELDS,
     "--limit",
     "1",
   ];
+}
+
+export function selectedPullRequestArgs(repo: string, number: number): string[] {
+  return ["pr", "view", String(number), "--repo", repo, "--json", PULL_REQUEST_FIELDS];
 }
 
 export function issueViewArgs(repo: string, number: number): string[] {
@@ -649,21 +680,8 @@ export function parseCompare(output: unknown): CompareInfo | null {
   };
 }
 
-export function parsePullRequest(output: unknown): PullRequestInfo | null {
-  if (typeof output !== "string") {
-    return null;
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(output) as unknown;
-  } catch {
-    return null;
-  }
-  if (!Array.isArray(parsed)) {
-    return null;
-  }
-  const first: unknown = parsed[0];
-  if (!first || typeof first !== "object") {
+function parsePullRequestRecord(first: unknown): PullRequestInfo | null {
+  if (!isRecord(first)) {
     return null;
   }
   const record = first as {
@@ -726,6 +744,38 @@ export function parsePullRequest(output: unknown): PullRequestInfo | null {
     behindBy: null,
     labels: parseLabels(labels),
   };
+}
+
+export function parsePullRequest(output: unknown): PullRequestInfo | null {
+  if (typeof output !== "string") {
+    return null;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(output) as unknown;
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed)) {
+    return null;
+  }
+  return parsePullRequestRecord(parsed[0]);
+}
+
+export function parsePullRequestView(output: unknown): PullRequestInfo | null {
+  if (typeof output !== "string") {
+    return null;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(output) as unknown;
+  } catch {
+    return null;
+  }
+  if (!isRecord(parsed)) {
+    return null;
+  }
+  return parsePullRequestRecord(parsed);
 }
 
 export function parseIssueInfo(output: unknown): IssueInfo | null {

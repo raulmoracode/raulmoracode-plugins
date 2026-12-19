@@ -50,7 +50,9 @@ This repository uses the explicit path in `.opencode/opencode.json`:
     "../plugins/links",
     "../plugins/repository",
     "../plugins/skills",
-    "../plugins/branch"
+    "../plugins/branch",
+    "../plugins/desktop-sidebar",
+    "../plugins/pull-requests"
   ]
 }
 ```
@@ -58,10 +60,10 @@ This repository uses the explicit path in `.opencode/opencode.json`:
 The paths are relative to the config file, so `.opencode/opencode.json` resolves to the
 `plugins/*` directories at the repository root. Keep `require` first: it owns the
 prompt/context approval. Keep `doctor` after `policy` and `path` so it can read the
-options they register during setup. The seven TUI/GUI packages are listed in their
-sidebar order (context, tokens, vscode, links, repository, skills, branch). Each package
-can ship a server part, a TUI part, a GUI part or a combination; one config entry loads
-every part it declares.
+options they register during setup. The TUI/GUI packages are listed in their sidebar
+order (context, tokens, vscode, links, repository, skills, branch, desktop-sidebar,
+pull-requests). Each package can ship a server part, a TUI part, a GUI part or a
+combination; one config entry loads every part it declares.
 
 For each plugin, OpenCode:
 
@@ -97,19 +99,23 @@ root, with `entry = "gui/init.ts"`. Desktop loads GUI plugins from the active lo
 project `opencode.json(c)` after approval, compiles the TypeScript entry directly and
 reads no files outside the plugin folder. A GUI part therefore imports pure logic from
 `../src/logic.ts`, which must stay free of Node built-ins and `Intl` (the Desktop plugin
-runtime is not Node). Four packages export `"./gui-experimental"`: `vscode`, `links`,
-`repository` and `desktop-sidebar`. The pure logic lives in each package's `src/logic.ts`
-with unit tests next to it; the GUI copy in `desktop-sidebar` is kept self-contained
-because Desktop reads only the plugin folder.
+runtime is not Node). Five packages export `"./gui-experimental"`: `vscode`, `links`,
+`repository`, `desktop-sidebar` and `pull-requests`. The pure logic lives in each
+package's `src/logic.ts` with unit tests next to it; the GUI copy in `desktop-sidebar`
+and `pull-requests` is kept self-contained because Desktop reads only the plugin folder.
 
 The Desktop parts live in the session side sidebar. `plugins/desktop-sidebar` contributes
 one `Sidebar` panel with Context usage, Session Tokens, Skills and Branch stacked together,
 and selects it automatically when the sidebar opens so the info is visible without extra
-clicks. VS Code, Links and Repository contribute direct action buttons in
+clicks. `plugins/pull-requests` contributes a `Pull requests` panel listing open pull
+requests as simple title cards; selecting one provides the
+`raulmoracode-pull-requests.selection` contract and opens `raulmoracode-sidebar:main` so
+the sidebar's GitHub section loads that pull request's details. VS Code, Links and
+Repository contribute direct action buttons in
 `session.panel.end` (the sidebar header after the tabs), so one click launches the action
 instead of opening a nested panel or menu. Each `plugin.toml` declares only the
-capabilities it needs (`process` for VS Code, repository, branch and the sidebar; none for
-links).
+capabilities it needs (`process` for VS Code, repository, branch, the sidebar and pull
+requests; none for links).
 
 Editing a loaded plugin's source requires `pnpm build` and `opencode reload` for the
 server/TUI parts. Desktop reloads GUI source on save or from Settings › Extensions ›
@@ -262,6 +268,21 @@ it automatically on a closed→open transition of the side region. It uses `Sess
 `process` capability, and shares pure helpers in `src/logic.ts` covered by tests. Context,
 tokens, skills and branch stay as TUI-only packages; the four feature areas share the
 existing TUI pure-logic rules while the GUI copy is kept self-contained for the Desktop
+plugin folder. Its GitHub section also follows the
+`raulmoracode-pull-requests.selection` contract and loads the selected pull request with
+`gh pr view` even when the current branch differs.
+
+## pull-requests
+
+`plugins/pull-requests` is a GUI-only package (`./gui-experimental`, contract `1.22`,
+capability `process`) that lists the current repository's open pull requests as simple
+title cards in the session side sidebar. Selecting a card re-publishes
+`{ repo, number, title }` on the `raulmoracode-pull-requests.selection` contract (so the
+host `Live.Changed` signal fires) and opens `raulmoracode-sidebar:main`, which asks
+`desktop-sidebar` to load and show that pull request's GitHub details even when the
+current branch differs. It reads pull requests with
+`gh pr list --state open --limit 100 --json number,title,url`, keeps pure parsing and
+selection validation in `src/logic.ts` with unit tests, and stays self-contained in its
 plugin folder.
 
 ## Packages and dependencies
