@@ -489,6 +489,20 @@ export default plugin.defineWindow((ctx) => {
                   : []),
                 ui.text(pullRequestText, { size: 12 }),
               ]),
+              ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
+                ui.text("Issue", { size: 12, color: "text-weak" }),
+                ...(issueInfo?.title
+                  ? [
+                      ui.text(issueInfo.title, {
+                        size: 11,
+                        color: "text-muted",
+                        truncate: true,
+                        grow: 1,
+                      }),
+                    ]
+                  : []),
+                ui.text(issueLabel, { size: 12 }),
+              ]),
               ...(pullRequest
                 ? [
                     ui.row({ w: "full", gap: 12, justify: "between" }, [
@@ -509,20 +523,6 @@ export default plugin.defineWindow((ctx) => {
                     ]),
                   ]
                 : []),
-              ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
-                ui.text("Issue", { size: 12, color: "text-weak" }),
-                ...(issueInfo?.title
-                  ? [
-                      ui.text(issueInfo.title, {
-                        size: 11,
-                        color: "text-muted",
-                        truncate: true,
-                        grow: 1,
-                      }),
-                    ]
-                  : []),
-                ui.text(issueLabel, { size: 12 }),
-              ]),
               ui.row({ w: "full", gap: 12, justify: "between", align: "start", mt: 4 }, [
                 ui.text("Tags", { size: 12, color: "text-weak" }),
                 ui.row(
