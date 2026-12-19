@@ -10,8 +10,12 @@ clicking cards.
 - Session Tokens: total tokens, cost and per-model rows (up to 10 plus `+N more`).
 - Skills: the skills activated in the current (or latest) turn, remaining visible after the
   turn stops until a new turn starts; `ignore` and `showOrchestrator` options apply.
-- Branch: current branch, pull request state and issue state, with buttons to open each
-  link.
+- GitHub: branch, pull request number/state/title, checks summary, merge/review status,
+  change size, commits ahead/behind the base branch, issue number/state/title and a
+  `Tags` row with the deduplicated labels from the pull request and issue rendered in
+  their GitHub label colors. Action buttons open the pull request (or open GitHub's
+  compare page to create one when none exists) and the linked issue using the local
+  `icons/pull-request.svg` and `icons/issue.svg` icons.
 
 The panel is selected automatically whenever the session side sidebar opens (the collapsible
 preview sidebar), and stays available as a tab. Direct VS Code, link and Repository action
@@ -21,10 +25,13 @@ buttons come from their own plugins in the sidebar header (`session.panel.end`).
 
 - Reads the routed session through `Sessions.Get`, `Models`, `Server.Resource` and
   `Process.RunAsync` (git/gh); links open with `System.OpenExternal`.
+- Reads pull request metadata (title, draft, mergeability, review decision, checks,
+  additions/deletions, files, commits, refs, labels), compares base...head with the GitHub
+  compare API for ahead/behind counts and reads issue state/title/labels.
 - Follows skill events (`session.skill.activated`, `session.execution.started`,
   `session.execution.succeeded`) and `vcs.branch.updated`.
 - A small loop watches `Layout.RegionOpen` so a closed→open transition selects this panel
-  when it is not already visible.
+  when it is not already visible and refreshes the cached GitHub data.
 - Declares the `process` capability for git/gh launches; GUI code avoids Node built-ins
   and `Intl`.
 

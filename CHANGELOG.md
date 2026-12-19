@@ -9,14 +9,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
-- `desktop-sidebar` Desktop GUI panel combines Context usage, Session Tokens, Skills and
-  branch/pull-request/issue info in one panel that opens automatically with the sidebar.
-- `vscode` Desktop GUI part adds a direct VS Code icon button to the sidebar header
-  (`session.panel.end`) using a local SVG icon.
-- `links` Desktop GUI part adds one direct icon button per configured link to the sidebar
-  header, with local SVG icons for the default links.
-- `repository` Desktop GUI part adds a direct repository icon button to the sidebar
-  header.
+- OpenCode Desktop GUI parts (`./gui-experimental`): `desktop-sidebar` combines Context
+  usage, Session Tokens, Skills and GitHub in one session-sidebar panel that opens
+  automatically with the sidebar; `vscode`, `links` and `repository` add direct action
+  buttons to the sidebar header, with local SVG icons for VS Code, book, OpenCode and person;
+  the GitHub panel also shows pull-request/issue titles, checks, merge/review status,
+  change size, commits ahead/behind, the PR/issue number and labels in a Tags row using
+  their GitHub colors; when no PR exists, the pull request button opens GitHub's compare
+  page to create one.
+  The parts declare only the `process` capability where git/gh/VS Code launches need it.
 - pnpm workspace for OpenCode plugins.
 - `require` plugin (formerly `require-orchestrator`), which requires the
   `raulmoracode-mode` skill before file changes and subagent launches.
@@ -66,7 +67,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - TUI plugins load from their package entries in `.opencode/opencode.json`; the
   `.opencode/plugins/**` wrapper packages were removed so the same entry serves the
-  server and TUI parts without duplicate plugins.
+  server, TUI and Desktop GUI parts without duplicate plugins.
 - The `links` column sits directly below the VS Code action, with no gap between the
   sidebar blocks.
 - The fixed-link `catalogue`, `console` and `github` TUI plugins were consolidated into
