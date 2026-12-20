@@ -46,8 +46,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `git` plugin requiring `git-workflow` for git changes and `git-safe` for destructive
   operations.
 - The `repository` Desktop plugin ships its local GitHub icon in `icons/github.svg`.
-- The `terminal` Desktop plugin opens the session folder in macOS Terminal from a direct
-  sidebar-header button placed before VS Code.
+- The `terminal` Desktop plugin opens the session folder in iTerm2, falling back to
+  macOS Terminal, from a direct sidebar-header button placed before VS Code.
 
 ### Removed
 

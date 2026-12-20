@@ -1,6 +1,6 @@
 import plugin from "@opencode/plugin";
 import ui from "@opencode/ui";
-import { formatError, LABEL, launchArgs, resolveTargetPath } from "../src/logic.ts";
+import { formatError, LABEL, launchArgs, resolveTargetPath, TERMINAL_APPS } from "../src/logic.ts";
 
 const COMMAND_TIMEOUT_SECONDS = 10;
 
@@ -10,11 +10,11 @@ export default plugin.defineWindow((ctx) => {
   const changed = ctx.CreateSignal();
   const busy = new Set();
 
-  async function launch(targetPath) {
+  async function runOpen(application, targetPath) {
     try {
       return await Process.RunAsync({
         program: "open",
-        args: launchArgs(targetPath),
+        args: launchArgs(application, targetPath),
         timeout: COMMAND_TIMEOUT_SECONDS,
       });
     } catch {
@@ -34,6 +34,18 @@ export default plugin.defineWindow((ctx) => {
     return typeof result.stderr === "string" ? result.stderr.trim() : "";
   }
 
+  async function launch(targetPath) {
+    let lastMessage = "";
+    for (const application of TERMINAL_APPS) {
+      const result = await runOpen(application, targetPath);
+      if (result?.ok) {
+        return;
+      }
+      lastMessage = resultMessage(result) || lastMessage;
+    }
+    throw new Error(lastMessage || "could not launch iTerm2 or Terminal");
+  }
+
   async function openTerminal(targetKey, directory) {
     if (busy.has(targetKey)) {
       return;
@@ -47,10 +59,7 @@ export default plugin.defineWindow((ctx) => {
       if (!targetPath) {
         throw new Error("the session folder could not be resolved");
       }
-      const result = await launch(targetPath);
-      if (!result?.ok) {
-        throw new Error(resultMessage(result) || "could not launch Terminal");
-      }
+      await launch(targetPath);
     } catch (error) {
       Toast.Show({
         title: "Terminal",

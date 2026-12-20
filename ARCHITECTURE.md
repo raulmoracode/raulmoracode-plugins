@@ -206,9 +206,10 @@ chained commands and common `gh` namespaces. It is a guardrail, not a security b
 `plugins/terminal` is a Desktop GUI-only plugin. It contributes a direct terminal icon
 button (`icons/terminal.svg`) to the Desktop session sidebar header (`session.panel.end`),
 in slot order 20, immediately to the left of the VS Code button. Clicking it opens the
-session folder in macOS Terminal with `open -a Terminal <path>` through
-`Process.RunAsync` and a 10-second timeout; it shows an error toast when the folder is
-missing or the launch fails. It declares the `process` capability and holds a per-session
+session folder in iTerm2 with `open -a iTerm2 <path>`, falling back to macOS Terminal
+with `open -a Terminal <path>`, through `Process.RunAsync` and a 10-second timeout; it
+shows an error toast when the folder is missing or both launches fail. It declares the
+`process` capability and holds a per-session
 busy guard while launching. Target path resolution, launch arguments and error formatting
 are pure functions in `src/logic.ts`, unit tested in `test/logic.test.ts`.
 

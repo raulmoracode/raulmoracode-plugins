@@ -1,4 +1,5 @@
 export const LABEL = "Open in Terminal";
+export const TERMINAL_APPS = ["iTerm2", "Terminal"] as const;
 
 function isAbsolutePath(value: string): boolean {
   return value.startsWith("/") || /^[A-Za-z]:[\\/]/.test(value) || value.startsWith("\\\\");
@@ -17,9 +18,9 @@ export function resolveTargetPath(directory: unknown): string | undefined {
   return trimmed && isAbsolutePath(trimmed) ? trimmed : undefined;
 }
 
-/** Arguments passed to `open` to launch macOS Terminal at the target path. */
-export function launchArgs(targetPath: string): string[] {
-  return ["-a", "Terminal", targetPath];
+/** Arguments passed to `open` to launch the app at the target path. */
+export function launchArgs(application: string, targetPath: string): string[] {
+  return ["-a", application, targetPath];
 }
 
 export function formatError(error: unknown): string {

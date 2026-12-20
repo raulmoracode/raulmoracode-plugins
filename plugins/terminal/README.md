@@ -8,20 +8,21 @@ the session sidebar header with one click.
 - Adds a direct terminal icon button (`icons/terminal.svg`) to the Desktop session
   sidebar header (`session.panel.end`), in slot order 20, immediately to the left of the
   VS Code button (slot order 30).
-- Clicking it opens the session folder in macOS Terminal.
-- Launches `open -a Terminal <path>` through `Process.RunAsync` with argument arrays and
-  a 10-second timeout.
-- Shows an error toast when the folder cannot be resolved or the launch fails.
+- Clicking it opens the session folder in iTerm2, falling back to macOS Terminal.
+- Tries `open -a iTerm2 <path>` first and then `open -a Terminal <path>` through
+  `Process.RunAsync` with argument arrays and a 10-second timeout.
+- Shows an error toast when the folder cannot be resolved or both launches fail.
 - Holds a per-session, per-directory busy guard so repeated clicks do not launch several
   windows; the button is disabled while a launch is in flight and the guard is always
   released.
 
-macOS and Terminal.app only. There is no iTerm, Linux or Windows support.
+macOS with iTerm2 preferred and Terminal.app as fallback. There is no Linux or Windows
+support.
 
 ## Requirements
 
 - A session folder and session id. Without either, the button is not rendered.
-- macOS Terminal.app.
+- macOS iTerm2 (preferred) or Terminal.app (fallback).
 
 ## Desktop behavior
 
