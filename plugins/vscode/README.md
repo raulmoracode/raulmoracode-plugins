@@ -12,7 +12,8 @@ Code from the session sidebar header with one click.
 - Prefers the `code` CLI through `Process.RunAsync` and falls back to
   `open -a "Visual Studio Code" <path>` when the CLI is missing, rejects or fails,
   passing arguments in an array.
-- Shows an error toast when the folder cannot be resolved or the launch fails.
+- Shows an error toast when the folder cannot be resolved, including a relative session
+  directory, or the launch fails.
 - Holds a per-session busy guard so repeated clicks do not launch several windows; the
   button is disabled while a launch is in flight and the guard is always released.
 

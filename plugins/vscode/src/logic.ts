@@ -44,14 +44,14 @@ export function resolveTargetPath(subpath: unknown, directory: unknown): string 
     if (isAbsolutePath(relative)) {
       return relative;
     }
-    if (!base) {
+    if (!base || !isAbsolutePath(base)) {
       return undefined;
     }
     const resolved = resolvePath(base, relative);
     return isWithinProject(resolved, base) ? resolved : undefined;
   }
 
-  return base || undefined;
+  return base && isAbsolutePath(base) ? base : undefined;
 }
 
 export function formatError(error: unknown): string {
