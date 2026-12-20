@@ -1,4 +1,5 @@
 import ui from "@opencode/ui";
+import type { OpenPullRequest } from "../src/logic.ts";
 import {
   checkoutPullRequestArgs,
   isCurrentPullRequestBranch,
@@ -6,6 +7,33 @@ import {
   otherOpenPullRequests,
   parseOpenPullRequests,
 } from "../src/logic.ts";
+
+interface PullRequestsDeps {
+  readonly run: (
+    program: string,
+    args: readonly string[],
+    directory: string,
+  ) => Promise<GuiProcessResult | null>;
+  readonly Toast: GuiServices["Toast"];
+  readonly notify: () => void;
+  readonly isDisposed: () => boolean;
+  readonly epochFor: (directory: string) => number;
+  readonly branchFor: (directory: string) => string | null | undefined;
+  readonly refreshDirectory: (directory: string) => void;
+  readonly waitForBranch: (directory: string) => Promise<void>;
+  readonly refreshGitHub: (directory: string | null | undefined) => void;
+}
+
+export interface PullRequestsController {
+  load(directory: string, force?: boolean): Promise<void>;
+  refresh(directory: string | null | undefined): void;
+  clear(directory: string): void;
+  renderSection(
+    directory: string | null | undefined,
+    branch: string | null | undefined,
+    currentPullRequestNumber: number | null,
+  ): GuiNode;
+}
 
 export function createPullRequests({
   run,
@@ -17,13 +45,13 @@ export function createPullRequests({
   refreshDirectory,
   waitForBranch,
   refreshGitHub,
-}) {
-  const openPullRequests = new Map();
-  const openPullRequestsLoading = new Set();
-  const openPullRequestsPending = new Set();
-  const switchingPullRequests = new Map();
+}: PullRequestsDeps): PullRequestsController {
+  const openPullRequests = new Map<string, OpenPullRequest[] | null>();
+  const openPullRequestsLoading = new Set<string>();
+  const openPullRequestsPending = new Set<string>();
+  const switchingPullRequests = new Map<string, number>();
 
-  async function loadOpenPullRequests(directory, force = false) {
+  async function loadOpenPullRequests(directory: string, force = false) {
     if (openPullRequestsLoading.has(directory)) {
       if (force) {
         openPullRequestsPending.add(directory);
@@ -63,14 +91,17 @@ export function createPullRequests({
     }
   }
 
-  function refreshOpenPullRequests(directory) {
+  function refreshOpenPullRequests(directory: string | null | undefined) {
     if (!directory || isDisposed()) {
       return;
     }
     task.spawn(loadOpenPullRequests, directory, true);
   }
 
-  async function switchPullRequest(directory, pullRequest) {
+  async function switchPullRequest(
+    directory: string | null | undefined,
+    pullRequest: OpenPullRequest,
+  ) {
     if (!directory || switchingPullRequests.has(directory) || isDisposed()) {
       return;
     }
@@ -102,7 +133,11 @@ export function createPullRequests({
     }
   }
 
-  function renderSection(directory, branch, currentPullRequestNumber) {
+  function renderSection(
+    directory: string | null | undefined,
+    branch: string | null | undefined,
+    currentPullRequestNumber: number | null,
+  ): GuiNode {
     const openItems =
       directory && openPullRequests.has(directory) ? openPullRequests.get(directory) : undefined;
     const openLoading = Boolean(directory && openPullRequestsLoading.has(directory));
@@ -183,7 +218,7 @@ export function createPullRequests({
     ]);
   }
 
-  function clear(directory) {
+  function clear(directory: string) {
     openPullRequests.delete(directory);
   }
 

@@ -6,7 +6,9 @@ import {
   parseIgnore,
   refreshDirectoriesForVisibleSidebar,
 } from "../src/logic.ts";
+import type { GitHubController } from "./github";
 import { createGitHub } from "./github";
+import type { PullRequestsController } from "./pull-requests";
 import { createPullRequests } from "./pull-requests";
 import { createSkills } from "./skills";
 import { createUsage } from "./usage";
@@ -26,10 +28,13 @@ export default plugin.defineWindow((ctx) => {
   const changed = ctx.CreateSignal();
 
   let disposed = false;
-  let watchTask = null;
-  let startupTask = null;
-  const connections = [];
-  function subscribe(signal, handler) {
+  let watchTask: GuiTaskHandle | null = null;
+  let startupTask: GuiTaskHandle | null = null;
+  const connections: GuiSignalConnection[] = [];
+  function subscribe<Event>(
+    signal: GuiEventSignal<Event>,
+    handler: (event: Event) => void,
+  ): GuiSignalConnection {
     const connection = signal.Connect(handler);
     connections.push(connection);
     return connection;
@@ -50,7 +55,7 @@ export default plugin.defineWindow((ctx) => {
     }
   });
 
-  const epochs = new Map();
+  const epochs = new Map<string, number>();
 
   function isDisposed() {
     return disposed;
@@ -62,17 +67,21 @@ export default plugin.defineWindow((ctx) => {
     }
   }
 
-  function epochFor(directory) {
+  function epochFor(directory: string): number {
     return epochs.get(directory) ?? 0;
   }
 
-  function bumpEpoch(directory) {
+  function bumpEpoch(directory: string): number {
     const next = epochFor(directory) + 1;
     epochs.set(directory, next);
     return next;
   }
 
-  async function run(program, args, directory) {
+  async function run(
+    program: string,
+    args: readonly string[],
+    directory?: string | null,
+  ): Promise<GuiProcessResult | null> {
     try {
       return await Process.RunAsync({
         program,
@@ -87,7 +96,7 @@ export default plugin.defineWindow((ctx) => {
 
   const usage = createUsage({ Models, Server });
   const skills = createSkills({ Server, subscribe, isDisposed, notify, ignore });
-  const cards = createPullRequests({
+  const cards: PullRequestsController = createPullRequests({
     run,
     Toast,
     notify,
@@ -98,7 +107,7 @@ export default plugin.defineWindow((ctx) => {
     waitForBranch: (directory) => github.waitForBranch(directory),
     refreshGitHub: (directory) => github.refreshGitHub(directory, true),
   });
-  const github = createGitHub({
+  const github: GitHubController = createGitHub({
     Server,
     Sessions,
     Layout,
@@ -113,7 +122,7 @@ export default plugin.defineWindow((ctx) => {
     cards,
   });
 
-  let wasRegionOpen = null;
+  let wasRegionOpen: boolean | null = null;
   function watchRegion() {
     if (disposed) {
       return;
@@ -191,9 +200,8 @@ export default plugin.defineWindow((ctx) => {
         `${props.sessionId}:${session.version}:${session.messagesVersion}:${directory}:${changed.Version()}`,
         () => {
           const contextSection = usage.renderContext(session);
-          const rawMessages = Array.isArray(messageResource.json?.data)
-            ? messageResource.json.data
-            : [];
+          const messageData = messageResource.json?.data;
+          const rawMessages: readonly unknown[] = Array.isArray(messageData) ? messageData : [];
           const tokensSection = usage.renderSessionTokens(props.sessionId, session, rawMessages);
           const skillsSection = skills.renderSection(props.sessionId, rawMessages);
           const githubView = github.renderSection(directory);

@@ -1,4 +1,5 @@
 import ui from "@opencode/ui";
+import type { SkillsState } from "../src/logic.ts";
 import {
   addSkill,
   emptyState,
@@ -8,10 +9,23 @@ import {
   visibleSkills,
 } from "../src/logic.ts";
 
-export function createSkills({ Server, subscribe, isDisposed, notify, ignore }) {
-  const skillStates = new Map();
+type Subscribe = <Event>(
+  signal: GuiEventSignal<Event>,
+  handler: (event: Event) => void,
+) => GuiSignalConnection;
 
-  function updateSkillSession(sessionId, reduce) {
+interface SkillsDeps {
+  readonly Server: GuiServices["Server"];
+  readonly subscribe: Subscribe;
+  readonly isDisposed: () => boolean;
+  readonly notify: () => void;
+  readonly ignore: readonly string[];
+}
+
+export function createSkills({ Server, subscribe, isDisposed, notify, ignore }: SkillsDeps) {
+  const skillStates = new Map<string, SkillsState>();
+
+  function updateSkillSession(sessionId: string, reduce: (state: SkillsState) => SkillsState) {
     const before = skillStates.get(sessionId) ?? emptyState();
     const next = reduce(before);
     if (next !== before) {
@@ -44,7 +58,7 @@ export function createSkills({ Server, subscribe, isDisposed, notify, ignore }) 
     }
   });
 
-  function renderSection(sessionId, rawMessages) {
+  function renderSection(sessionId: string, rawMessages: readonly unknown[]) {
     const rawSkills = [...rawMessages].reverse();
     const currentSkills = skillStates.get(sessionId) ?? emptyState();
     const seeded = seedFromMessages(currentSkills, rawSkills);

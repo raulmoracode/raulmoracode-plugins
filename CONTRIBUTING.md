@@ -65,8 +65,10 @@ Keep one behavior per plugin. Do not import another plugin package; put shared c
 
 A Desktop GUI-only package adds `plugin.toml` at the package root, `gui/init.ts` and
 `"./gui-experimental": "./plugin.toml"` to `exports`, and includes `gui`, `plugin.toml`
-and `src/logic.ts` in `files`. It declares no `@opencode/plugin` dependency and its GUI
-entry is validated by `pnpm check:gui`. Desktop discovers GUI plugins from the active
+and `src/logic.ts` in `files`. It declares no `@opencode/plugin` dependency. Its
+`tsconfig.json` includes `gui` and the shared `types/desktop-gui.d.ts` so
+`pnpm typecheck` checks GUI code under strict settings, and `pnpm check:gui` validates
+the GUI bundle. Desktop discovers GUI plugins from the active
 local project `opencode.json(c)` (they appear under Settings › Extensions › Plugins) and
 contributes to the session side sidebar (`AddPanel` or the `session.panel.end` slot).
 `plugins/desktop-sidebar` owns the combined info panel and the action packages
