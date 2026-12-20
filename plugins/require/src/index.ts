@@ -1,5 +1,6 @@
 import { Plugin } from "@opencode/plugin";
 import {
+  getSkillID,
   isApproved,
   MUTATING_TOOLS,
   markApproved,
@@ -125,8 +126,12 @@ export default Plugin.define({
     });
 
     await ctx.tool.hook("execute.after", (event) => {
-      const skillID = trackToolResult(event);
-      if (skillID === ORCHESTRATOR) {
+      trackToolResult(event);
+      if (
+        event.tool === "skill" &&
+        event.status === "completed" &&
+        getSkillID(event.input) === ORCHESTRATOR
+      ) {
         markApproved(event.sessionID);
       }
     });

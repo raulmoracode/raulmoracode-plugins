@@ -9,6 +9,7 @@ import {
   formatIssueLabel,
   githubActionLinks,
   isMergedPullRequest,
+  isPullRequestQueryUnavailable,
   issueUrl,
   issueViewArgs,
   labelTextColor,
@@ -45,6 +46,7 @@ describe("branch helpers", () => {
     expect(parseRemoteUrl("https://github.com/owner/repo/tree/main")).toBeNull();
     expect(parseRemoteUrl("https://gitlab.com/owner/repo.git")).toBeNull();
     expect(parseRemoteUrl("not a remote")).toBeNull();
+    expect(parseRemoteUrl("https://github.com/../repo")).toBeNull();
     expect(parseRemoteUrl("")).toBeNull();
     expect(parseRemoteUrl(undefined)).toBeNull();
     expect(formatBranchLabel("  main  ")).toBe("main");
@@ -148,6 +150,8 @@ describe("branch helpers", () => {
     expect(parseRepoJson("null")).toBeNull();
     expect(parseRepoJson("[]")).toBeNull();
     expect(parseRepoJson('{"nameWithOwner":"not-a-repo"}')).toBeNull();
+    expect(parseRepoJson('{"nameWithOwner":"../repo"}')).toBeNull();
+    expect(parseRepoJson('{"nameWithOwner":"owner/.."}')).toBeNull();
     expect(parseRepoJson('{"nameWithOwner":42}')).toBeNull();
     expect(parseRepoJson(undefined)).toBeNull();
   });
@@ -155,6 +159,8 @@ describe("branch helpers", () => {
   it("builds GitHub links and arguments", () => {
     expect(pullRequestRepo("https://github.com/owner/repo/pull/71")).toBe("owner/repo");
     expect(pullRequestRepo("https://example.com/owner/repo/pull/71")).toBeNull();
+    expect(pullRequestRepo("https://github.com/../repo/pull/71")).toBeNull();
+    expect(pullRequestRepo("https://github.com/owner/../pull/71")).toBeNull();
     expect(issueUrl("owner/repo", 12)).toBe("https://github.com/owner/repo/issues/12");
     expect(issueViewArgs("owner/repo", 12)).toEqual([
       "issue",
@@ -218,6 +224,13 @@ describe("branch helpers", () => {
         "https://github.com/o/r/issues/0",
       ),
     ).toEqual({ pullRequestUrl: null, issueUrl: null });
+    expect(
+      githubActionLinks(
+        "main",
+        "https://github.com/o/r/pull/1",
+        "https://github.com/../repo/issues/2",
+      ),
+    ).toEqual({ pullRequestUrl: "https://github.com/o/r/pull/1", issueUrl: null });
     expect(pullRequestArgs("feat/70-desktop-sidebar")).toContain(
       "number,url,state,labels,title,isDraft,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,commits,baseRefName,headRefName",
     );
@@ -301,6 +314,10 @@ describe("branch helpers", () => {
     expect(pullRequestLabel(null)).toBe("None");
     expect(pullRequestLabel(null, true)).toBe("Unavailable");
     expect(mergeStatusLabel(null, true)).toBe("Unavailable");
+    expect(isPullRequestQueryUnavailable(false, false)).toBe(false);
+    expect(isPullRequestQueryUnavailable(true, false)).toBe(true);
+    expect(isPullRequestQueryUnavailable(false, true)).toBe(true);
+    expect(isPullRequestQueryUnavailable(true, true)).toBe(true);
     expect(formatIssueLabel(null, null)).toBe("None");
     expect(formatIssueLabel(12, null)).toBe("#12 (loading)");
     expect(formatIssueLabel(12, { closed: null, title: "", labels: [] })).toBe("#12 (unknown)");

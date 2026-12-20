@@ -16,12 +16,13 @@ describe("terminal helpers", () => {
   it("resolves absolute session directories", () => {
     expect(resolveTargetPath("/Users/raul/project")).toBe("/Users/raul/project");
     expect(resolveTargetPath("  /Users/raul/project  ")).toBe("/Users/raul/project");
-    expect(resolveTargetPath("C:\\Users\\raul\\project")).toBe("C:\\Users\\raul\\project");
-    expect(resolveTargetPath("\\\\server\\share\\project")).toBe("\\\\server\\share\\project");
   });
 
-  it("rejects relative, empty and non-string directories", () => {
+  it("rejects relative, Windows, empty and non-string directories", () => {
     expect(resolveTargetPath("relative/project")).toBeUndefined();
+    expect(resolveTargetPath("C:\\Users\\raul\\project")).toBeUndefined();
+    expect(resolveTargetPath("C:/Users/raul/project")).toBeUndefined();
+    expect(resolveTargetPath("\\\\server\\share\\project")).toBeUndefined();
     expect(resolveTargetPath("")).toBeUndefined();
     expect(resolveTargetPath("   ")).toBeUndefined();
     expect(resolveTargetPath(undefined)).toBeUndefined();

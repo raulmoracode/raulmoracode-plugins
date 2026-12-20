@@ -1,4 +1,4 @@
-import { isApproved, resetSessionStore } from "@raulmoracode/opencode-core";
+import { isApproved, markSkillLoaded, resetSessionStore } from "@raulmoracode/opencode-core";
 import {
   createMockContext,
   runContextHook,
@@ -60,6 +60,21 @@ describe("require plugin", () => {
     });
 
     expect(isApproved("s2")).toBe(true);
+  });
+
+  it("approves after a successful skill load even when already marked loaded", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+    markSkillLoaded("s-loaded", "raulmoracode-mode");
+
+    await runToolAfter(mock, {
+      tool: "skill",
+      sessionID: "s-loaded",
+      status: "completed",
+      input: { id: "raulmoracode-mode" },
+    });
+
+    expect(isApproved("s-loaded")).toBe(true);
   });
 
   it("prefixes subagent prompts after approval", async () => {

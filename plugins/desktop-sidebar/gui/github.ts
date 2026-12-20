@@ -10,6 +10,7 @@ import {
   formatIssueLabel,
   githubActionLinks,
   isMergedPullRequest,
+  isPullRequestQueryUnavailable,
   issueUrl,
   issueViewArgs,
   labelTextColor,
@@ -471,6 +472,10 @@ export function createGitHub({
     const pullRequestKey = directory && branch ? `${directory}\0${branch}` : null;
     const cachedPullRequest = pullRequestKey ? (pullRequests.get(pullRequestKey) ?? null) : null;
     const pullRequestFailedHere = Boolean(pullRequestKey && pullRequestFailed.has(pullRequestKey));
+    const pullRequestUnavailable = isPullRequestQueryUnavailable(
+      branchFailedHere,
+      pullRequestFailedHere,
+    );
     const mergedPullRequest = isMergedPullRequest(cachedPullRequest);
     const pullRequest = visiblePullRequest(cachedPullRequest);
     const issueNumber = parseIssueNumber(branch);
@@ -489,19 +494,19 @@ export function createGitHub({
     const pullRequestTags = pullRequest?.labels ?? [];
     const branchLabel =
       branch === undefined ? (branchFailedHere ? "Unavailable" : "…") : formatBranchLabel(branch);
-    const pullRequestText = pullRequestLabel(pullRequest, pullRequestFailedHere);
+    const pullRequestText = pullRequestLabel(pullRequest, pullRequestUnavailable);
     const pullRequestTitle = pullRequest?.title ?? "";
-    const mergeText = mergeStatusLabel(pullRequest, pullRequestFailedHere);
+    const mergeText = mergeStatusLabel(pullRequest, pullRequestUnavailable);
     const mergeColor = TONE_COLOR[mergeStatusTone(pullRequest)];
     const checksText = pullRequest
       ? formatCheckSummary(pullRequest.checks)
-      : pullRequestFailedHere
+      : pullRequestUnavailable
         ? "Unavailable"
         : "None";
     const checksColor = TONE_COLOR[pullRequest ? checkStatusTone(pullRequest.checks) : "neutral"];
     const commitText = pullRequest
       ? formatCommitSummary(pullRequest)
-      : pullRequestFailedHere
+      : pullRequestUnavailable
         ? "Unavailable"
         : "None";
     const issueState =
