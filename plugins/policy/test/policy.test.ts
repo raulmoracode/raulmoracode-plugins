@@ -1,6 +1,7 @@
 import { getLoadedSkills, markSkillLoaded, resetSessionStore } from "@raulmoracode/opencode-core";
 import {
   createMockContext,
+  runPromptHook,
   runToolAfter,
   runToolBefore,
 } from "@raulmoracode/opencode-core/testing";
@@ -176,5 +177,197 @@ describe("policy plugin", () => {
     });
 
     expect(getLoadedSkills("s1")).toContain("code");
+  });
+
+  it("does not treat another orchestrator as the primary skill", async () => {
+    const mock = createMock({ mode: "block" });
+    await plugin.setup(mock.ctx);
+    markSkillLoaded("s1", "other-orchestrator");
+    markSkillLoaded("s1", "code");
+    markSkillLoaded("s1", "git-workflow");
+
+    await expect(
+      runToolBefore(mock, { tool: "skill", sessionID: "s1", input: { id: "git-pr" } }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("ignores invalid numeric options", async () => {
+    const mock = createMock({ mode: "block", defaultSupportLimit: Number.NaN });
+    await plugin.setup(mock.ctx);
+    markSkillLoaded("s1", "raulmoracode-mode");
+    markSkillLoaded("s1", "code");
+    markSkillLoaded("s1", "git-workflow");
+
+    await expect(
+      runToolBefore(mock, { tool: "skill", sessionID: "s1", input: { id: "git-pr" } }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("blocks parallel orchestrator loads against a stale snapshot", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    const results = await Promise.allSettled([
+      runToolBefore(mock, {
+        tool: "skill",
+        sessionID: "s1",
+        input: { id: "raulmoracode-mode" },
+      }),
+      runToolBefore(mock, {
+        tool: "skill",
+        sessionID: "s1",
+        input: { id: "other-orchestrator" },
+      }),
+    ]);
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((result) => result.status === "rejected")).toHaveLength(1);
+  });
+
+  it("blocks parallel skill loads that exceed the support budget", async () => {
+    const mock = createMock({ mode: "block" });
+    await plugin.setup(mock.ctx);
+    markSkillLoaded("s1", "raulmoracode-mode");
+    markSkillLoaded("s1", "code");
+    markSkillLoaded("s1", "git-workflow");
+
+    const results = await Promise.allSettled([
+      runToolBefore(mock, { tool: "skill", sessionID: "s1", input: { id: "git-pr" } }),
+      runToolBefore(mock, { tool: "skill", sessionID: "s1", input: { id: "git-merge" } }),
+    ]);
+
+    const fulfilled = results.find((result) => result.status === "fulfilled");
+    const rejected = results.find((result) => result.status === "rejected");
+    expect(fulfilled).toBeDefined();
+    expect(rejected?.status).toBe("rejected");
+    if (rejected?.status === "rejected") {
+      expect(String(rejected.reason)).toMatch(/at most 2/);
+    }
+
+    const admitted = results[0].status === "fulfilled" ? "git-pr" : "git-merge";
+    await runToolAfter(mock, {
+      tool: "skill",
+      sessionID: "s1",
+      status: "completed",
+      input: { id: admitted },
+    });
+    expect(getLoadedSkills("s1")).toContain(admitted);
+  });
+
+  it("rejects prompt-selected orchestrators in block mode", async () => {
+    const mock = createMock({ mode: "block" });
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runPromptHook(mock, {
+        sessionID: "s1",
+        prompt: {
+          text: "fix it",
+          skills: [{ id: "raulmoracode-mode" }, { id: "other-orchestrator" }],
+        },
+      }),
+    ).rejects.toThrow(/already has an orchestrator/);
+    expect(getLoadedSkills("s1")).toEqual([]);
+  });
+
+  it("rejects prompt-selected orchestrators in warn mode too", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runPromptHook(mock, {
+        sessionID: "s1",
+        prompt: {
+          text: "fix it",
+          skills: [{ id: "raulmoracode-mode" }, { id: "other-orchestrator" }],
+        },
+      }),
+    ).rejects.toThrow(/already has an orchestrator/);
+    expect(getLoadedSkills("s1")).toEqual([]);
+  });
+
+  it("rejects a prompt-selected orchestrator while another is in flight", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await runToolBefore(mock, {
+      tool: "skill",
+      sessionID: "s1",
+      input: { id: "raulmoracode-mode" },
+    });
+
+    await expect(
+      runPromptHook(mock, {
+        sessionID: "s1",
+        prompt: { text: "fix it", skills: [{ id: "other-orchestrator" }] },
+      }),
+    ).rejects.toThrow(/already has an orchestrator/);
+  });
+
+  it("warns on prompt-selected skills over the support budget in warn mode", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+    markSkillLoaded("s1", "raulmoracode-mode");
+    markSkillLoaded("s1", "code");
+    markSkillLoaded("s1", "git-workflow");
+
+    await runPromptHook(mock, {
+      sessionID: "s1",
+      prompt: {
+        text: "fix it",
+        skills: [{ id: "git-pr" }, { id: "git-merge" }],
+      },
+    });
+
+    expect(mock.instructions.get("plugin.policy.warning")).toMatch(/at most 2/);
+    expect(getLoadedSkills("s1")).toContain("git-pr");
+    expect(getLoadedSkills("s1")).toContain("git-merge");
+  });
+
+  it("rejects prompt-selected skills over the support budget in block mode", async () => {
+    const mock = createMock({ mode: "block" });
+    await plugin.setup(mock.ctx);
+    markSkillLoaded("s1", "raulmoracode-mode");
+    markSkillLoaded("s1", "code");
+    markSkillLoaded("s1", "git-workflow");
+
+    await expect(
+      runPromptHook(mock, {
+        sessionID: "s1",
+        prompt: {
+          text: "fix it",
+          skills: [{ id: "git-pr" }, { id: "git-merge" }],
+        },
+      }),
+    ).rejects.toThrow(/at most 2/);
+    expect(getLoadedSkills("s1")).toEqual(["raulmoracode-mode", "code", "git-workflow"]);
+  });
+
+  it("fails open when the skill catalog rejects", async () => {
+    const mock = createMock({ mode: "block" });
+    Object.assign(mock.ctx.skill, {
+      list: async () => {
+        throw new Error("catalog unavailable");
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, { tool: "skill", sessionID: "s1", input: { id: "other-orchestrator" } }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("fails open on depth when a session lookup rejects", async () => {
+    const mock = createMock({ maxDepth: 1 }, { sessionParents: { s1: "root" } });
+    Object.assign(mock.ctx.session, {
+      get: async () => {
+        throw new Error("session lookup failed");
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, { tool: "subagent", sessionID: "s1", input: { prompt: "review" } }),
+    ).resolves.toBeUndefined();
   });
 });

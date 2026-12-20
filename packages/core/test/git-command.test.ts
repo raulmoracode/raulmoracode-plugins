@@ -77,4 +77,83 @@ describe("parseGitCommands", () => {
   it("ignores commands that are not git or gh", () => {
     expect(parseGitCommands("pnpm typecheck")).toEqual([]);
   });
+
+  it("does not treat display flags as read-only when a write flag is present", () => {
+    expect(parse("git tag -l -d v1")).toMatchObject({
+      subcommand: "tag",
+      readOnly: false,
+      mutating: true,
+      destructive: true,
+    });
+    expect(parse("git config --show-origin --unset-all user.name")).toMatchObject({
+      subcommand: "config",
+      readOnly: false,
+      mutating: true,
+    });
+    expect(parse("gh api --method=POST repos/owner/repo")).toMatchObject({
+      kind: "gh",
+      mutating: true,
+      readOnly: false,
+    });
+    expect(parse("gh api --method GET repos/owner/repo")).toMatchObject({
+      mutating: true,
+      readOnly: false,
+    });
+  });
+
+  it("marks remote branch deletion and file-restoring commands as destructive", () => {
+    expect(parse("git push origin :old")).toMatchObject({ subcommand: "push", destructive: true });
+    expect(parse("git restore file.txt")).toMatchObject({
+      subcommand: "restore",
+      destructive: true,
+    });
+    expect(parse("git restore --staged file.txt")).toMatchObject({
+      subcommand: "restore",
+      destructive: false,
+    });
+    expect(parse("git checkout file.txt")).toMatchObject({
+      subcommand: "checkout",
+      destructive: true,
+    });
+    expect(parse("git checkout -b feat/topic")).toMatchObject({
+      subcommand: "checkout",
+      destructive: false,
+    });
+  });
+
+  it("strips wrapper prefixes and their options", () => {
+    expect(parse("sudo -u root git commit -m x")).toMatchObject({
+      subcommand: "commit",
+      mutating: true,
+    });
+    expect(parse("env -i git commit -m x")).toMatchObject({
+      subcommand: "commit",
+      mutating: true,
+    });
+    expect(parse("time -p git commit -m x")).toMatchObject({
+      subcommand: "commit",
+      mutating: true,
+    });
+    expect(parse("command -- git commit -m x")).toMatchObject({
+      subcommand: "commit",
+      mutating: true,
+    });
+    expect(parse("env -i sudo -u root git reset --hard")).toMatchObject({
+      subcommand: "reset",
+      destructive: true,
+    });
+  });
+
+  it("finds commands inside subshells and command substitutions", () => {
+    for (const command of [
+      "echo $(git reset --hard)",
+      'echo "$(git reset --hard)"',
+      "echo `git reset --hard`",
+      "(git reset --hard)",
+      "{ git reset --hard; }",
+    ]) {
+      const commands = parseGitCommands(command);
+      expect(commands.some((info) => info.subcommand === "reset" && info.destructive)).toBe(true);
+    }
+  });
 });

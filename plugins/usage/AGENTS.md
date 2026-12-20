@@ -21,11 +21,18 @@ Events are stored in `ctx.storage`. Nothing leaves the machine.
 
 ## Invariants
 
-- Never record prompt text, file content, credentials or full tool output.
+- Never record prompt text, file content, credentials or full tool output. Redact URL
+  credentials, bearer tokens and common token/key patterns in error messages before
+  truncating to 200 characters.
 - Deduplicate skill events per session so a prompt mention and a tool load count once.
+  Mark the dedupe key only after the write succeeds so a failed write can retry. Bound the
+  dedupe cache with the retention window.
 - Serialize writes through one promise chain; do not interleave read-modify-write cycles.
-- A storage failure must not fail the tool call. Usage is advisory.
-- Apply `retentionDays` and `maxEvents` on every write and on load.
+  Share one in-flight load promise and wait for pending writes before reporting.
+- A storage failure must not fail the tool call. Usage is advisory. Handle missing error
+  messages without dereferencing undefined.
+- Apply `retentionDays` and `maxEvents` on every write and on load/report. Invalid or
+  non-integer limits fall back to defaults.
 - `enabled: false` disables recording and makes `/usage` say so.
 
 ## Testing

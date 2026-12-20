@@ -23,8 +23,11 @@ This plugin adds a persistent git policy reminder and gates shell commands:
 - Use the core `parseGitCommands`; do not add a second regex parser here.
 - Read-only means the parser says read-only. Do not guess from the subcommand string.
 - A destructive command requires both `git-workflow` and `git-safe`.
-- The reminder uses `ctx.session.instructions.entry.put` once per session.
-- Errors must name the command, the missing skill and the next action.
+- The reminder uses `ctx.session.instructions.entry.put` once per session; mark it as
+  reminded only after the write succeeds so a transient failure retries.
+- Errors must name the command kind and subcommand (for example `git commit`), the missing
+  skill and the next action; never interpolate raw command arguments that may contain
+  credentials.
 - This is a guardrail, not a security boundary; document shell indirection as a gap.
 
 ## Testing

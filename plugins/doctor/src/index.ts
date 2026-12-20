@@ -14,6 +14,7 @@ interface DoctorOptions {
 
 interface PathOptions {
   rules?: Array<{ glob: string; skill: string }>;
+  invalidRules?: string[];
 }
 
 interface PolicyOptions {
@@ -34,17 +35,25 @@ export default Plugin.define({
   async setup(ctx) {
     const options = (ctx.options ?? {}) as DoctorOptions;
     const requiredSkills = Array.isArray(options.requiredSkills)
-      ? options.requiredSkills
+      ? options.requiredSkills.filter((skill): skill is string => typeof skill === "string")
       : ["raulmoracode-mode"];
 
-    registerPluginOptions(PLUGIN_ID, options);
+    registerPluginOptions(PLUGIN_ID, { requiredSkills });
 
     async function run(): Promise<string> {
       const issues: DoctorIssue[] = [];
-      const skills = (await ctx.skill.list()).data;
+      const listed = (await ctx.skill.list())?.data;
+      const skills = Array.isArray(listed) ? listed : [];
+      if (!Array.isArray(listed)) {
+        issues.push({ level: "error", message: "Skill catalog did not return a list." });
+      }
       const counts = new Map<string, number>();
 
       for (const skill of skills) {
+        if (!skill || typeof skill.id !== "string") {
+          issues.push({ level: "error", message: "Skill catalog contains an invalid entry." });
+          continue;
+        }
         counts.set(skill.id, (counts.get(skill.id) ?? 0) + 1);
 
         if (!skill.content?.trim()) {
@@ -74,6 +83,9 @@ export default Plugin.define({
 
       const pathOptions = getPluginOptions<PathOptions>("raulmoracode.path");
       const rules = pathOptions?.rules ?? [];
+      for (const message of pathOptions?.invalidRules ?? []) {
+        issues.push({ level: "error", message });
+      }
       for (const rule of rules) {
         if (!counts.has(rule.skill)) {
           issues.push({
@@ -113,7 +125,11 @@ export default Plugin.define({
             const message = error instanceof Error ? error.message : String(error);
             report = `[error] Doctor failed: ${message}`;
           }
-          await ctx.session.synthetic({ sessionID, text: report });
+          try {
+            await ctx.session.synthetic({ sessionID, text: report });
+          } catch {
+            // The command must never throw.
+          }
         },
       });
     });

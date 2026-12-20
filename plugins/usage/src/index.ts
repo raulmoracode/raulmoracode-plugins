@@ -1,5 +1,9 @@
 import { Plugin } from "@opencode/plugin";
-import { getSkillID, registerPluginOptions } from "../../../packages/core/src/index";
+import {
+  getPromptSkillIDs,
+  getSkillID,
+  registerPluginOptions,
+} from "../../../packages/core/src/index";
 
 const PLUGIN_ID = "raulmoracode.usage";
 const STORAGE_KEY = "events";
@@ -33,25 +37,22 @@ function isUsageEvent(value: unknown): value is UsageEvent {
   );
 }
 
-function promptSkillIDs(skills: unknown): string[] {
-  if (!Array.isArray(skills)) {
-    return [];
-  }
-
-  return skills.flatMap((skill) => {
-    if (typeof skill === "string") {
-      return [skill];
-    }
-    if (skill && typeof skill === "object") {
-      const id = (skill as { id?: unknown }).id;
-      return typeof id === "string" ? [id] : [];
-    }
-    return [];
-  });
+function positiveInteger(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : fallback;
 }
 
-function positiveNumber(value: unknown, fallback: number): number {
-  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : fallback;
+function sanitizeErrorMessage(message: string): string {
+  return message
+    .replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, "$1[redacted]@")
+    .replace(/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{16,}\b/g, "[redacted]")
+    .replace(/\bgithub_pat_[A-Za-z0-9_]{16,}\b/g, "[redacted]")
+    .replace(/\b(?:sk|pk|rk)-[A-Za-z0-9_-]{16,}\b/g, "[redacted]")
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, "Bearer [redacted]")
+    .replace(
+      /\b((?:token|secret|password|passwd|api[_-]?key|authorization)\s*[=:]\s*)[^\s,;]+/gi,
+      "$1[redacted]",
+    )
+    .slice(0, 200);
 }
 
 export default Plugin.define({
@@ -59,66 +60,102 @@ export default Plugin.define({
   async setup(ctx) {
     const options = (ctx.options ?? {}) as UsageOptions;
     const enabled = options.enabled !== false;
-    const retentionDays = positiveNumber(options.retentionDays, 30);
-    const maxEvents = positiveNumber(options.maxEvents, 1000);
-    const recordedSkills = new Map<string, Set<string>>();
+    const retentionDays = positiveInteger(options.retentionDays, 30);
+    const maxEvents = positiveInteger(options.maxEvents, 1000);
+    const recordedSkills = new Map<string, number>();
     let events: UsageEvent[] | null = null;
+    let loadPromise: Promise<UsageEvent[]> | null = null;
     let writeChain: Promise<void> = Promise.resolve();
 
-    registerPluginOptions(PLUGIN_ID, options);
-
-    async function load(): Promise<UsageEvent[]> {
-      if (events) {
-        return events;
-      }
-      const stored = await ctx.storage.get(STORAGE_KEY);
-      events = trim(Array.isArray(stored) ? stored.filter(isUsageEvent) : []);
-      return events;
-    }
+    registerPluginOptions(PLUGIN_ID, {
+      ...options,
+      enabled,
+      retentionDays,
+      maxEvents,
+    });
 
     function trim(list: UsageEvent[]): UsageEvent[] {
       const cutoff = Date.now() - retentionDays * DAY_MS;
       return list.filter((event) => event.at >= cutoff).slice(-maxEvents);
     }
 
-    function record(event: UsageEvent): Promise<void> {
+    async function load(): Promise<UsageEvent[]> {
+      if (events) {
+        return events;
+      }
+      if (!loadPromise) {
+        loadPromise = (async () => {
+          try {
+            const stored = await ctx.storage.get(STORAGE_KEY);
+            const loaded = Array.isArray(stored) ? stored.filter(isUsageEvent) : [];
+            if (events === null) {
+              events = trim(loaded);
+            }
+            return events ?? trim(loaded);
+          } catch {
+            return events ?? [];
+          } finally {
+            loadPromise = null;
+          }
+        })();
+      }
+      return loadPromise;
+    }
+
+    function pruneRecordedSkills(now: number): void {
+      const cutoff = now - retentionDays * DAY_MS;
+      for (const [key, at] of recordedSkills) {
+        if (at < cutoff) {
+          recordedSkills.delete(key);
+        }
+      }
+    }
+
+    function record(event: UsageEvent): Promise<boolean> {
       if (!enabled) {
-        return Promise.resolve();
+        return Promise.resolve(false);
       }
 
-      writeChain = writeChain
+      let saved = false;
+      const previous = writeChain;
+      const next = previous
         .then(async () => {
-          const list = await load();
-          list.push(event);
-          events = trim(list);
+          const current = await load();
+          const updated = trim([...current, event]);
           await ctx.storage.set(
             STORAGE_KEY,
-            events as unknown as Parameters<typeof ctx.storage.set>[1],
+            updated as unknown as Parameters<typeof ctx.storage.set>[1],
           );
+          events = updated;
+          saved = true;
         })
         .catch(() => {
           // Usage is advisory; a storage failure must not fail a tool call.
+          saved = false;
         });
-
-      return writeChain;
+      writeChain = next;
+      return next.then(() => saved);
     }
 
-    function recordSkill(
+    async function recordSkill(
       sessionID: string,
       skill: string,
       source: "prompt" | "tool",
     ): Promise<void> {
+      if (!enabled) {
+        return;
+      }
+      const now = Date.now();
+      pruneRecordedSkills(now);
       const key = `${sessionID}\0${skill}`;
-      let sessionSkills = recordedSkills.get(sessionID);
-      if (!sessionSkills) {
-        sessionSkills = new Set();
-        recordedSkills.set(sessionID, sessionSkills);
+      if (recordedSkills.has(key)) {
+        return;
       }
-      if (sessionSkills.has(key)) {
-        return Promise.resolve();
+      recordedSkills.set(key, now);
+      const saved = await record({ at: now, sessionID, type: "skill", skill, source });
+      if (!saved) {
+        recordedSkills.delete(key);
       }
-      sessionSkills.add(key);
-      return record({ at: Date.now(), sessionID, type: "skill", skill, source });
     }
 
     async function report(sessionID: string): Promise<void> {
@@ -127,7 +164,8 @@ export default Plugin.define({
         return;
       }
 
-      const list = await load();
+      await writeChain;
+      const list = trim(await load());
       if (list.length === 0) {
         await ctx.session.synthetic({ sessionID, text: "No usage recorded yet." });
         return;
@@ -173,7 +211,7 @@ export default Plugin.define({
     }
 
     await ctx.session.hook("prompt", async (event) => {
-      for (const skill of promptSkillIDs(event.prompt.skills)) {
+      for (const skill of getPromptSkillIDs(event.prompt.skills)) {
         await recordSkill(event.sessionID, skill, "prompt");
       }
     });
@@ -188,13 +226,15 @@ export default Plugin.define({
       }
 
       if (event.status === "error") {
-        const message = (event.error as { message?: string }).message ?? "Tool failed";
+        const rawMessage = (event.error as { message?: unknown } | undefined)?.message;
+        const message =
+          typeof rawMessage === "string" && rawMessage.trim() ? rawMessage : "Tool failed";
         await record({
           at: Date.now(),
           sessionID: event.sessionID,
           type: "error",
           tool: event.tool,
-          message: message.slice(0, 200),
+          message: sanitizeErrorMessage(message),
         });
       }
     });
@@ -206,9 +246,12 @@ export default Plugin.define({
         execute: async ({ sessionID }) => {
           try {
             await report(sessionID);
-          } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            await ctx.session.synthetic({ sessionID, text: `[error] Usage failed: ${message}` });
+          } catch {
+            try {
+              await ctx.session.synthetic({ sessionID, text: "[error] Usage failed." });
+            } catch {
+              // The command must never throw.
+            }
           }
         },
       });

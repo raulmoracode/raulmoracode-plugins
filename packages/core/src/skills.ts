@@ -1,6 +1,7 @@
 import type { Composition, SupportLimit } from "./types";
 
-const COMPOSITION_HEADING = /##\s+Composition\b/i;
+const COMPOSITION_HEADING = /^##\s+Composition\b[^\n]*$/im;
+const NEXT_HEADING = /^##\s+/m;
 const FENCED_YAML = /```ya?ml\s*\n([\s\S]*?)```/i;
 const KEY_VALUE = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/;
 const LIST_ITEM = /^-\s+(.+)$/;
@@ -29,15 +30,20 @@ function parseBoolean(value: string): boolean | null {
 }
 
 function parseNumber(value: string): number | null {
-  const parsed = Number.parseInt(unquote(value), 10);
-  return Number.isNaN(parsed) ? null : parsed;
+  const normalized = unquote(value);
+  if (!/^\d+$/.test(normalized)) {
+    return null;
+  }
+  return Number.parseInt(normalized, 10);
 }
 
 function parseSupportLimit(value: string): SupportLimit | null {
   const normalized = unquote(value);
   const range = normalized.match(/^(\d+)\s*-\s*(\d+)$/);
   if (range) {
-    return { min: Number.parseInt(range[1], 10), max: Number.parseInt(range[2], 10) };
+    const min = Number.parseInt(range[1], 10);
+    const max = Number.parseInt(range[2], 10);
+    return min <= max ? { min, max } : null;
   }
   const single = normalized.match(/^(\d+)$/);
   if (single) {
@@ -46,10 +52,16 @@ function parseSupportLimit(value: string): SupportLimit | null {
   return null;
 }
 
-function parseInlineList(value: string): string[] {
-  const normalized = unquote(value);
-  if (!normalized || normalized === "[]") {
+function parseInlineList(value: string): string[] | null {
+  const normalized = value.trim();
+  if (!normalized) {
     return [];
+  }
+  if (normalized === "[]") {
+    return [];
+  }
+  if (normalized.startsWith("[") !== normalized.endsWith("]")) {
+    return null;
   }
   if (normalized.startsWith("[") && normalized.endsWith("]")) {
     return normalized
@@ -58,7 +70,7 @@ function parseInlineList(value: string): string[] {
       .map((item) => unquote(item))
       .filter(Boolean);
   }
-  return [normalized];
+  return [unquote(normalized)];
 }
 
 export function parseComposition(content: string | undefined | null): Composition | null {
@@ -71,9 +83,14 @@ export function parseComposition(content: string | undefined | null): Compositio
     return null;
   }
 
-  const section = content.slice(heading.index + heading[0].length);
+  const afterHeading = content.slice(heading.index + heading[0].length);
+  const nextHeading = NEXT_HEADING.exec(afterHeading);
+  const section = nextHeading ? afterHeading.slice(0, nextHeading.index) : afterHeading;
   const yaml = FENCED_YAML.exec(section);
   if (!yaml) {
+    return null;
+  }
+  if (section.slice(0, yaml.index).trim().length > 0) {
     return null;
   }
 
@@ -83,6 +100,7 @@ export function parseComposition(content: string | undefined | null): Compositio
   let maxDepth: number | null = null;
   let supports: string[] = [];
   let currentKey: string | null = null;
+  let recognized = 0;
 
   for (const rawLine of yaml[1].split(/\r?\n/)) {
     const line = rawLine.trim();
@@ -91,38 +109,75 @@ export function parseComposition(content: string | undefined | null): Compositio
     }
 
     const listItem = LIST_ITEM.exec(line);
-    if (listItem && currentKey === "supports") {
+    if (listItem) {
+      if (currentKey !== "supports") {
+        return null;
+      }
       supports.push(unquote(listItem[1]));
       continue;
     }
 
     const keyValue = KEY_VALUE.exec(line);
     if (!keyValue) {
-      continue;
+      return null;
     }
 
     currentKey = keyValue[1];
     const value = keyValue[2].trim();
 
     switch (currentKey) {
-      case "role":
-        role = unquote(value) || null;
+      case "role": {
+        const parsed = unquote(value);
+        if (!parsed) {
+          return null;
+        }
+        role = parsed;
+        recognized += 1;
         break;
-      case "direct-invocation":
-        directInvocation = parseBoolean(value);
+      }
+      case "direct-invocation": {
+        const parsed = parseBoolean(value);
+        if (parsed === null) {
+          return null;
+        }
+        directInvocation = parsed;
+        recognized += 1;
         break;
-      case "support-limit":
-        supportLimit = parseSupportLimit(value);
+      }
+      case "support-limit": {
+        const parsed = parseSupportLimit(value);
+        if (!parsed) {
+          return null;
+        }
+        supportLimit = parsed;
+        recognized += 1;
         break;
-      case "max-depth":
-        maxDepth = parseNumber(value);
+      }
+      case "max-depth": {
+        const parsed = parseNumber(value);
+        if (parsed === null) {
+          return null;
+        }
+        maxDepth = parsed;
+        recognized += 1;
         break;
-      case "supports":
-        supports = parseInlineList(value);
+      }
+      case "supports": {
+        const parsed = parseInlineList(value);
+        if (parsed === null) {
+          return null;
+        }
+        supports = parsed;
+        recognized += 1;
         break;
+      }
       default:
         break;
     }
+  }
+
+  if (recognized === 0) {
+    return null;
   }
 
   return { role, directInvocation, supportLimit, maxDepth, supports };

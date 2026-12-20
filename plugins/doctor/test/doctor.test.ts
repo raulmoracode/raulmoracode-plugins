@@ -93,4 +93,45 @@ describe("doctor plugin", () => {
     );
     expect(report).toContain("Skill code appears 2 times.");
   });
+
+  it("reports invalid path rules registered by the path plugin", async () => {
+    registerPluginOptions("raulmoracode.path", {
+      rules: [],
+      invalidRules: ["Path rule #1 is invalid: expected an object."],
+    });
+
+    const report = await runDoctor(createMock());
+    expect(report).toContain("Path rule #1 is invalid: expected an object.");
+  });
+
+  it("reports the normalized policy mode", async () => {
+    registerPluginOptions("raulmoracode.policy", { mode: "block" });
+
+    const report = await runDoctor(createMock());
+    expect(report).toContain("Policy mode: block.");
+  });
+
+  it("never throws when sending the report fails", async () => {
+    const mock = createMock();
+    Object.assign(mock.ctx.session, {
+      synthetic: async () => {
+        throw new Error("transport failed");
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    const command = mock.commands.get("doctor");
+    await expect(command?.execute({ sessionID: "s1" })).resolves.toBeUndefined();
+  });
+
+  it("reports catalog failures as an error message", async () => {
+    const mock = createMock();
+    Object.assign(mock.ctx.skill, {
+      list: async () => {
+        throw new Error("catalog down");
+      },
+    });
+    const report = await runDoctor(mock);
+    expect(report).toContain("[error] Doctor failed: catalog down");
+  });
 });

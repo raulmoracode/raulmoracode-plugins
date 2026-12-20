@@ -1,6 +1,7 @@
 import { isApproved, resetSessionStore } from "@raulmoracode/opencode-core";
 import {
   createMockContext,
+  runContextHook,
   runPromptHook,
   runToolAfter,
   runToolBefore,
@@ -8,10 +9,8 @@ import {
 import { beforeEach, describe, expect, it } from "vitest";
 import plugin from "../src/index";
 
-function createMock() {
-  return createMockContext({
-    skills: [{ id: "raulmoracode-mode", content: "# Skill: raulmoracode-mode" }],
-  });
+function createMock(skills = [{ id: "raulmoracode-mode", content: "# Skill: raulmoracode-mode" }]) {
+  return createMockContext({ skills });
 }
 
 describe("require plugin", () => {
@@ -78,5 +77,53 @@ describe("require plugin", () => {
     await runToolBefore(mock, event);
 
     expect(event.input.prompt).toBe("@raulmoracode-mode\n\nreview the diff");
+  });
+
+  it("does not approve when the orchestrator skill is missing", async () => {
+    const mock = createMock([]);
+    await plugin.setup(mock.ctx);
+
+    const event = { sessionID: "s1", prompt: { text: "fix it", skills: [] } };
+    await runPromptHook(mock, event);
+
+    expect(isApproved("s1")).toBe(false);
+    await expect(
+      runToolBefore(mock, { tool: "write", sessionID: "s1", input: { path: "src/index.ts" } }),
+    ).rejects.toThrow(/requires the raulmoracode-mode skill/);
+  });
+
+  it("injects context once for concurrent context calls", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    const events = [
+      { sessionID: "s4", system: [] as Array<{ type: string; text: string }> },
+      { sessionID: "s4", system: [] as Array<{ type: string; text: string }> },
+    ];
+    await Promise.all(events.map((event) => runContextHook(mock, event)));
+
+    const injected = events.flatMap((event) => event.system);
+    expect(injected).toHaveLength(1);
+    expect(injected[0]?.text).toMatch(/mandatory_skill/);
+    expect(isApproved("s4")).toBe(true);
+  });
+
+  it("fails open with a warning when the skill catalog rejects", async () => {
+    const mock = createMock();
+    Object.assign(mock.ctx.skill, {
+      list: async () => {
+        throw new Error("catalog unavailable");
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    const contextEvent = { sessionID: "s5", system: [] as Array<{ type: string; text: string }> };
+    await expect(runContextHook(mock, contextEvent)).resolves.toBeUndefined();
+    expect(contextEvent.system[0]?.text).toMatch(/requires the raulmoracode-mode skill/);
+    expect(isApproved("s5")).toBe(false);
+
+    const promptEvent = { sessionID: "s5", prompt: { text: "fix it", skills: [] } };
+    await expect(runPromptHook(mock, promptEvent)).resolves.toBeUndefined();
+    expect(isApproved("s5")).toBe(false);
   });
 });

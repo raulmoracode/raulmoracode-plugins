@@ -12,8 +12,8 @@ It reports:
 - skills with no content;
 - malformed `## Composition` blocks;
 - required skills that are missing;
-- `path` rules that reference unknown skills;
-- active plugins, the policy mode and the number of path rules.
+- invalid `path` rule configuration and rules that reference unknown skills;
+- active plugins, the normalized policy mode and the number of valid path rules.
 
 ## Configuration
 

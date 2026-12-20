@@ -4,7 +4,7 @@ import {
   MUTATING_TOOLS,
   matchGlob,
   registerPluginOptions,
-  relativeToolPath,
+  relativeToolPaths,
   SkillCatalog,
   trackPromptSkills,
   trackToolResult,
@@ -22,21 +22,43 @@ interface PathOptions {
   rules?: PathRule[];
 }
 
-function normalizeRules(value: unknown): PathRule[] {
+interface NormalizedRules {
+  rules: PathRule[];
+  invalidRules: string[];
+}
+
+function normalizeRules(value: unknown): NormalizedRules {
+  if (value === undefined) {
+    return { rules: [], invalidRules: [] };
+  }
   if (!Array.isArray(value)) {
-    return [];
+    return { rules: [], invalidRules: ["Path rules must be an array."] };
   }
 
-  return value.flatMap((entry) => {
+  const rules: PathRule[] = [];
+  const invalidRules: string[] = [];
+
+  value.forEach((entry, index) => {
     if (!entry || typeof entry !== "object") {
-      return [];
+      invalidRules.push(`Path rule #${index + 1} is invalid: expected an object.`);
+      return;
     }
     const rule = entry as { glob?: unknown; skill?: unknown };
-    if (typeof rule.glob !== "string" || typeof rule.skill !== "string") {
-      return [];
+    if (
+      typeof rule.glob !== "string" ||
+      !rule.glob.trim() ||
+      typeof rule.skill !== "string" ||
+      !rule.skill.trim()
+    ) {
+      invalidRules.push(
+        `Path rule #${index + 1} is invalid: expected non-empty string glob and skill.`,
+      );
+      return;
     }
-    return [{ glob: rule.glob, skill: rule.skill }];
+    rules.push({ glob: rule.glob.trim(), skill: rule.skill.trim() });
   });
+
+  return { rules, invalidRules };
 }
 
 export default Plugin.define({
@@ -44,10 +66,10 @@ export default Plugin.define({
   async setup(ctx) {
     const options = (ctx.options ?? {}) as PathOptions;
     const mode = options.mode === "block" ? "block" : "warn";
-    const rules = normalizeRules(options.rules);
+    const { rules, invalidRules } = normalizeRules(options.rules);
     const catalog = new SkillCatalog(ctx);
 
-    registerPluginOptions(PLUGIN_ID, { mode, rules });
+    registerPluginOptions(PLUGIN_ID, { mode, rules, invalidRules });
 
     async function warn(sessionID: string, message: string): Promise<void> {
       try {
@@ -62,6 +84,7 @@ export default Plugin.define({
     }
 
     await ctx.session.hook("prompt", (event) => {
+      catalog.invalidate();
       trackPromptSkills(event.sessionID, event.prompt.skills ?? []);
     });
 
@@ -70,32 +93,42 @@ export default Plugin.define({
         return;
       }
 
-      const filePath = relativeToolPath(event.input, ctx.location.directory);
-      if (!filePath) {
+      const filePaths = relativeToolPaths(event.input, ctx.location.directory);
+      if (filePaths.length === 0) {
         return;
       }
 
-      const rule = rules.find((entry) => matchGlob(filePath, entry.glob));
-      if (!rule) {
+      const matchedRules: PathRule[] = [];
+      const seenRules = new Set<PathRule>();
+      for (const filePath of filePaths) {
+        const rule = rules.find((entry) => matchGlob(filePath, entry.glob));
+        if (rule && !seenRules.has(rule)) {
+          seenRules.add(rule);
+          matchedRules.push(rule);
+        }
+      }
+      if (matchedRules.length === 0) {
         return;
       }
 
-      if (hasLoadedSkill(event.sessionID, rule.skill)) {
-        return;
+      for (const rule of matchedRules) {
+        if (hasLoadedSkill(event.sessionID, rule.skill)) {
+          continue;
+        }
+
+        const knownSkill = await catalog.get(rule.skill);
+        const message = knownSkill
+          ? `This file matches ${rule.glob} and requires the ${rule.skill} skill. ` +
+            `Load it with skill({ id: "${rule.skill}" }) and retry.`
+          : `Path rule ${rule.glob} references unknown skill ${rule.skill}. ` +
+            "Update .opencode/opencode.json or the path plugin options.";
+
+        if (mode === "block" && knownSkill) {
+          throw new Error(message);
+        }
+
+        await warn(event.sessionID, message);
       }
-
-      const knownSkill = await catalog.get(rule.skill);
-      const message = knownSkill
-        ? `This file matches ${rule.glob} and requires the ${rule.skill} skill. ` +
-          `Load it with skill({ id: "${rule.skill}" }) and retry.`
-        : `Path rule ${rule.glob} references unknown skill ${rule.skill}. ` +
-          "Update .opencode/opencode.json or the path plugin options.";
-
-      if (mode === "block" && knownSkill) {
-        throw new Error(message);
-      }
-
-      await warn(event.sessionID, message);
     });
 
     await ctx.tool.hook("execute.after", (event) => {

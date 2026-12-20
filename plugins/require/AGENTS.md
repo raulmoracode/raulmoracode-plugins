@@ -31,10 +31,17 @@ It has three responsibilities:
 - Approval and loaded-skill state live in the core session store. Do not add a second
   in-memory copy inside this plugin.
 - The prompt hook must be idempotent: do not add the mention twice.
+- The prompt hook only approves the session when the orchestrator skill content resolves;
+  a missing skill or a failing catalog leaves the session unapproved and blocks writes.
 - The tool gate must not block `skill` calls that load the orchestrator, or the session can
   never become approved.
-- Approval happens after a successful `skill` load, from the prompt hook, or when the
-  context hook injects the orchestrator. Do not approve on a failed load.
+- Approval happens after a successful `skill` load, from the prompt hook when the
+  orchestrator content exists, or when the context hook injects the orchestrator. Do not
+  approve on a failed load.
+- The context hook catches catalog failures, injects a fallback warning and must not add
+  the mandatory skill twice for concurrent context events.
+- Refresh the cached orchestrator content on each prompt so a skill update is picked up on
+  the next turn.
 - The plugin must not require network access during `setup`.
 - Errors must name the skill and the action the caller should take.
 

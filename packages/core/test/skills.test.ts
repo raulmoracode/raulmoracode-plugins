@@ -59,7 +59,7 @@ supports:
     expect(parseComposition(undefined)).toBeNull();
   });
 
-  it("ignores invalid values instead of throwing", () => {
+  it("returns null for malformed composition values", () => {
     const composition = parseComposition(`## Composition
 
 \`\`\`yaml
@@ -68,8 +68,48 @@ support-limit: many
 max-depth: deep
 \`\`\`
 `);
-    expect(composition?.role).toBeNull();
-    expect(composition?.supportLimit).toBeNull();
-    expect(composition?.maxDepth).toBeNull();
+    expect(composition).toBeNull();
+  });
+
+  it("returns null for malformed syntax and ignores later YAML sections", () => {
+    expect(
+      parseComposition(`## Composition
+
+\`\`\`yaml
+role orchestrator
+\`\`\`
+`),
+    ).toBeNull();
+    expect(
+      parseComposition(`## Composition
+
+No fence.
+
+## Example
+
+\`\`\`yaml
+role: orchestrator
+\`\`\`
+`),
+    ).toBeNull();
+  });
+
+  it("rejects fractional and trailing-garbage numbers", () => {
+    expect(
+      parseComposition(`## Composition
+
+\`\`\`yaml
+max-depth: 1.9
+\`\`\`
+`),
+    ).toBeNull();
+    expect(
+      parseComposition(`## Composition
+
+\`\`\`yaml
+max-depth: 1abc
+\`\`\`
+`),
+    ).toBeNull();
   });
 });
