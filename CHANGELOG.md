@@ -9,6 +9,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- `pnpm check:manifests` validates plugin manifests, entrypoints, packaged `files`,
+  Desktop `plugin.toml` fields and unique plugin ids, plus the `.opencode/opencode.json`
+  plugin list. `scripts/check-release.mjs` guards `v*` release tags against every
+  published plugin version and runs before publishing in the release workflow.
 - OpenCode Desktop GUI parts (`./gui-experimental`): `desktop-sidebar` combines Context
   usage, Session Tokens, Skills and GitHub in one session-sidebar panel that opens
   automatically with the sidebar; `vscode`, `links` and `repository` add direct action

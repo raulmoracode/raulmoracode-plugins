@@ -23,7 +23,9 @@ copying shared tooling into every project that uses it.
 ├── plugins/                       # one package per plugin (server and Desktop GUI)
 ├── scripts/
 │   ├── build.mjs                  # esbuild plugin bundles
-│   └── check-gui.mjs              # esbuild check for Desktop GUI entries
+│   ├── check-gui.mjs              # esbuild check for Desktop GUI entries
+│   ├── check-manifests.mjs        # plugin manifest and config consistency check
+│   └── check-release.mjs          # release tag and published version guard
 ├── package.json                   # workspace scripts and shared dev tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
 ├── tsconfig.base.json             # shared TypeScript compiler options
@@ -301,8 +303,12 @@ direction is always plugins -> core; the core never imports a plugin.
 Biome is the formatter and linter. `pnpm lint` checks the repository, `pnpm lint:fix`
 applies safe fixes and `pnpm format` rewrites formatting. `pnpm typecheck` checks the
 workspace, `pnpm test` runs the Vitest suite, `pnpm check:gui` bundles every
-`plugins/*/gui/init.ts` with esbuild for the browser without writing output, and
-`pnpm build` bundles the plugins. `pnpm check` runs all five.
+`plugins/*/gui/init.ts` with esbuild for the browser without writing output,
+`pnpm check:manifests` validates plugin manifests, entrypoints, `files`, Desktop
+`plugin.toml` files, unique plugin ids and the `.opencode/opencode.json` plugin list, and
+`pnpm build` bundles the plugins. `pnpm check` runs all six. `node
+scripts/check-release.mjs [tag]` validates published package versions and, when given a
+`v*` tag, requires every published plugin version to match it.
 
 `.node-version` pins the Node version used locally and in CI. `.editorconfig` and
 `.vscode/settings.json` keep editors aligned with the same rules.
@@ -326,14 +332,16 @@ characters.
 ## CI/CD
 
 CI runs `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`,
-`pnpm check:gui` and `pnpm build` on every pull request and on `main`. The workflow is
-`.github/workflows/ci.yml`.
+`pnpm check:gui`, `pnpm check:manifests` and `pnpm build` on every pull request and on
+`main`. The workflow is `.github/workflows/ci.yml`.
 
-Releases are tag-driven. A `v*` tag or a manual dispatch runs `pnpm check` (including the
-GUI check and build) and publishes the public plugin packages to npm with provenance. The
-private `packages/core` is bundled into each plugin and is not published. Publishing
-requires the `NPM_TOKEN` repository secret. The workflow is
-`.github/workflows/release.yml`.
+Releases are tag-driven. On a `v*` tag the workflow first runs
+`scripts/check-release.mjs <tag>` so the tag must equal the `package.json` version of
+every published plugin, then runs `pnpm check` and publishes the public plugin packages to
+npm with provenance. A manual dispatch validates the package versions, skips the tag
+comparison, runs `pnpm check` and publishes the current package versions. The private
+`packages/core` is bundled into each plugin and is not published. Publishing requires the
+`NPM_TOKEN` repository secret. The workflow is `.github/workflows/release.yml`.
 
 Dependabot checks npm dependencies and GitHub Actions weekly. It groups npm minor and
 patch updates into one pull request and keeps npm major updates separate; GitHub Actions

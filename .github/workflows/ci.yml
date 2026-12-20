@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, typecheck, test, GUI check and build
+    name: Lint, typecheck, test, GUI check, manifest check and build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -48,6 +48,9 @@ jobs:
 
       - name: Check GUI
         run: pnpm check:gui
+
+      - name: Check manifests
+        run: pnpm check:manifests
 
       - name: Build
         run: pnpm build
