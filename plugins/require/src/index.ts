@@ -2,17 +2,20 @@ import { Plugin } from "@opencode/plugin";
 import {
   getSkillID,
   isApproved,
+  locationScope,
   MUTATING_TOOLS,
   markApproved,
   markSkillLoaded,
   mentionsSkill,
   PROMPT_FIELDS,
   prefixTextFields,
+  recordDiagnostic,
   SUBAGENT_TOOLS,
   trackToolResult,
 } from "../../../packages/core/src/index";
 
 const ORCHESTRATOR = "raulmoracode-mode";
+const PLUGIN_ID = "raulmoracode.require";
 
 function mentionsOrchestrator(text: string): boolean {
   return mentionsSkill(text, ORCHESTRATOR);
@@ -21,6 +24,7 @@ function mentionsOrchestrator(text: string): boolean {
 export default Plugin.define({
   id: "raulmoracode.require",
   async setup(ctx) {
+    const scope = locationScope(ctx);
     let orchestratorContent: string | null = null;
     let orchestratorPromise: Promise<string | null> | null = null;
     const injecting = new Set<string>();
@@ -43,7 +47,13 @@ export default Plugin.define({
           }
           orchestratorContent = skill.content;
           return orchestratorContent;
-        } catch {
+        } catch (error) {
+          recordDiagnostic(
+            PLUGIN_ID,
+            `Could not load the skill catalog for ${ORCHESTRATOR}; failing closed`,
+            error,
+            scope,
+          );
           return null;
         } finally {
           orchestratorPromise = null;

@@ -46,7 +46,7 @@ importers:
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
 
   packages/core:
-    dependencies:
+    devDependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
         version: 2.5.1(redis@6.4.0)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
@@ -54,21 +54,19 @@ importers:
   plugins/desktop-sidebar: {}
 
   plugins/doctor:
-    dependencies:
+    devDependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
         version: 2.5.1(redis@6.4.0)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
-    devDependencies:
       '@raulmoracode/opencode-core':
         specifier: workspace:*
         version: link:../../packages/core
 
   plugins/git:
-    dependencies:
+    devDependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
         version: 2.5.1(redis@6.4.0)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
-    devDependencies:
       '@raulmoracode/opencode-core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -78,21 +76,19 @@ importers:
   plugins/links: {}
 
   plugins/path:
-    dependencies:
+    devDependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
         version: 2.5.1(redis@6.4.0)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
-    devDependencies:
       '@raulmoracode/opencode-core':
         specifier: workspace:*
         version: link:../../packages/core
 
   plugins/policy:
-    dependencies:
+    devDependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
         version: 2.5.1(redis@6.4.0)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
-    devDependencies:
       '@raulmoracode/opencode-core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -102,11 +98,10 @@ importers:
   plugins/repository: {}
 
   plugins/require:
-    dependencies:
+    devDependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
         version: 2.5.1(redis@6.4.0)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
-    devDependencies:
       '@raulmoracode/opencode-core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -114,11 +109,10 @@ importers:
   plugins/terminal: {}
 
   plugins/usage:
-    dependencies:
+    devDependencies:
       '@opencode/plugin':
         specifier: 'catalog:'
         version: 2.5.1(redis@6.4.0)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
-    devDependencies:
       '@raulmoracode/opencode-core':
         specifier: workspace:*
         version: link:../../packages/core

@@ -25,7 +25,9 @@ This plugin maps file globs to skills and checks mutating file tools against the
   and move targets), not a single path field.
 - A rule that references an unknown skill must warn and allow, never block.
 - Invalid or incomplete rules must not be silently dropped; register their diagnostics so
-  `doctor` reports them.
+  `doctor` reports them. Discarded invalid `mode` values, failed warning writes and skill
+  catalog failures are recorded with `recordDiagnostic` and `locationScope(ctx)` while
+  keeping the fail-open behavior.
 - `mode` defaults to `warn`. Blocking is opt-in.
 - Successful skill loads are recorded in the core `execute.after` hook.
 - Warnings use `ctx.session.instructions.entry.put`; a storage failure must not fail the

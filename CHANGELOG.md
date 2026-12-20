@@ -13,6 +13,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   Desktop `plugin.toml` fields and unique plugin ids, plus the `.opencode/opencode.json`
   plugin list. `scripts/check-release.mjs` guards `v*` release tags against every
   published plugin version and runs before publishing in the release workflow.
+- `doctor` reports discarded invalid option values and recorded advisory failures as
+  `[warn]` diagnostics scoped to the current location, including invalid `policy`, `path`,
+  `usage`, `git` and `doctor` options and catalog, storage, session-lookup and warning-write
+  failures that keep fail-open behavior. Desktop-only `links` and `desktop-sidebar`
+  options surface discarded entries in a warning toast because they run outside `/doctor`.
 - OpenCode Desktop GUI parts (`./gui-experimental`): `desktop-sidebar` combines Context
   usage, Session Tokens, Skills and GitHub in one session-sidebar panel that opens
   automatically with the sidebar; `vscode`, `links` and `repository` add direct action
@@ -53,6 +58,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The `terminal` Desktop plugin opens the session folder in a new iTerm2 window, falling
   back to macOS Terminal, from a direct sidebar-header button placed before VS Code.
 
+### Changed
+
+- Published server plugins declare `@opencode/plugin` as an optional peer dependency
+  with a matching dev dependency instead of a production dependency, so installing a
+  plugin no longer pulls in the OpenCode SDK tooling tree.
+
 ### Removed
 
 - The terminal-sidebar plugins (`context`, `tokens`, `skills`, `branch`) and
@@ -60,6 +71,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Core plugin option and diagnostic registries are scoped by `locationScope(ctx)` so
+  multiple OpenCode locations in one server process do not overwrite each other; per-
+  session state stays keyed by session ID.
+- `vscode` path resolution now matches the macOS-only plugin contract: only absolute
+  POSIX session directories are accepted, and the unused relative subpath and Windows
+  path logic was removed.
+- Removed unused `resolveToolPath`, `relativeToolPath` and `matchAnyGlob` helpers from
+  `packages/core`.
 - `terminal` and `vscode` declare `os = ["macos"]` in their manifests so Desktop does
   not load them on unsupported platforms.
 - Server plugins now share one core runtime (session store and plugin option registry)
@@ -133,6 +152,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- Desktop GUI entries (`plugins/*/gui`) are included in each GUI package's strict
+  TypeScript check through the shared ambient Desktop runtime declarations in
+  `types/desktop-gui.d.ts`, so `pnpm typecheck` covers GUI code and `pnpm check:gui`
+  still validates the bundles.
 - The `repository` Desktop button uses the provided repository icon in `icons/github.svg`.
 - The `desktop-sidebar` README documents the `ignore` and `showOrchestrator` options.
 - `usage` redacts underscore-prefixed token/secret keys and Basic/Bearer authorization

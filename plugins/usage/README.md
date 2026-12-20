@@ -35,7 +35,9 @@ are replaced with `[redacted]` before an error message is stored.
 ```
 
 `enabled` defaults to `true`, `retentionDays` to `30` and `maxEvents` to `1000`.
-Set `enabled: false` to stop recording.
+Set `enabled: false` to stop recording. Invalid option values fall back to these defaults
+and are recorded as `[warn]` diagnostics reported by `doctor`; storage read/write failures
+are recorded as diagnostics too without failing the tool call.
 
 ## Package
 

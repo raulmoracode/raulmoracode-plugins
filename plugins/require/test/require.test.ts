@@ -1,4 +1,11 @@
-import { isApproved, markSkillLoaded, resetSessionStore } from "@raulmoracode/opencode-core";
+import {
+  getDiagnostics,
+  isApproved,
+  locationScope,
+  markSkillLoaded,
+  resetDiagnostics,
+  resetSessionStore,
+} from "@raulmoracode/opencode-core";
 import {
   createMockContext,
   runContextHook,
@@ -16,6 +23,7 @@ function createMock(skills = [{ id: "raulmoracode-mode", content: "# Skill: raul
 describe("require plugin", () => {
   beforeEach(() => {
     resetSessionStore();
+    resetDiagnostics();
   });
 
   it("prefixes prompts and approves the session", async () => {
@@ -142,6 +150,9 @@ describe("require plugin", () => {
     await expect(runPromptHook(mock, promptEvent)).resolves.toBeUndefined();
     expect(promptEvent.prompt.text).toBe("@raulmoracode-mode\n\nfix it");
     expect(isApproved("s5")).toBe(false);
+    expect(getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message)).toContain(
+      "Could not load the skill catalog for raulmoracode-mode; failing closed: catalog unavailable",
+    );
   });
 
   it("blocks mutating tools when the skill catalog rejects", async () => {

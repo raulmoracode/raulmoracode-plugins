@@ -29,6 +29,8 @@ copying shared tooling into every project that uses it.
 ├── package.json                   # workspace scripts and shared dev tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
 ├── tsconfig.base.json             # shared TypeScript compiler options
+├── types/
+│   └── desktop-gui.d.ts           # ambient Desktop GUI runtime declarations
 ├── ARCHITECTURE.md
 ├── CONTRIBUTING.md
 └── README.md
@@ -186,8 +188,11 @@ the session. Shell commands and read-only tools are not gated.
 
 `plugins/doctor` registers `/doctor`, an offline validation command. It checks duplicate
 skill IDs, missing content, malformed composition blocks, required skills and path rules,
-then reports the active plugins and policy mode. It reads the options registered by the
-other plugins in `packages/core`; load it after `policy` and `path` so those options exist.
+reports discarded invalid options and recorded advisory failures as `[warn]` diagnostics for
+its location, then reports the active plugins and policy mode. It reads the options and
+diagnostics registered by the other server plugins in `packages/core`; load it after
+`policy` and `path` so those options exist. Desktop GUI-only plugins run in the Desktop
+process outside `/doctor` and surface discarded option entries in a warning toast instead.
 
 ## usage
 
@@ -278,9 +283,11 @@ and GUI code.
 - `minimumReleaseAge: 1440` delays newly published versions by one day as a supply-chain
   safeguard.
 - TypeScript and Node types are root development dependencies. Server plugins declare
-  the OpenCode plugin SDK because it is part of that package's public surface; OpenCode
-  provides the runtime copy. Desktop GUI-only packages rely on the Desktop runtime and
-  declare no SDK dependency.
+  the OpenCode plugin SDK (`@opencode/plugin`) as an optional peer dependency, with a
+  matching dev dependency for typecheck and build; OpenCode provides the runtime copy,
+  and the optional peer keeps npm/pnpm from installing the SDK tree for consumers.
+  `packages/core` declares the same shape because it imports SDK types. Desktop GUI-only
+  packages rely on the Desktop runtime and declare no SDK dependency.
 - The root package stays private. Plugin packages can be published independently.
 
 ## Shared core
@@ -291,7 +298,17 @@ and GUI code.
 - A cached skill catalog and the `## Composition` parser.
 - Glob matching and tool input normalization.
 - Git and GitHub command classification.
-- A plugin option registry and a mock context for tests.
+- A plugin option registry, a bounded credential-redacted diagnostics registry scoped by
+  `locationScope(ctx)` for `/doctor`, and a mock context for tests.
+
+OpenCode can host several location runtimes (projects or workspaces) in one server
+process, and every plugin bundle shares the core runtime on `globalThis`. Per-location
+state such as the plugin option and diagnostic registries is keyed by the plugin
+instance's `ctx.location` (project ID, workspace ID and directory), while per-session state
+is keyed by the globally unique session ID because a plugin instance can receive events
+for sessions outside its own location. Diagnostics and discarded option warnings are
+non-blocking: plugins keep their documented fail-open behavior and `/doctor` reports the
+recorded entries for its own location as `[warn]` lines.
 
 Server plugins that use shared code depend on `@raulmoracode/opencode-core` as a workspace
 dev dependency. The core is private and bundled into each server plugin at build time, so
@@ -302,13 +319,14 @@ direction is always plugins -> core; the core never imports a plugin.
 
 Biome is the formatter and linter. `pnpm lint` checks the repository, `pnpm lint:fix`
 applies safe fixes and `pnpm format` rewrites formatting. `pnpm typecheck` checks the
-workspace, `pnpm test` runs the Vitest suite, `pnpm check:gui` bundles every
-`plugins/*/gui/init.ts` with esbuild for the browser without writing output,
-`pnpm check:manifests` validates plugin manifests, entrypoints, `files`, Desktop
-`plugin.toml` files, unique plugin ids and the `.opencode/opencode.json` plugin list, and
-`pnpm build` bundles the plugins. `pnpm check` runs all six. `node
-scripts/check-release.mjs [tag]` validates published package versions and, when given a
-`v*` tag, requires every published plugin version to match it.
+workspace including `plugins/*/gui` against `types/desktop-gui.d.ts`, `pnpm test` runs
+the Vitest suite, `pnpm check:gui` bundles every `plugins/*/gui/init.ts` with esbuild
+for the browser without writing output, `pnpm check:manifests` validates plugin
+manifests, entrypoints, `files`, Desktop `plugin.toml` files, unique plugin ids and the
+`.opencode/opencode.json` plugin list, and `pnpm build` bundles the plugins.
+`pnpm check` runs all six. `node scripts/check-release.mjs [tag]` validates published
+package versions and, when given a `v*` tag, requires every published plugin version to
+match it.
 
 `.node-version` pins the Node version used locally and in CI. `.editorconfig` and
 `.vscode/settings.json` keep editors aligned with the same rules.

@@ -8,9 +8,9 @@ export default plugin.defineWindow((ctx) => {
   const Process = ctx.GetService("Process");
   const Toast = ctx.GetService("Toast");
   const changed = ctx.CreateSignal();
-  const busy = new Set();
+  const busy = new Set<string>();
 
-  async function run(program, args) {
+  async function run(program: string, args: readonly string[]) {
     try {
       return await Process.RunAsync({
         program,
@@ -22,7 +22,7 @@ export default plugin.defineWindow((ctx) => {
     }
   }
 
-  function resultMessage(result) {
+  function resultMessage(result: GuiProcessResult | null) {
     if (!result) {
       return "";
     }
@@ -33,7 +33,7 @@ export default plugin.defineWindow((ctx) => {
     return typeof result.stderr === "string" ? result.stderr.trim() : "";
   }
 
-  async function launch(targetPath) {
+  async function launch(targetPath: string) {
     const cli = await run("code", [targetPath]);
     if (cli?.ok) {
       return;
@@ -48,7 +48,7 @@ export default plugin.defineWindow((ctx) => {
     );
   }
 
-  async function openInVSCode(targetKey, directory) {
+  async function openInVSCode(targetKey: string, directory: string) {
     if (busy.has(targetKey)) {
       return;
     }
@@ -57,7 +57,7 @@ export default plugin.defineWindow((ctx) => {
     changed.Fire();
 
     try {
-      const targetPath = resolveTargetPath(undefined, directory);
+      const targetPath = resolveTargetPath(directory);
       if (!targetPath) {
         throw new Error("the session folder could not be resolved");
       }

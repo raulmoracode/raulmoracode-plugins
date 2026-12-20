@@ -33,7 +33,8 @@ A pnpm workspace of OpenCode plugins.
 │   └── check-release.mjs          # release tag and published version guard
 ├── package.json                   # workspace scripts and shared tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
-└── tsconfig.base.json             # shared TypeScript settings
+├── tsconfig.base.json             # shared TypeScript settings
+└── types/                         # ambient Desktop GUI runtime declarations
 ```
 
 Each directory under `plugins/` is an independent plugin package. A server plugin's
@@ -82,8 +83,12 @@ each package's `README.md`.
      "files": ["dist"],
      "license": "MIT",
      "scripts": { "typecheck": "tsc --project tsconfig.json" },
-     "dependencies": { "@opencode/plugin": "catalog:" },
-     "devDependencies": { "@raulmoracode/opencode-core": "workspace:*" }
+     "peerDependencies": { "@opencode/plugin": "catalog:" },
+     "peerDependenciesMeta": { "@opencode/plugin": { "optional": true } },
+     "devDependencies": {
+       "@opencode/plugin": "catalog:",
+       "@raulmoracode/opencode-core": "workspace:*"
+     }
    }
    ```
 

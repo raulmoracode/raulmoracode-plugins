@@ -1,4 +1,5 @@
 import ui from "@opencode/ui";
+import type { IssueInfo, LabelInfo, PullRequestInfo } from "../src/logic.ts";
 import {
   checkStatusTone,
   compareArgs,
@@ -28,6 +29,48 @@ import {
   refreshDirectoriesForVisibleSidebar,
   visiblePullRequest,
 } from "../src/logic.ts";
+import type { PullRequestsController } from "./pull-requests";
+
+type Subscribe = <Event>(
+  signal: GuiEventSignal<Event>,
+  handler: (event: Event) => void,
+) => GuiSignalConnection;
+
+interface GitHubDeps {
+  readonly Server: GuiServices["Server"];
+  readonly Sessions: GuiServices["Sessions"];
+  readonly Layout: GuiServices["Layout"];
+  readonly System: GuiServices["System"];
+  readonly Toast: GuiServices["Toast"];
+  readonly run: (
+    program: string,
+    args: readonly string[],
+    directory: string,
+  ) => Promise<GuiProcessResult | null>;
+  readonly subscribe: Subscribe;
+  readonly isDisposed: () => boolean;
+  readonly notify: () => void;
+  readonly epochFor: (directory: string) => number;
+  readonly bumpEpoch: (directory: string) => number;
+  readonly cards: PullRequestsController;
+}
+
+export interface GitHubSection {
+  readonly nodes: readonly GuiNode[];
+  readonly branch: string | null | undefined;
+  readonly pullRequestNumber: number | null;
+}
+
+export interface GitHubController {
+  branchFor(directory: string): string | null | undefined;
+  knownDirectories(): Set<string>;
+  waitForBranch(directory: string): Promise<void>;
+  refreshDirectory(directory: string | null | undefined): void;
+  reloadDirectory(directory: string | null | undefined): void;
+  refreshGitHub(directory: string | null | undefined, showCardLoading?: boolean): void;
+  ensureBranchLoaded(directory: string | null | undefined): void;
+  renderSection(directory: string | null | undefined): GitHubSection;
+}
 
 const TONE_COLOR = {
   success: "status-success",
@@ -36,7 +79,7 @@ const TONE_COLOR = {
   neutral: "text-muted",
 };
 
-function tagVariant(tag) {
+function tagVariant(tag: string): "warning" | "accent" | "subtle" | "neutral" {
   if (tag.startsWith("risk:")) {
     return "warning";
   }
@@ -49,14 +92,14 @@ function tagVariant(tag) {
   return "neutral";
 }
 
-function renderRowLabel(icon, label) {
+function renderRowLabel(icon: string, label: string): GuiNode {
   return ui.row({ gap: 6, align: "center" }, [
     ui.icon(icon, { size: 12, color: "text-weak" }),
     ui.text(label, { size: 12, color: "text-weak" }),
   ]);
 }
 
-function renderTags(prefix, labels) {
+function renderTags(prefix: string, labels: readonly LabelInfo[]): GuiNode[] {
   return labels.length > 0
     ? labels.map((tag) =>
         tag.color
@@ -100,24 +143,24 @@ export function createGitHub({
   epochFor,
   bumpEpoch,
   cards,
-}) {
-  const branches = new Map();
-  const branchLoading = new Set();
-  const branchPending = new Set();
-  const branchFailed = new Set();
-  const branchWaiters = new Map();
-  const repos = new Map();
-  const repoLoading = new Set();
-  const repoPending = new Set();
-  const pullRequests = new Map();
-  const pullRequestLoading = new Set();
-  const pullRequestPending = new Set();
-  const pullRequestFailed = new Set();
-  const issues = new Map();
-  const issueLoading = new Set();
-  const issuePending = new Set();
+}: GitHubDeps): GitHubController {
+  const branches = new Map<string, string | null>();
+  const branchLoading = new Set<string>();
+  const branchPending = new Set<string>();
+  const branchFailed = new Set<string>();
+  const branchWaiters = new Map<string, (() => void)[]>();
+  const repos = new Map<string, string | null>();
+  const repoLoading = new Set<string>();
+  const repoPending = new Set<string>();
+  const pullRequests = new Map<string, PullRequestInfo | null>();
+  const pullRequestLoading = new Set<string>();
+  const pullRequestPending = new Set<string>();
+  const pullRequestFailed = new Set<string>();
+  const issues = new Map<string, IssueInfo>();
+  const issueLoading = new Set<string>();
+  const issuePending = new Set<string>();
 
-  function waitForBranch(directory) {
+  function waitForBranch(directory: string): Promise<void> {
     if (!branchLoading.has(directory)) {
       return Promise.resolve();
     }
@@ -128,7 +171,7 @@ export function createGitHub({
     });
   }
 
-  function resolveBranchWaiters(directory) {
+  function resolveBranchWaiters(directory: string) {
     const waiters = branchWaiters.get(directory);
     if (!waiters) {
       return;
@@ -139,11 +182,11 @@ export function createGitHub({
     }
   }
 
-  function branchFor(directory) {
+  function branchFor(directory: string) {
     return branches.get(directory);
   }
 
-  function knownDirectories() {
+  function knownDirectories(): Set<string> {
     return new Set([...branches.keys(), ...repos.keys()]);
   }
 
@@ -166,7 +209,7 @@ export function createGitHub({
     }
   });
 
-  function openExternal(url) {
+  function openExternal(url: string | null | undefined) {
     if (!url) {
       return;
     }
@@ -181,7 +224,7 @@ export function createGitHub({
     }
   }
 
-  async function loadIssueState(directory, repo, number) {
+  async function loadIssueState(directory: string, repo: string, number: number) {
     const key = `${repo}#${number}`;
     if (issueLoading.has(key)) {
       issuePending.add(key);
@@ -189,7 +232,7 @@ export function createGitHub({
     }
     issueLoading.add(key);
     const epoch = epochFor(directory);
-    let info = null;
+    let info: IssueInfo | null = null;
     let completed = false;
     try {
       const output = await run("gh", issueViewArgs(repo, number), directory);
@@ -219,14 +262,14 @@ export function createGitHub({
     }
   }
 
-  async function loadRepo(directory) {
+  async function loadRepo(directory: string) {
     if (repoLoading.has(directory)) {
       repoPending.add(directory);
       return;
     }
     repoLoading.add(directory);
     const epoch = epochFor(directory);
-    let repo = null;
+    let repo: string | null = null;
     let completed = false;
     try {
       const remote = await run("git", ["remote", "get-url", "origin"], directory);
@@ -269,7 +312,7 @@ export function createGitHub({
     }
   }
 
-  async function loadPullRequest(directory, branch) {
+  async function loadPullRequest(directory: string, branch: string) {
     const key = `${directory}\0${branch}`;
     if (pullRequestLoading.has(key)) {
       pullRequestPending.add(key);
@@ -330,7 +373,7 @@ export function createGitHub({
     }
   }
 
-  function refreshGitHub(directory, showCardLoading = false) {
+  function refreshGitHub(directory: string | null | undefined, showCardLoading = false) {
     if (!directory || isDisposed()) {
       return;
     }
@@ -356,7 +399,7 @@ export function createGitHub({
     }
   }
 
-  async function loadBranch(directory) {
+  async function loadBranch(directory: string) {
     if (branchLoading.has(directory)) {
       branchPending.add(directory);
       return;
@@ -364,7 +407,7 @@ export function createGitHub({
     branchLoading.add(directory);
     branchFailed.delete(directory);
     const epoch = epochFor(directory);
-    let branch = null;
+    let branch: string | null = null;
     let loaded = false;
     let retryScheduled = false;
     try {
@@ -400,7 +443,7 @@ export function createGitHub({
     }
   }
 
-  function refreshDirectory(directory) {
+  function refreshDirectory(directory: string | null | undefined) {
     if (!directory) {
       return;
     }
@@ -424,7 +467,7 @@ export function createGitHub({
     task.spawn(cards.load, directory, true);
   }
 
-  function reloadDirectory(directory) {
+  function reloadDirectory(directory: string | null | undefined) {
     if (!directory) {
       return;
     }
@@ -453,7 +496,7 @@ export function createGitHub({
     }
   });
 
-  function ensureBranchLoaded(directory) {
+  function ensureBranchLoaded(directory: string | null | undefined) {
     if (
       directory &&
       !branches.has(directory) &&
@@ -465,7 +508,7 @@ export function createGitHub({
     }
   }
 
-  function renderSection(directory) {
+  function renderSection(directory: string | null | undefined): GitHubSection {
     const branchFailedHere = Boolean(directory && branchFailed.has(directory));
     const branch = directory && branches.has(directory) ? branches.get(directory) : undefined;
     const repo = directory && repos.has(directory) ? repos.get(directory) : undefined;

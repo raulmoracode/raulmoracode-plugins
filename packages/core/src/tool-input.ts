@@ -30,22 +30,6 @@ export function getFilePath(input: unknown): string | null {
   return stringField(input, ["filePath", "file_path", "path", "file"]);
 }
 
-export function resolveToolPath(input: unknown, baseDirectory: string): string | null {
-  const raw = getFilePath(input);
-  if (!raw) {
-    return null;
-  }
-  return isAbsolute(raw) ? normalize(raw) : resolve(baseDirectory, raw);
-}
-
-export function relativeToolPath(input: unknown, baseDirectory: string): string | null {
-  const raw = getFilePath(input);
-  if (!raw) {
-    return null;
-  }
-  return toRelativePath(raw, baseDirectory);
-}
-
 function toRelativePath(raw: string, baseDirectory: string): string {
   const absolute = isAbsolute(raw) ? normalize(raw) : resolve(baseDirectory, raw);
   return relative(baseDirectory, absolute).replace(/\\/g, "/");

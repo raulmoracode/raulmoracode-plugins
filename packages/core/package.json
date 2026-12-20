@@ -16,7 +16,15 @@
   "scripts": {
     "typecheck": "tsc --project tsconfig.json"
   },
-  "dependencies": {
+  "peerDependencies": {
+    "@opencode/plugin": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@opencode/plugin": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
     "@opencode/plugin": "catalog:"
   }
 }

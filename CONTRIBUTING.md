@@ -51,8 +51,10 @@ plugin list. Biome uses the shared `biome.json`; run `pnpm lint:fix` to apply sa
    plugin, `gui/init.ts` plus `src/logic.ts` for a Desktop GUI-only package).
 2. Point `exports["."]` at `dist/index.js` for a server plugin; the build produces it
    from `src/index.ts`. Desktop GUI-only packages export only `./gui-experimental`.
-3. Server plugins declare `@opencode/plugin` with `catalog:`; server plugins that use
-   shared code add `@raulmoracode/opencode-core` as a workspace dev dependency.
+3. Server plugins declare `@opencode/plugin` with `catalog:` as an optional
+   `peerDependencies` entry (marked `optional: true` in `peerDependenciesMeta`) and as a
+   `devDependencies` entry for typecheck and build; server plugins that use shared code
+   add `@raulmoracode/opencode-core` as a workspace dev dependency.
 4. Add the directory to `plugins` in `.opencode/opencode.json`. Keep `require` first and
    `doctor` after `policy` and `path`; add other server and Desktop GUI packages after
    `doctor` (see `.opencode/opencode.json` for the current order). Desktop
@@ -67,8 +69,10 @@ Keep one behavior per plugin. Do not import another plugin package; put shared c
 
 A Desktop GUI-only package adds `plugin.toml` at the package root, `gui/init.ts` and
 `"./gui-experimental": "./plugin.toml"` to `exports`, and includes `gui`, `plugin.toml`
-and `src/logic.ts` in `files`. It declares no `@opencode/plugin` dependency and its GUI
-entry is validated by `pnpm check:gui`. Desktop discovers GUI plugins from the active
+and `src/logic.ts` in `files`. It declares no `@opencode/plugin` dependency. Its
+`tsconfig.json` includes `gui` and the shared `types/desktop-gui.d.ts` so
+`pnpm typecheck` checks GUI code under strict settings, and `pnpm check:gui` validates
+the GUI bundle. Desktop discovers GUI plugins from the active
 local project `opencode.json(c)` (they appear under Settings › Extensions › Plugins) and
 contributes to the session side sidebar (`AddPanel` or the `session.panel.end` slot).
 `plugins/desktop-sidebar` owns the combined info panel and the action packages

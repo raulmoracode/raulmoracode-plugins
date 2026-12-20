@@ -78,7 +78,9 @@ without extra clicks.
 - Keep skills state per session, reset by turn/user message (return unchanged when there
   is no user message), seed from completed skill tool parts, persist the seeded state,
   and respect `ignore`/`showOrchestrator`. Keep the latest turn's list visible after the
-  turn stops so the sidebar does not go blank while idle.
+  turn stops so the sidebar does not go blank while idle. Invalid `ignore` entries and a
+  non-boolean `showOrchestrator` must be reported with a Desktop toast via `inspectIgnore`
+  rather than dropped silently; Desktop-only options are outside server `/doctor`.
 - Never log prompts, file content, URLs or credentials.
 
 ## Testing
