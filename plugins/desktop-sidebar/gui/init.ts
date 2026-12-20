@@ -43,6 +43,7 @@ import {
   sessionContextTokens,
   sessionUsageTokens,
   shortModelLabel,
+  startupRefreshDirectories,
   visibleSkills,
 } from "../src/logic.ts";
 
@@ -245,6 +246,7 @@ export default plugin.defineWindow((ctx) => {
     }
     const currentBranch = branches.get(directory);
     if (currentBranch && pullRequest.headRefName && currentBranch === pullRequest.headRefName) {
+      refreshDirectory(directory);
       return;
     }
     switchingPullRequests.set(directory, pullRequest.number);
@@ -298,6 +300,11 @@ export default plugin.defineWindow((ctx) => {
     task.spawn(loadOpenPullRequests, directory, true);
   }
 
+  function reloadDirectory(directory) {
+    task.spawn(loadBranch, directory);
+    task.spawn(loadOpenPullRequests, directory, true);
+  }
+
   Server.OnEvent("vcs.branch.updated", { allServers: true }).Connect((event) => {
     const directory = event.directory ?? event.data?.location?.directory ?? null;
     if (typeof directory === "string" && directory.length > 0) {
@@ -339,6 +346,24 @@ export default plugin.defineWindow((ctx) => {
     });
   }
   watchRegion();
+
+  task.delay(0.5, () => {
+    if (disposed) {
+      return;
+    }
+    const session = Sessions.Routed();
+    if (!session) {
+      return;
+    }
+    const directories = startupRefreshDirectories(
+      session,
+      Layout.RegionOpen(session.id),
+      new Set([...branches.keys(), ...repos.keys()]),
+    );
+    for (const directory of directories) {
+      reloadDirectory(directory);
+    }
+  });
 
   function usageFor(sessionId, session, rawMessages) {
     const encoded = Server.EncodeUri(sessionId);

@@ -654,6 +654,31 @@ export function otherOpenPullRequests(
   );
 }
 
+/**
+ * Directories whose GitHub data should refresh after the plugin starts, including
+ * after a hot reload, when the sidebar is visible.
+ */
+export function startupRefreshDirectories(
+  session: { readonly directory?: unknown } | null | undefined,
+  regionOpen: boolean,
+  knownDirectories: Iterable<string>,
+): string[] {
+  if (!regionOpen || !session) {
+    return [];
+  }
+
+  const directories = new Set<string>();
+  if (typeof session.directory === "string" && session.directory.length > 0) {
+    directories.add(session.directory);
+  }
+  for (const directory of knownDirectories) {
+    if (directory.length > 0) {
+      directories.add(directory);
+    }
+  }
+  return [...directories];
+}
+
 export function issueViewArgs(repo: string, number: number): string[] {
   return ["issue", "view", String(number), "--repo", repo, "--json", "state,labels,title"];
 }

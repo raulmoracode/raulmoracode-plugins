@@ -60,6 +60,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- The `desktop-sidebar` plugin refreshes GitHub data after a GUI hot reload during a
+  branch switch through the pull request cards, so the PR details, changes and tags
+  recover without closing and reopening the sidebar.
 - The `git` plugin requires the catalog skill `git-safe` (not `safe-git`) for destructive
   commands.
 - `policy` blocks a second orchestrator regardless of which orchestrator loaded first.

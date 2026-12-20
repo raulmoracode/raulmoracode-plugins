@@ -35,6 +35,7 @@ import {
   seedFromMessages,
   sessionContextTokens,
   sessionUsageTokens,
+  startupRefreshDirectories,
   summarizeChecks,
   visibleSkills,
 } from "../src/logic";
@@ -353,5 +354,15 @@ describe("branch helpers", () => {
     expect(mergeStatusLabel(status("UNKNOWN", ""))).toBe("Checking");
     expect(mergeStatusLabel(null)).toBe("None");
     expect(pullRequestLabel(null)).toBe("None");
+  });
+
+  it("recovers visible GitHub directories after a plugin reload", () => {
+    expect(startupRefreshDirectories({ directory: "/repo" }, true, ["/other", "/repo"])).toEqual([
+      "/repo",
+      "/other",
+    ]);
+    expect(startupRefreshDirectories({ directory: "/repo" }, false, ["/repo"])).toEqual([]);
+    expect(startupRefreshDirectories(null, true, ["/repo"])).toEqual([]);
+    expect(startupRefreshDirectories({}, true, ["/repo", ""])).toEqual(["/repo"]);
   });
 });

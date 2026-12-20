@@ -44,7 +44,10 @@ without extra clicks.
   shows that branch's PR details.
 - Show pull-request labels and issue labels in separate `PR tags` and `Issue tags` rows
   using each label's GitHub hex color and a contrasting text color.
-- Refresh cached GitHub data on a closed→open transition of the session side region.
+- Refresh cached GitHub data on a closed→open transition of the session side region and
+  after a GUI hot reload while the sidebar is open, so branch switches and PR changes
+  appear without reopening the sidebar. Clicking a card whose branch is already current
+  still refreshes its data.
 - Follow the same skills rules as the TUI plugin: per-session state, reset by turn/user
   message, seed from completed skill tool parts, and respect `ignore`/`showOrchestrator`.
   Unlike the TUI, keep the latest turn's list visible after the turn stops so the sidebar

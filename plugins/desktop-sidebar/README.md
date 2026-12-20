@@ -43,6 +43,9 @@ requests and Issues action buttons come from their own plugins in the sidebar he
   `session.execution.succeeded`) and `vcs.branch.updated`.
 - A small loop watches `Layout.RegionOpen` so a closed→open transition selects this panel
   when it is not already visible and refreshes the cached GitHub data.
+- A short post-start reload refreshes the routed session's GitHub data after a GUI hot
+  reload while the sidebar is open, so branch switches that reload the plugin still update
+  the PR details and cards.
 - Declares the `process` capability for git/gh launches; GUI code avoids Node built-ins
   and `Intl`.
 
