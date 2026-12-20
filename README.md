@@ -52,11 +52,11 @@ entry. GUI-only packages export only `./gui-experimental` and are not bundled.
 | [`usage`](plugins/usage/)                     | `raulmoracode.usage`         | Records local skill usage and recent tool errors through `/usage`.                               |
 | [`git`](plugins/git/)                         | `raulmoracode.git`           | Requires `git-workflow` for git changes and `git-safe` for destructive ones.                     |
 | [`terminal`](plugins/terminal/)               | `raulmoracode-terminal`      | Opens the session folder in iTerm2 (falling back to Terminal) from the Desktop sidebar header.   |
-| [`vscode`](plugins/vscode/)                   | `raulmoracode.vscode`        | Opens the session folder in Visual Studio Code from the Desktop sidebar header.                  |
-| [`links`](plugins/links/)                     | `raulmoracode.links`         | Opens external links from the Desktop sidebar header.                                            |
+| [`vscode`](plugins/vscode/)                   | `raulmoracode-vscode`        | Opens the session folder in Visual Studio Code from the Desktop sidebar header.                  |
+| [`links`](plugins/links/)                     | `raulmoracode-links`         | Opens external links from the Desktop sidebar header.                                            |
 | [`pull-requests`](plugins/pull-requests/)     | `raulmoracode-pull-requests` | Opens the project pull requests page from the Desktop sidebar header.                            |
 | [`issues`](plugins/issues/)                   | `raulmoracode-issues`        | Opens the project issues page from the Desktop sidebar header.                                   |
-| [`repository`](plugins/repository/)           | `raulmoracode.repository`    | Opens the project repository from the Desktop sidebar header.                                    |
+| [`repository`](plugins/repository/)           | `raulmoracode-repository`    | Opens the project repository from the Desktop sidebar header.                                    |
 | [`desktop-sidebar`](plugins/desktop-sidebar/) | `raulmoracode-sidebar`       | Shows context, tokens, skills, GitHub PR/issue details and open PR cards in the Desktop sidebar. |
 
 Desktop GUI parts live in the session side sidebar: [`desktop-sidebar`](plugins/desktop-sidebar/)
