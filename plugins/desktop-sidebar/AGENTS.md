@@ -26,10 +26,12 @@ without extra clicks.
   section (`shared.ts`, `usage.ts`, `skills.ts`, `github.ts`, `pull-requests.ts`), with
   `src/logic.ts` as the barrel re-exporting them, and are unit tested under `test/`.
 - Keep only `process` as a capability; links use `System.OpenExternal`, not a browser
-  launcher command. Keep the GitHub `Branch`, `Pull request`, `Issue`, `Merge`, `PR tags`
-  and `Issue tags` row labels on the local `icons/branch.svg`, `icons/pull-request.svg`,
-  `icons/issue.svg`, `icons/merge.svg` and `icons/tag.svg` icons, and the GitHub panel
-  buttons on the local `icons/pull-request.svg` and `icons/issue.svg` icons.
+  launcher command. Keep the GitHub `Branch`, `Pull request`, `Issue`, `Merge`, `Checks`,
+  `Commits`, `Changes`, `PR tags` and `Issue tags` row labels on the local
+  `icons/branch.svg`, `icons/pull-request.svg`, `icons/issue.svg`, `icons/merge.svg`,
+  `icons/check.svg`, `icons/commit.svg`, `icons/changes.svg` and `icons/tag.svg` icons,
+  and the GitHub panel buttons on the local `icons/pull-request.svg` and
+  `icons/issue.svg` icons.
 - Read messages through `Server.Resource` with the API limit `200` (the maximum); use
   session totals for token totals and newest-page rows for per-model breakdown.
 - Read pull request metadata with `gh pr list --json number,url,state,labels,title,isDraft,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,commits,baseRefName,headRefName`; read ahead/behind counts from `gh api repos/<owner>/<repo>/compare/<base>...<head>` and issue data with `gh issue view --json state,labels,title`.
