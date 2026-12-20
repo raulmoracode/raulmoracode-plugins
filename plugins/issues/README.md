@@ -1,0 +1,22 @@
+# issues
+
+OpenCode Desktop plugin that adds a direct issue icon button to the session sidebar
+header (`session.panel.end`). Clicking it resolves the project repository from the
+session folder and opens the project's issues page in the system browser.
+
+## Behavior
+
+- Resolves the repository from `git remote get-url origin`, falling back to
+  `gh repo view --json url`.
+- Opens `<repository-url>/issues` with `System.OpenExternal`.
+- Uses `Process.RunAsync` with argument arrays and an 8-second timeout.
+- Shows a toast when no web remote is found or the launch fails.
+- Declares only the `process` capability; GUI code avoids Node built-ins and `Intl`.
+- Uses the local `icons/issue.svg` icon and semantic theme tokens.
+
+## Package
+
+- Name: `@raulmoracode/opencode-issues`
+- Plugin ID: `raulmoracode-issues`
+- Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
+- Pure helpers live in `src/logic.ts` and are unit tested in `test/logic.test.ts`.

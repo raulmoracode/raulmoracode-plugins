@@ -114,6 +114,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
 
+  plugins/issues: {}
+
   plugins/links:
     dependencies:
       '@opencode/plugin':
