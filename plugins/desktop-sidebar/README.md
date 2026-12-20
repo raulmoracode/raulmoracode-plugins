@@ -15,9 +15,11 @@ clicking cards.
   separate `PR tags` and `Issue tags` rows rendered in their GitHub label colors. Issue
   state shows `loading` or `unknown` until a state is known instead of assuming `open`,
   and failed branch or pull request queries show `Unavailable` instead of `detached` or
-  `None`. When the current branch has a pull request or a linked issue, an `Open pull
-  request` or `Open issue` button opens it in the browser using the local
-  `icons/pull-request.svg` and `icons/issue.svg` icons; links are validated as GitHub
+  `None`. The `Branch`, `Pull request`, `Issue` and `Merge` rows show the local
+  `icons/branch.svg`, `icons/pull-request.svg`, `icons/issue.svg` and `icons/merge.svg`
+  icons beside their labels. When the current branch has a pull request or a linked
+  issue, an `Open pull request` or `Open issue` button opens it in the browser using the
+  local `icons/pull-request.svg` and `icons/issue.svg` icons; links are validated as GitHub
   `http`/`https` URLs without credentials before opening. Buttons are hidden when there
   is no active branch or the matching link does not exist. A merged pull request hides the
   whole GitHub section, including the branch row, leaving only the open pull request cards.
