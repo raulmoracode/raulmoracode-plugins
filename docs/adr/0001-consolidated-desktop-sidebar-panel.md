@@ -20,9 +20,9 @@ One GUI-only plugin, `plugins/desktop-sidebar`, contributes one consolidated `Si
 panel with all sections, auto-selected when the sidebar transitions from closed to open.
 Internally the plugin is organized into section modules (usage, skills, github and
 pull-requests), with pure helpers in section modules under `src/` and `src/logic.ts` as
-the barrel. The five action plugins (`vscode`,
-`links`, `pull-requests`, `issues`, `repository`) stay separate GUI-only plugins adding
-header buttons through `session.panel.end` in slot order 30/40/48/49/50.
+the barrel. The action plugins (`terminal`, `vscode`, `links`, `pull-requests`, `issues`,
+`repository`) stay separate GUI-only plugins adding header buttons through
+`session.panel.end` in slot order 20/30/40/48/49/50.
 
 ## Alternatives considered
 
@@ -63,8 +63,8 @@ header buttons through `session.panel.end` in slot order 30/40/48/49/50.
   single `desktop-sidebar` package.
 - Header actions stay in separate action packages because they compose through
   `session.panel.end` slots rather than inside the panel.
-- GUI code cannot share helpers through `packages/core`; pure helpers stay in
-  `src/logic.ts`.
+- GUI code cannot share helpers through `packages/core`; pure helpers stay in the
+  plugin's `src/` section modules with `src/logic.ts` as the barrel.
 
 ## Risks
 
