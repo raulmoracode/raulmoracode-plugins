@@ -22,8 +22,8 @@ Events are stored in `ctx.storage`. Nothing leaves the machine.
 ## Invariants
 
 - Never record prompt text, file content, credentials or full tool output. Redact URL
-  credentials, bearer tokens and common token/key patterns in error messages before
-  truncating to 200 characters.
+  credentials, bearer/Basic authorization values, underscore-prefixed token/secret keys
+  and common token/key patterns in error messages before truncating to 200 characters.
 - Deduplicate skill events per session so a prompt mention and a tool load count once.
   Mark the dedupe key only after the write succeeds so a failed write can retry. Bound the
   dedupe cache with the retention window.

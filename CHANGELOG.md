@@ -103,6 +103,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- `usage` redacts underscore-prefixed token/secret keys and Basic/Bearer authorization
+  values in recorded tool errors.
 - The `desktop-sidebar` GitHub details show pull request and issue titles in bold with
   the primary text color and the full branch name wrapped within its row.
 - The `links` Skills catalogue button uses the provided local `icons/book.svg` icon.
