@@ -16,7 +16,7 @@ function createMock(options: Record<string, unknown> = {}) {
     options,
     skills: [
       { id: "git-workflow", content: "# Skill: git-workflow" },
-      { id: "safe-git", content: "# Skill: safe-git" },
+      { id: "git-safe", content: "# Skill: git-safe" },
     ],
   });
 }
@@ -38,7 +38,7 @@ describe("git plugin", () => {
     await runPromptHook(mock, { sessionID: "s1", prompt: { skills: [] } });
 
     expect(mock.instructions.get("plugin.git.policy")).toMatch(/git-workflow/);
-    expect(mock.instructions.get("plugin.git.policy")).toMatch(/safe-git/);
+    expect(mock.instructions.get("plugin.git.policy")).toMatch(/git-safe/);
   });
 
   it("allows read-only commands without a skill", async () => {
@@ -60,14 +60,14 @@ describe("git plugin", () => {
     await expect(runToolBefore(mock, shell('git commit -m "feat: x"'))).resolves.toBeUndefined();
   });
 
-  it("requires safe-git for a destructive command", async () => {
+  it("requires git-safe for a destructive command", async () => {
     const mock = createMock();
     await plugin.setup(mock.ctx);
     markSkillLoaded("s1", "git-workflow");
 
-    await expect(runToolBefore(mock, shell("git reset --hard"))).rejects.toThrow(/safe-git/);
+    await expect(runToolBefore(mock, shell("git reset --hard"))).rejects.toThrow(/git-safe/);
 
-    markSkillLoaded("s1", "safe-git");
+    markSkillLoaded("s1", "git-safe");
     await expect(runToolBefore(mock, shell("git reset --hard"))).resolves.toBeUndefined();
   });
 

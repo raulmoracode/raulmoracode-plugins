@@ -94,6 +94,16 @@ describe("policy plugin", () => {
     ).rejects.toThrow(/already has an orchestrator/);
   });
 
+  it("blocks the standard orchestrator after another orchestrator", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+    markSkillLoaded("s1", "other-orchestrator");
+
+    await expect(
+      runToolBefore(mock, { tool: "skill", sessionID: "s1", input: { id: "raulmoracode-mode" } }),
+    ).rejects.toThrow(/already has an orchestrator/);
+  });
+
   it("blocks nested subagents at max-depth 1", async () => {
     const mock = createMock({}, { sessionParents: { s1: "root", root: undefined } });
     await plugin.setup(mock.ctx);

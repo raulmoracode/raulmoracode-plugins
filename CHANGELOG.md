@@ -56,6 +56,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- The `git` plugin requires the catalog skill `git-safe` (not `safe-git`) for destructive
+  commands.
+- `policy` blocks a second orchestrator regardless of which orchestrator loaded first.
 - `doctor` detects malformed `## Composition` blocks regardless of heading case.
 - TUI plugins expose a no-op server entrypoint; without it OpenCode rejected the package
   and the sidebar stayed empty.
