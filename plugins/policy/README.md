@@ -41,8 +41,9 @@ documented defaults.
 
 `mode` defaults to `warn`. `defaultSupportLimit` defaults to `2` and is used when the
 orchestrator does not expose a `support-limit`. `maxDepth` overrides the orchestrator's
-`max-depth`; when absent, the composition value is used, then `1`. `enforceDepth` defaults
-to `true`; set it to `false` to disable the depth gate.
+`max-depth`; when absent, the composition value is used, then `1`. `maxDepth` may be `0`
+to block subagents launched from a root session; invalid values fall back as documented.
+`enforceDepth` defaults to `true`; set it to `false` to disable the depth gate.
 
 ## Package
 
