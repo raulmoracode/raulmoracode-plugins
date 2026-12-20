@@ -22,8 +22,9 @@ without extra clicks.
   overriding a panel the user picks while the sidebar is open. Do not override a
   user-selected panel on the first observation after mount/hot reload. Stop the watcher
   and disconnect event subscriptions on `ctx.Disposing`.
-- Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/logic.ts`
-  and are unit tested.
+- Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/` split by
+  section (`shared.ts`, `usage.ts`, `skills.ts`, `github.ts`, `pull-requests.ts`), with
+  `src/logic.ts` as the barrel re-exporting them, and are unit tested under `test/`.
 - Keep only `process` as a capability; links use `System.OpenExternal`, not a browser
   launcher command. Keep the GitHub panel buttons on the local `icons/pull-request.svg`
   and `icons/issue.svg` icons.
@@ -81,5 +82,6 @@ pnpm build
 opencode plugin list
 ```
 
-`test/logic.test.ts` covers the pure helpers. The Desktop panel rendering and sidebar
-auto-selection are manual checks with OpenCode Desktop.
+`test/*.test.ts` covers the pure helpers per section (`usage`, `skills`, `github`,
+`pull-requests`). The Desktop panel rendering and sidebar auto-selection are manual checks
+with OpenCode Desktop.
