@@ -19,10 +19,14 @@ It reports:
 
 ```json
 {
-  "package": "../plugins/doctor",
-  "options": {
-    "requiredSkills": ["raulmoracode-mode"]
-  }
+  "plugins": [
+    {
+      "package": "../plugins/doctor",
+      "options": {
+        "requiredSkills": ["raulmoracode-mode"]
+      }
+    }
+  ]
 }
 ```
 

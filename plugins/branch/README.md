@@ -35,8 +35,8 @@ widget leaking into sessions from another project.
 - Branch: `context.data.location.vcs.info(location())?.branch.current`.
 - Repository: `git remote get-url origin`, falling back to
   `gh repo view --json nameWithOwner`.
-- Pull request: `gh pr list --head <branch> --json number,url,state --limit 1`, cached per
-  branch.
+- Pull request: `gh pr list --head <branch> --state all --json number,url,state --limit 1`,
+  cached per branch.
 - Issue: `gh issue view <number> --repo <owner/repo> --json state`, cached per issue.
 - Issue: derived from `<prefix>/<number>-<slug>`, for example `feat/35-branch` opens
   issue `#35`.
@@ -49,7 +49,7 @@ Requires OpenCode 2.0 or newer. From this workspace, point the config at the pac
 
 ```json
 {
-  "package": "../plugins/branch"
+  "plugins": ["../plugins/branch"]
 }
 ```
 
@@ -57,10 +57,14 @@ To use the text fallback:
 
 ```json
 {
-  "package": "../plugins/branch",
-  "options": {
-    "icons": "text"
-  }
+  "plugins": [
+    {
+      "package": "../plugins/branch",
+      "options": {
+        "icons": "text"
+      }
+    }
+  ]
 }
 ```
 

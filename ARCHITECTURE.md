@@ -66,7 +66,7 @@ order (context, tokens, vscode, links, repository, pull-requests, issues, skills
 branch, desktop-sidebar). Each package can ship a server part, a TUI part, a GUI part or a
 combination; one config entry loads every part it declares.
 
-For each plugin, OpenCode:
+For each plugin with a server entrypoint, OpenCode:
 
 1. Reads the package `exports` map and imports the `.` server entrypoint.
 2. Imports the default export created by `Plugin.define`.
@@ -102,8 +102,8 @@ reads no files outside the plugin folder. A GUI part therefore imports pure logi
 `../src/logic.ts`, which must stay free of Node built-ins and `Intl` (the Desktop plugin
 runtime is not Node). Six packages export `"./gui-experimental"`: `vscode`, `links`,
 `repository`, `pull-requests`, `issues` and `desktop-sidebar`. The pure logic lives in
-each package's `src/logic.ts` with unit tests next to it; the GUI copy in `desktop-sidebar`
-is kept self-contained because Desktop reads only the plugin folder.
+each package's `src/logic.ts` and is unit tested in `test/logic.test.ts`; the GUI copy in
+`desktop-sidebar` is kept self-contained because Desktop reads only the plugin folder.
 
 The Desktop parts live in the session side sidebar. `plugins/desktop-sidebar` contributes
 one `Sidebar` panel with Context usage, Session Tokens, Skills, GitHub details and cards
@@ -114,8 +114,8 @@ for that pull request so the current branch changes and the GitHub section refre
 it. VS Code, Links, Repository, Pull requests and Issues contribute direct action buttons
 in `session.panel.end` (the sidebar header after the tabs), so one click launches the
 action instead of opening a nested panel or menu. Each `plugin.toml` declares only the
-capabilities it needs (`process` for VS Code, repository, pull requests, issues, branch
-and the sidebar; none for links).
+capabilities it needs (`process` for VS Code, repository, pull requests, issues and the
+sidebar; none for links).
 
 Editing a loaded plugin's source requires `pnpm build` and `opencode reload` for the
 server/TUI parts. Desktop reloads GUI source on save or from Settings › Extensions ›
@@ -197,7 +197,7 @@ file content or credentials.
 
 `plugins/git` adds a persistent session instruction and gates `shell` commands. Read-only
 git is allowed by default; mutating git and `gh` commands require `git-workflow`; destructive
-commands also require `safe-git`. The parser lives in `packages/core` and handles `git -C`,
+commands also require `git-safe`. The parser lives in `packages/core` and handles `git -C`,
 chained commands and common `gh` namespaces. It is a guardrail, not a security boundary.
 
 ## context
@@ -247,9 +247,11 @@ a web URL, and falls back to `gh repo view --json url`. The parser strips creden
 ## skills
 
 `plugins/skills` is a TUI plugin. It appends the skills activated for the current chat
-turn to the sidebar. It seeds from the latest user message and `SessionMessageSkill`
-entries, follows `session.skill.activated` live, resets on `session.execution.started`
-and supports an `ignore` option. The reducer lives in `src/logic.ts` and is unit tested.
+turn to the sidebar. It seeds from the latest user message and skill message entries
+(including completed `skill` tool calls), follows `session.skill.activated` live, rebuilds
+the list when the latest user message changes, shows it only while the session is running,
+and hides `raulmoracode-mode` unless `showOrchestrator` is set. It also supports an `ignore`
+option. The reducer lives in `src/logic.ts` and is unit tested.
 
 ## branch
 
@@ -281,9 +283,10 @@ Desktop plugin folder.
   catalog with `catalog:` instead of repeating ranges.
 - `minimumReleaseAge: 1440` delays newly published versions by one day as a supply-chain
   safeguard.
-- TypeScript and Node types are root development dependencies. The OpenCode plugin SDK is
-  declared by each plugin because it is part of that package's public surface; OpenCode
-  provides the runtime copy.
+- TypeScript and Node types are root development dependencies. Server and TUI plugins
+  declare the OpenCode plugin SDK because it is part of that package's public surface;
+  OpenCode provides the runtime copy. Desktop GUI-only packages rely on the Desktop
+  runtime and declare no SDK dependency.
 - The root package stays private. Plugin packages can be published independently.
 
 ## Shared core
@@ -296,10 +299,10 @@ Desktop plugin folder.
 - Git and GitHub command classification.
 - A plugin option registry and a mock context for tests.
 
-Plugins depend on `@raulmoracode/opencode-core` as a workspace dev dependency. The core
-is private and bundled into each plugin at build time, so published plugins do not carry
-a separate runtime dependency on it. The dependency direction is always plugins -> core;
-the core never imports a plugin.
+Server plugins that use shared code depend on `@raulmoracode/opencode-core` as a workspace
+dev dependency. The core is private and bundled into each server plugin at build time, so
+published plugins do not carry a separate runtime dependency on it. The dependency
+direction is always plugins -> core; the core never imports a plugin.
 
 ## Tooling
 

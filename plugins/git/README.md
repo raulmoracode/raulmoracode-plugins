@@ -19,12 +19,16 @@ can still hide a command.
 
 ```json
 {
-  "package": "../plugins/git",
-  "options": {
-    "requireForReadOnly": false,
-    "requireSafeGitForDestructive": true,
-    "remind": true
-  }
+  "plugins": [
+    {
+      "package": "../plugins/git",
+      "options": {
+        "requireForReadOnly": false,
+        "requireSafeGitForDestructive": true,
+        "remind": true
+      }
+    }
+  ]
 }
 ```
 

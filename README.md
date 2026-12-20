@@ -30,13 +30,13 @@ A pnpm workspace of OpenCode plugins.
 └── tsconfig.base.json             # shared TypeScript settings
 ```
 
-Each directory under `plugins/` is an independent plugin package. Its
-`package.json` `exports` points at `dist/index.js`; `scripts/build.mjs` produces
-that bundle from `src/index.ts` and embeds `packages/core`. OpenCode loads the
-export when the directory is listed in `plugins` in `opencode.json`. A TUI part
-exports `./tui` (`dist/tui.tsx`, copied without bundling) and a Desktop GUI part exports
+Each directory under `plugins/` is an independent plugin package. A server plugin's
+`package.json` `exports["."]` points at `dist/index.js`; `scripts/build.mjs` produces
+that bundle from `src/index.ts` and embeds `packages/core`. OpenCode loads the export
+when the directory is listed in `plugins` in `opencode.json`. A TUI part exports `./tui`
+(`dist/tui.tsx`, copied without bundling) and a Desktop GUI part exports
 `./gui-experimental` pointing at the package-root `plugin.toml` with a `gui/init.ts`
-entry.
+entry. GUI-only packages export only `./gui-experimental` and are not bundled.
 
 ## Plugins
 
@@ -47,7 +47,7 @@ entry.
 | [`path`](plugins/path/)                       | `raulmoracode.path`          | Requires a domain skill before editing files that match a glob.                                  |
 | [`doctor`](plugins/doctor/)                   | `raulmoracode.doctor`        | Validates the skill catalog and plugin configuration through `/doctor`.                          |
 | [`usage`](plugins/usage/)                     | `raulmoracode.usage`         | Records local skill usage and recent tool errors through `/usage`.                               |
-| [`git`](plugins/git/)                         | `raulmoracode.git`           | Requires `git-workflow` for git changes and `safe-git` for destructive ones.                     |
+| [`git`](plugins/git/)                         | `raulmoracode.git`           | Requires `git-workflow` for git changes and `git-safe` for destructive ones.                     |
 | [`context`](plugins/context/)                 | `raulmoracode.context`       | Shows context usage, window and cost in the TUI sidebar.                                         |
 | [`tokens`](plugins/tokens/)                   | `raulmoracode.tokens`        | Shows token totals and per-model breakdown in the TUI sidebar.                                   |
 | [`vscode`](plugins/vscode/)                   | `raulmoracode.vscode`        | Opens the session folder in Visual Studio Code from the TUI sidebar and Desktop sidebar header.  |
@@ -91,7 +91,8 @@ package's `README.md`.
    [`.opencode/opencode.json`](.opencode/opencode.json), after `require` and before
    `doctor`. Paths are relative to that config file. The TUI plugin packages are listed in
    sidebar order; for a Desktop GUI part add `plugin.toml`, `gui/init.ts` and the
-   `./gui-experimental` export.
+   `./gui-experimental` export. A GUI-only package exports only `./gui-experimental` and
+   omits the `"."` server entrypoint.
 
 4. Install, build and run the checks:
 

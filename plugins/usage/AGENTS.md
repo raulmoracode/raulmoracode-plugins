@@ -8,8 +8,8 @@ This plugin keeps a local usage log and exposes it through `/usage`:
 - skill loaded with the `skill` tool;
 - tool errors, truncated to 200 characters.
 
-Events are deduplicated per session and skill and stored in `ctx.storage`. Nothing leaves
-the machine.
+Skill events are deduplicated per session and skill; tool errors are recorded each time.
+Events are stored in `ctx.storage`. Nothing leaves the machine.
 
 ## Entrypoint
 

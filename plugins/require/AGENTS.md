@@ -33,8 +33,8 @@ It has three responsibilities:
 - The prompt hook must be idempotent: do not add the mention twice.
 - The tool gate must not block `skill` calls that load the orchestrator, or the session can
   never become approved.
-- Approval happens after a successful `skill` load or when the prompt/context hook injects
-  the orchestrator. Do not approve on a failed load.
+- Approval happens after a successful `skill` load, from the prompt hook, or when the
+  context hook injects the orchestrator. Do not approve on a failed load.
 - The plugin must not require network access during `setup`.
 - Errors must name the skill and the action the caller should take.
 

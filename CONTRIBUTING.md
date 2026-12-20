@@ -28,7 +28,7 @@ Desktop GUI parts export `./gui-experimental` pointing at the package-root
 `node:*` built-ins and `Intl` in the code the GUI imports, use semantic theme tokens and
 Desktop services, declare required capabilities in `plugin.toml`, and keep the GUI part
 self-contained in the package folder. The pure helpers in `src/logic.ts` are shared with
-the TUI part and covered by the existing tests.
+the TUI part when there is one and covered by the existing tests.
 
 After changing a server or TUI source, run `pnpm build` and `opencode reload` (or `/reload`
 in the TUI). Desktop reloads changed GUI files on save or from Settings › Extensions ›
@@ -51,10 +51,13 @@ apply safe fixes.
 ## Adding a plugin
 
 1. Create `plugins/<name>/` with `package.json`, `tsconfig.json`, `README.md`,
-   `AGENTS.md` and `src/index.ts`.
-2. Point `exports["."]` at `dist/index.js`; the build produces it from `src/index.ts`.
-3. Declare `@opencode/plugin` with `catalog:` and add `@raulmoracode/opencode-core` as a
-   workspace dev dependency.
+   `AGENTS.md` and the source entrypoint for its parts (`src/index.ts` for a server
+   plugin, `src/index.tsx` for a TUI plugin, `gui/init.ts` plus `src/logic.ts` for a
+   GUI-only package).
+2. Point `exports["."]` at `dist/index.js` for a server or TUI plugin; the build produces
+   it from `src/index.ts`. GUI-only packages export only `./gui-experimental`.
+3. Server and TUI plugins declare `@opencode/plugin` with `catalog:`; server plugins that
+   use shared code add `@raulmoracode/opencode-core` as a workspace dev dependency.
 4. Add the directory to `plugins` in `.opencode/opencode.json`, after `require` and before
    `doctor`.
 5. Run `pnpm install`, `pnpm build`, `pnpm check` and verify the plugin with
@@ -74,9 +77,10 @@ and `src/logic.ts` in `files`. Desktop discovers GUI plugins from the active loc
 project `opencode.json(c)` (they appear under Settings › Extensions › Plugins) and
 contributes to the session side sidebar (`AddPanel` or the `session.panel.end` slot).
 `plugins/desktop-sidebar` owns the combined info panel and the action packages
-(`vscode`, `links`, `repository`) own the direct sidebar-header buttons. Verify loading
-with `opencode-desktop --plugin-dir <folder> --plugin-index` and the Desktop app. Without
-`opencode-desktop` on `PATH`, run `/Applications/OpenCode.app/Contents/MacOS/OpenCode`.
+(`vscode`, `links`, `repository`, `pull-requests`, `issues`) own the direct sidebar-header
+buttons. Verify loading with `opencode-desktop --plugin-dir <folder> --plugin-index` and
+the Desktop app. Without `opencode-desktop` on `PATH`, run
+`/Applications/OpenCode.app/Contents/MacOS/OpenCode`.
 
 ## Commits
 

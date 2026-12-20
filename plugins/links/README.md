@@ -8,7 +8,7 @@ same project scoping, same per-link busy guard, one package.
 ## What it does
 
 - Renders one compact bordered button per configured link, with a zero-gap column.
-- The first button cancels the sidebar content column's one-row gap, so the block sits
+- The button column cancels the sidebar content column's one-row gap, so the block sits
   directly under the previous action.
 - Hovering brightens a button; while its launch is in flight the border and label go
   muted and the label reads `Opening…`.
@@ -31,14 +31,22 @@ Without an `links` option the plugin renders the three buttons it replaced:
 
 ```json
 {
-  "package": "../plugins/links",
-  "options": {
-    "links": [
-      { "label": "Skills catalogue", "icon": "\u{F05DA}", "url": "https://raulmoracode.github.io/raulmoracode-skills/catalogue.html" },
-      { "label": "OpenCode console", "icon": "\u{F120}", "url": "https://opencode.ai/console" },
-      { "label": "GitHub profile", "icon": "\u{F09B}", "url": "https://github.com/raulmoracode" }
-    ]
-  }
+  "plugins": [
+    {
+      "package": "../plugins/links",
+      "options": {
+        "links": [
+          {
+            "label": "Skills catalogue",
+            "icon": "\uDB81\uDDDA",
+            "url": "https://raulmoracode.github.io/raulmoracode-skills/catalogue.html"
+          },
+          { "label": "OpenCode console", "icon": "\uF120", "url": "https://opencode.ai/console" },
+          { "label": "GitHub profile", "icon": "\uF09B", "url": "https://github.com/raulmoracode" }
+        ]
+      }
+    }
+  ]
 }
 ```
 
@@ -78,7 +86,7 @@ Requires OpenCode 2.0 or newer. From this workspace, point the config at the pac
 
 ```json
 {
-  "package": "../plugins/links"
+  "plugins": ["../plugins/links"]
 }
 ```
 

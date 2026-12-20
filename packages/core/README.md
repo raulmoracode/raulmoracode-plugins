@@ -7,7 +7,7 @@ It provides:
 - Per-session state for loaded skills, approval flags and arbitrary plugin flags.
 - A cached skill catalog and a parser for the `## Composition` block.
 - Glob matching for path rules.
-- Tool input and shell command normalization.
+- Tool input helpers and shell command extraction.
 - Git and GitHub command classification.
 - A registry for plugin options, used by the doctor plugin.
 - A mock plugin context for tests.
@@ -15,6 +15,7 @@ It provides:
 ## Usage
 
 ```ts
+import { Plugin } from "@opencode/plugin";
 import {
   SkillCatalog,
   getLoadedSkills,
@@ -40,6 +41,7 @@ Import the mock context from the testing export:
 import { createMockContext, runToolBefore } from "@raulmoracode/opencode-core/testing";
 ```
 
-The package is private and bundled into each plugin by `scripts/build.mjs`. Do not add it
-as a runtime dependency of a published plugin and do not copy its helpers into individual
-plugins.
+The package is private and bundled into each server plugin that imports it by
+`scripts/build.mjs`. Do not add it as a runtime dependency of a published plugin. Server
+plugins should use these helpers instead of copying them; TUI and Desktop GUI packages
+cannot import the core and keep their pure helpers in `src/logic.ts`.

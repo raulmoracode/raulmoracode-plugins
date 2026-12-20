@@ -5,7 +5,7 @@ OpenCode plugin that requires the `raulmoracode-mode` orchestrator skill.
 It has three jobs:
 
 - **Prompt admission:** prefixes every user prompt with `@raulmoracode-mode`
-  unless the prompt already mentions the skill.
+  unless the prompt already mentions or selects the skill.
 - **Child sessions:** injects the orchestrator content into the system context
   when a session did not pass through the prompt hook (for example, subagents).
 - **Tool gate:** rejects `write`, `edit`, `apply_patch`, `subagent` and `task`
