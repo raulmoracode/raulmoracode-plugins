@@ -44,6 +44,7 @@ import {
   sessionContextTokens,
   sessionUsageTokens,
   shortModelLabel,
+  visiblePullRequest,
   visibleSkills,
 } from "../src/logic.ts";
 
@@ -511,8 +512,9 @@ export default plugin.defineWindow((ctx) => {
 
           const branch = directory && branches.has(directory) ? branches.get(directory) : undefined;
           const repo = directory && repos.has(directory) ? repos.get(directory) : undefined;
-          const pullRequest =
-            directory && branch ? (pullRequests.get(`${directory}\0${branch}`) ?? null) : null;
+          const pullRequest = visiblePullRequest(
+            directory && branch ? (pullRequests.get(`${directory}\0${branch}`) ?? null) : null,
+          );
           const issueNumber = parseIssueNumber(branch);
           const issueLink =
             issueNumber !== null && typeof repo === "string" ? issueUrl(repo, issueNumber) : null;

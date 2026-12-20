@@ -59,6 +59,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- The `desktop-sidebar` GitHub panel treats a merged pull request as absent on its
+  branch, so its PR details and button disappear after the merge.
 - The `desktop-sidebar` plugin refreshes the GitHub details, linked issue and open pull
   request cards after a successful session execution, so PR changes and tags appear
   without closing and reopening the sidebar.

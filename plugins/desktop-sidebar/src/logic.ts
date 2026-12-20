@@ -539,6 +539,16 @@ export function issueUrl(repo: string, number: number): string {
   return `https://github.com/${repo}/issues/${number}`;
 }
 
+/** A merged pull request is no longer active on its branch in the GitHub panel. */
+export function visiblePullRequest(
+  pullRequest: PullRequestInfo | null | undefined,
+): PullRequestInfo | null {
+  if (!pullRequest || pullRequest.state === "MERGED") {
+    return null;
+  }
+  return pullRequest;
+}
+
 export interface GitHubActionLinks {
   readonly pullRequestUrl: string | null;
   readonly issueUrl: string | null;
