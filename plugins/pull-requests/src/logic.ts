@@ -6,11 +6,6 @@ const SCP_REMOTE = /^(?:[^@/]+@)?([^:/]+):(.+)$/;
 const HOST = /^[A-Za-z0-9.-]+(?::\d+)?$/;
 const WEB_URL = /^https?:\/\/[^\s/]+\/.+/;
 
-export interface LaunchPlan {
-  command: string;
-  args: string[];
-}
-
 function normalizeRepositoryPath(rawPath: string): string | null {
   const path = rawPath
     .replace(/[?#].*$/, "")
