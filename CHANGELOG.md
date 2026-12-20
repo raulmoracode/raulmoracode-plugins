@@ -15,8 +15,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   buttons to the sidebar header, with local SVG icons for VS Code, book, OpenCode and person;
   the GitHub panel also shows pull-request/issue titles, checks, merge/review status,
   change size, commits ahead/behind, the PR/issue number and separate PR/Issue tag rows
-  using their GitHub colors; when no PR exists, the pull request button opens GitHub's
-  compare page to create one.
+  using their GitHub colors.
   A `Pull requests` section below GitHub hides the current branch's PR card and lists the
   remaining open pull requests as simple title cards; selecting a card runs
   `gh pr checkout <number>` to switch to that pull request's branch and refreshes the
@@ -84,6 +83,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- The `desktop-sidebar` GitHub panel only shows the `Open pull request` and `Open issue`
+  buttons when the active branch has the matching link; the `Create pull request` and
+  `No linked issue` placeholders were removed.
 - TUI and Desktop sidebar skill lists show skill names without the leading `→` marker.
 - TUI plugins load from their package entries in `.opencode/opencode.json`; the
   `.opencode/plugins/**` wrapper packages were removed so the same entry serves the

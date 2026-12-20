@@ -539,12 +539,25 @@ export function issueUrl(repo: string, number: number): string {
   return `https://github.com/${repo}/issues/${number}`;
 }
 
-export function compareUrl(repo: string, branch: string): string {
-  const path = branch
-    .split("/")
-    .map((segment) => encodeURIComponent(segment))
-    .join("/");
-  return `https://github.com/${repo}/compare/${path}?expand=1`;
+export interface GitHubActionLinks {
+  readonly pullRequestUrl: string | null;
+  readonly issueUrl: string | null;
+}
+
+export function githubActionLinks(
+  branch: string | null | undefined,
+  pullRequestUrl: string | null | undefined,
+  linkedIssueUrl: string | null | undefined,
+): GitHubActionLinks {
+  if (typeof branch !== "string" || branch.trim().length === 0) {
+    return { pullRequestUrl: null, issueUrl: null };
+  }
+  return {
+    pullRequestUrl:
+      typeof pullRequestUrl === "string" && pullRequestUrl.length > 0 ? pullRequestUrl : null,
+    issueUrl:
+      typeof linkedIssueUrl === "string" && linkedIssueUrl.length > 0 ? linkedIssueUrl : null,
+  };
 }
 
 export function compareArgs(repo: string, base: string, head: string): string[] {
