@@ -170,6 +170,31 @@ describe("usage plugin", () => {
     expect(mock.messages[0]).toContain("[redacted]");
   });
 
+  it("redacts underscore-prefixed keys and Basic authorization values", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await runToolAfter(mock, {
+      tool: "bash",
+      sessionID: "s1",
+      status: "error",
+      input: {},
+      error: {
+        message:
+          "access_token=secret-access client_secret=secret-client refresh_token=secret-refresh Authorization: Basic dXNlcjpzZWNyZXQ=",
+      },
+    });
+
+    const command = mock.commands.get("usage");
+    await command?.execute({ sessionID: "s1" });
+    const message = mock.messages[0] ?? "";
+    expect(message).not.toContain("secret-access");
+    expect(message).not.toContain("secret-client");
+    expect(message).not.toContain("secret-refresh");
+    expect(message).not.toContain("dXNlcjpzZWNyZXQ=");
+    expect(message).toContain("[redacted]");
+  });
+
   it("handles tool error events without a message", async () => {
     const mock = createMock();
     await plugin.setup(mock.ctx);

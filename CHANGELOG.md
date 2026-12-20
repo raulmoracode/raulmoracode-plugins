@@ -99,6 +99,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `doctor` detects malformed `## Composition` blocks regardless of heading case.
 - `policy` now honors the orchestrator `max-depth` and supports a `maxDepth` override.
 - The release workflow runs the test suite before publishing.
+- `require` approves a session after a completed `raulmoracode-mode` skill load even when
+  another plugin already marked that skill loaded.
 - `git` command classification now treats bare `git stash`, `git bundle create`/
   `unbundle` and `git archive` writes as mutating, catches `push --mirror`/`--prune`,
   `worktree remove -f`, `branch -d -f`/`-df` and clustered checkout force flags as
@@ -108,6 +110,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- `usage` redacts underscore-prefixed token/secret keys and Basic/Bearer authorization
+  values in recorded tool errors.
 - The `desktop-sidebar` GitHub details show pull request and issue titles in bold with
   the primary text color and the full branch name wrapped within its row.
 - The `links` Skills catalogue button uses the provided local `icons/book.svg` icon.

@@ -2,6 +2,6 @@ id = "raulmoracode-terminal"
 name = "Terminal button"
 version = "0.1.0"
 contract = "1.22"
-description = "Opens the session folder in Terminal directly from the OpenCode Desktop sidebar header"
+description = "Opens the session folder in iTerm2, falling back to Terminal, directly from the OpenCode Desktop sidebar header"
 entry = "gui/init.ts"
 capabilities = ["process"]
