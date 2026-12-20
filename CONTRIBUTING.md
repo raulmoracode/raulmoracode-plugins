@@ -42,10 +42,11 @@ Run the repository checks before opening a pull request:
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm check:gui
 pnpm build
 ```
 
-`pnpm check` runs all four. Biome uses the shared `biome.json`; run `pnpm lint:fix` to
+`pnpm check` runs all five. Biome uses the shared `biome.json`; run `pnpm lint:fix` to
 apply safe fixes.
 
 ## Adding a plugin
@@ -58,8 +59,12 @@ apply safe fixes.
    it from `src/index.ts`. GUI-only packages export only `./gui-experimental`.
 3. Server and TUI plugins declare `@opencode/plugin` with `catalog:`; server plugins that
    use shared code add `@raulmoracode/opencode-core` as a workspace dev dependency.
-4. Add the directory to `plugins` in `.opencode/opencode.json`, after `require` and before
-   `doctor`.
+4. Add the directory to `plugins` in `.opencode/opencode.json`. Keep `require` first and
+   `doctor` after `policy` and `path`; add other server, TUI and Desktop GUI packages after
+   `doctor` (see `.opencode/opencode.json` for the current order). The TUI sidebar blocks
+   follow that package order; Desktop sidebar-header buttons sort by their GUI slot
+   `order` values (VS Code 30, Links 40, Pull requests 48, Issues 49, Repository 50, in
+   that order).
 5. Run `pnpm install`, `pnpm build`, `pnpm check` and verify the plugin with
    `opencode plugin list`. A new plugin directory needs a service restart before the
    loader discovers it.
@@ -69,7 +74,9 @@ Keep one behavior per plugin. Do not import another plugin package; put shared c
 
 A TUI plugin uses `src/index.tsx`, exports `{ "./tui": "./dist/tui.tsx" }`, and is copied
 instead of bundled. It must not import `packages/core`. Declare `@opentui/core`,
-`@opentui/solid` and `solid-js` as catalog devDependencies so the typecheck resolves.
+`@opentui/solid` and `solid-js` as catalog `peerDependencies` and catalog
+`devDependencies` so the published package declares its host requirements and the
+typecheck resolves.
 
 A Desktop GUI part adds `plugin.toml` at the package root, `gui/init.ts` and
 `"./gui-experimental": "./plugin.toml"` to `exports`, and includes `gui`, `plugin.toml`
@@ -77,8 +84,9 @@ and `src/logic.ts` in `files`. Desktop discovers GUI plugins from the active loc
 project `opencode.json(c)` (they appear under Settings › Extensions › Plugins) and
 contributes to the session side sidebar (`AddPanel` or the `session.panel.end` slot).
 `plugins/desktop-sidebar` owns the combined info panel and the action packages
-(`vscode`, `links`, `repository`, `pull-requests`, `issues`) own the direct sidebar-header
-buttons. Verify loading with `opencode-desktop --plugin-dir <folder> --plugin-index` and
+(`vscode`, `links`, `pull-requests`, `issues`, `repository`) own the direct sidebar-header
+buttons, ordered by their GUI slot `order` values. Verify loading with
+`opencode-desktop --plugin-dir <folder> --plugin-index` and
 the Desktop app. Without `opencode-desktop` on `PATH`, run
 `/Applications/OpenCode.app/Contents/MacOS/OpenCode`.
 
@@ -123,9 +131,9 @@ Releases are driven by a `v*` tag. Before tagging:
 1. Update `CHANGELOG.md` and the affected package versions.
 2. Run `pnpm check`.
 3. Tag the merge commit and push the tag.
-4. The release workflow runs the same lint, typecheck and test checks and publishes the
-   public plugin packages to npm using the `NPM_TOKEN` repository secret. The private
-   `packages/core` is bundled into each plugin and is not published.
+4. The release workflow runs `pnpm check` (lint, typecheck, tests, GUI check and build)
+   and publishes the public plugin packages to npm using the `NPM_TOKEN` repository
+   secret. The private `packages/core` is bundled into each plugin and is not published.
 
 Do not tag a commit that has not passed CI. A manual dispatch of the release workflow is
 available for a deliberate re-run, but it publishes the current package versions.

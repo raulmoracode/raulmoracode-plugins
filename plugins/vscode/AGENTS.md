@@ -50,7 +50,7 @@ opens the current session folder in Visual Studio Code on macOS.
   clicks.
 
 - Desktop invariants:
-  - In Desktop, contribute a direct VS Code icon button to `session.panel.end` using `icons/vscode.svg`; try the `code` CLI first and fall back to `open -a "Visual Studio Code"` with `Process.RunAsync`, passing arguments as an array. Never build a shell string and never open a nested panel/menu.
+  - In Desktop, contribute a direct VS Code icon button to `session.panel.end` using `icons/vscode.svg`; try the `code` CLI first and fall back to `open -a "Visual Studio Code"` with `Process.RunAsync`, passing arguments as an array. A rejected or failed `code` launch must still try the fallback, and missing output fields must not throw. Never build a shell string and never open a nested panel/menu.
 
 ## Testing
 

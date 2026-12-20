@@ -4,7 +4,7 @@ export const LABEL_BUSY = "Opening…";
 const SCHEME_REMOTE = /^(?:git\+)?(https?|ssh|git):\/\/(?:[^@/]+@)?([^/]+)\/(.+)$/i;
 const SCP_REMOTE = /^(?:[^@/]+@)?([^:/]+):(.+)$/;
 const HOST = /^[A-Za-z0-9.-]+(?::\d+)?$/;
-const WEB_URL = /^https?:\/\/[^\s/]+\/.+/;
+const WEB_URL = /^https?:\/\/[^\s/@]+\/.+/;
 
 function normalizeRepositoryPath(rawPath: string): string | null {
   const path = rawPath

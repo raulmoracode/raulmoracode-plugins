@@ -13,6 +13,8 @@ with one click.
   own setting.
 - Uses the `code` CLI when it is on `PATH`; otherwise it runs
   `open -a "Visual Studio Code" <path>`.
+- Falls back to `open -a "Visual Studio Code" <path>` when the `code` CLI is missing,
+  fails or cannot be started.
 - Shows an error toast when the folder cannot be resolved or VS Code cannot be launched.
 - Holds a per-session busy flag so repeated clicks do not launch several windows; a
   launch that exceeds the timeout is killed and the busy flag is cleared.

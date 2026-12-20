@@ -24,7 +24,9 @@ A pnpm workspace of OpenCode plugins.
 ├── commitlint.config.mjs          # commit-msg validation
 ├── packages/core/                 # shared runtime, bundled into each plugin
 ├── plugins/                       # one package per plugin (server, TUI and GUI)
-├── scripts/build.mjs              # esbuild bundles for the plugins
+├── scripts/
+│   ├── build.mjs                  # esbuild bundles for the plugins
+│   └── check-gui.mjs              # esbuild check for Desktop GUI entries
 ├── package.json                   # workspace scripts and shared tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
 └── tsconfig.base.json             # shared TypeScript settings
@@ -62,9 +64,10 @@ entry. GUI-only packages export only `./gui-experimental` and are not bundled.
 Desktop GUI parts live in the session side sidebar: [`desktop-sidebar`](plugins/desktop-sidebar/)
 shows context, tokens, skills, GitHub details and cards for the other open pull requests
 together in one panel that opens automatically; clicking a card switches to that pull
-request's branch and updates the GitHub section. `vscode`, `links`, `repository`,
-`pull-requests` and `issues` add direct action buttons to the sidebar header. See each
-package's `README.md`.
+request's branch and updates the GitHub section. `vscode`, `links`, `pull-requests`,
+`issues` and `repository` add direct action buttons to the sidebar header, in that order
+from their GUI slot `order` values (30, 40, 48, 49 and 50). See each package's
+`README.md`.
 
 ## Adding a plugin
 
@@ -88,11 +91,16 @@ package's `README.md`.
    `AGENTS.md` and the plugin in `src/index.ts` with `Plugin.define`.
 
 3. Add the directory to the `plugins` array in
-   [`.opencode/opencode.json`](.opencode/opencode.json), after `require` and before
-   `doctor`. Paths are relative to that config file. The TUI plugin packages are listed in
-   sidebar order; for a Desktop GUI part add `plugin.toml`, `gui/init.ts` and the
-   `./gui-experimental` export. A GUI-only package exports only `./gui-experimental` and
-   omits the `"."` server entrypoint.
+   [`.opencode/opencode.json`](.opencode/opencode.json). Paths are relative to that config
+   file. Keep `require` first and keep `doctor` after `policy` and `path`; the other
+   server, TUI and Desktop GUI packages follow `doctor` (currently `usage`, `git`,
+   `context`, `tokens`, `vscode`, `links`, `repository`, `pull-requests`, `issues`,
+   `skills`, `branch` and `desktop-sidebar`). The TUI sidebar blocks render in that
+   package order, while the Desktop sidebar-header buttons sort by their GUI slot `order`
+   values: VS Code (30), Links (40), Pull requests (48), Issues (49) and Repository (50).
+   For a Desktop GUI part add `plugin.toml`, `gui/init.ts` and the `./gui-experimental`
+   export. A GUI-only package exports only `./gui-experimental` and omits the `"."`
+   server entrypoint.
 
 4. Install, build and run the checks:
 
@@ -109,9 +117,9 @@ pnpm install
 pnpm check
 ```
 
-`pnpm check` runs Biome, the workspace type check, the tests and the plugin
-build. Run `pnpm build` alone after changing a plugin source file, then reload
-OpenCode.
+`pnpm check` runs Biome, the workspace type check, the tests, the Desktop GUI bundle
+check and the plugin build. Run `pnpm build` alone after changing a plugin source file,
+then reload OpenCode.
 
 OpenCode reloads project config and local plugin files when watched files change.
 Use `/reload` in the TUI or `opencode reload` after changing a plugin. Adding or removing
