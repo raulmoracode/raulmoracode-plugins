@@ -128,6 +128,17 @@ Each plugin owns one behavior and stays independent from the others:
   every privileged capability in `plugin.toml`. It must not log prompts, paths,
   credentials or file content.
 
+### Desktop GUI actions and server tool gates
+
+Server plugins (`require`, `policy`, `path`, `doctor`, `usage`, `git`) run in the OpenCode
+server and enforce hooks on model tool calls. Desktop GUI actions run in the Desktop
+window through services such as `Process.RunAsync` and `System.OpenExternal` and do not
+pass through those server tool hooks. For example, the `gh pr checkout <number>` card
+action in `plugins/desktop-sidebar` bypasses the `require`, `policy`, `path` and `git`
+gates. This is by design: those gates guard model tool calls, not human-initiated Desktop
+UI actions, and the git gate is a guardrail, not a security boundary. Do not assume a
+Desktop GUI action is gated by a server hook or rely on those hooks to enforce it.
+
 ## require
 
 `plugins/require` enforces the `raulmoracode-mode` skill:
