@@ -61,6 +61,23 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Server plugins now share one core runtime (session store and plugin option registry)
+  across bundles, so `doctor` sees `policy`/`path` options and session state is consistent.
+- `policy` reserves pending skill admissions, validates prompt-selected skills, excludes
+  every orchestrator from primary/support counts, and ignores invalid numeric options.
+  Its admission protocol is modeled in `specs/SkillGate.tla`.
+- `require` only approves a session when the orchestrator skill content resolves, catches
+  catalog failures with a fallback warning and deduplicates concurrent context injection.
+- `git` command classification now catches destructive `restore`/`checkout`/delete
+  refspecs, wrapper prefixes and subshell/command-substitution bypasses; gate errors no
+  longer echo raw arguments and reminders retry after a failed write.
+- `path` checks every file in `apply_patch` payloads, fails open on catalog failures and
+  registers invalid rule diagnostics for `doctor`.
+- `usage` deduplicates cold-start loads, serializes reports with pending writes, applies
+  retention on report, retries failed skill writes and redacts secrets from error messages.
+- `doctor` reports invalid path rules and never throws if sending the report fails.
+- Composition parsing now rejects malformed syntax/values and ignores YAML outside
+  `## Composition`; catalog reads deduplicate, validate responses and fail open.
 - TUI sidebar plugins fail closed when the session directory or loaded project root is
   unknown, normalize `.` and `..` before project scoping, and make their clickable
   controls focusable with `Return`/`Space` activation.
@@ -116,6 +133,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- Session-store reads no longer create entries or refresh idle expiry; pending skill
+  reservations are released when a gate rejects or `execute.after` settles.
 - `vscode` TUI plugin probes the `code` CLI asynchronously instead of blocking with
   `spawnSync`, and `context` TUI plugin keeps threshold and usage-selection math in its
   tested logic module.

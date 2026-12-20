@@ -47,6 +47,9 @@ const GIT_OPTIONS_WITH_VALUE = new Set([
   "--work-tree",
   "--namespace",
   "--exec-path",
+  "--super-prefix",
+  "--attr-source",
+  "--config-env",
 ]);
 
 const GIT_FLAGS = new Set([
@@ -63,6 +66,33 @@ const GIT_FLAGS = new Set([
 
 const ENV_ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const COMMAND_PREFIXES = new Set(["sudo", "command", "env", "noglob", "time"]);
+
+const PREFIX_OPTIONS_WITH_VALUE: Readonly<Record<string, ReadonlySet<string>>> = {
+  sudo: new Set([
+    "-u",
+    "--user",
+    "-g",
+    "--group",
+    "-h",
+    "--host",
+    "-p",
+    "--prompt",
+    "-C",
+    "--close-from",
+    "-r",
+    "--role",
+    "-t",
+    "--type",
+    "-U",
+    "--other-user",
+    "-D",
+    "--chdir",
+  ]),
+  env: new Set(["-u", "--unset", "-C", "--chdir", "-S", "--split-string"]),
+  time: new Set(["-o", "--output", "-f", "--format"]),
+  command: new Set(),
+  noglob: new Set(),
+};
 
 const GH_READ_ONLY = new Set([
   "pr view",
@@ -97,6 +127,61 @@ const GH_DESTRUCTIVE = new Set([
   "cache delete",
 ]);
 
+const TAG_READ_ONLY_FLAGS = new Set([
+  "-l",
+  "--list",
+  "-v",
+  "--verify",
+  "--contains",
+  "--no-contains",
+  "--merged",
+  "--no-merged",
+  "--points-at",
+  "--format",
+  "--sort",
+  "--column",
+]);
+
+const TAG_MUTATING_FLAGS = new Set([
+  "-d",
+  "--delete",
+  "-a",
+  "--annotate",
+  "-s",
+  "--sign",
+  "-u",
+  "--local-user",
+  "-f",
+  "--force",
+  "-m",
+  "--message",
+  "-F",
+  "--file",
+  "-e",
+  "--edit",
+]);
+
+const CONFIG_WRITE_FLAGS = new Set([
+  "--unset",
+  "--unset-all",
+  "--replace-all",
+  "--add",
+  "--rename-section",
+  "--remove-section",
+  "--edit",
+  "-e",
+]);
+
+const CONFIG_READ_FLAGS = new Set([
+  "--get",
+  "--get-all",
+  "--get-regexp",
+  "--list",
+  "-l",
+  "--show-origin",
+  "--show-scope",
+]);
+
 function baseName(token: string): string {
   return token.split("/").pop() ?? token;
 }
@@ -109,19 +194,132 @@ function stripCommandPrefixes(tokens: string[]): string[] {
     changed = false;
     const first = result[0];
 
-    if (COMMAND_PREFIXES.has(first)) {
+    if (ENV_ASSIGNMENT.test(first)) {
       result.shift();
       changed = true;
       continue;
     }
 
-    if (ENV_ASSIGNMENT.test(first)) {
-      result.shift();
-      changed = true;
+    if (!COMMAND_PREFIXES.has(first)) {
+      continue;
+    }
+
+    const prefix = first;
+    result.shift();
+    changed = true;
+    const valueOptions = PREFIX_OPTIONS_WITH_VALUE[prefix] ?? new Set<string>();
+
+    while (result.length > 0) {
+      const token = result[0];
+      if (token === "--") {
+        result.shift();
+        break;
+      }
+      if (token.startsWith("-") && token !== "-") {
+        result.shift();
+        if (valueOptions.has(token) && result.length > 0) {
+          result.shift();
+        }
+        continue;
+      }
+      if (ENV_ASSIGNMENT.test(token)) {
+        result.shift();
+        continue;
+      }
+      break;
     }
   }
 
   return result;
+}
+
+interface Substitution {
+  inner: string;
+  end: number;
+}
+
+function readParenCommand(input: string, start: number): Substitution {
+  let depth = 1;
+  let quote: '"' | "'" | null = null;
+  let inner = "";
+
+  for (let index = start; index < input.length; index += 1) {
+    const char = input[index];
+
+    if (quote === "'") {
+      inner += char;
+      if (char === "'") {
+        quote = null;
+      }
+      continue;
+    }
+
+    if (quote === '"') {
+      if (char === "\\" && index + 1 < input.length) {
+        inner += char + input[index + 1];
+        index += 1;
+        continue;
+      }
+      inner += char;
+      if (char === '"') {
+        quote = null;
+      }
+      continue;
+    }
+
+    if (char === '"' || char === "'") {
+      quote = char;
+      inner += char;
+      continue;
+    }
+
+    if (char === "\\" && index + 1 < input.length) {
+      inner += char + input[index + 1];
+      index += 1;
+      continue;
+    }
+
+    if (char === "(") {
+      depth += 1;
+      inner += char;
+      continue;
+    }
+
+    if (char === ")") {
+      depth -= 1;
+      if (depth === 0) {
+        return { inner, end: index + 1 };
+      }
+      inner += char;
+      continue;
+    }
+
+    inner += char;
+  }
+
+  return { inner, end: input.length };
+}
+
+function readBacktick(input: string, start: number): Substitution {
+  let inner = "";
+
+  for (let index = start; index < input.length; index += 1) {
+    const char = input[index];
+
+    if (char === "\\" && index + 1 < input.length) {
+      inner += char + input[index + 1];
+      index += 1;
+      continue;
+    }
+
+    if (char === "`") {
+      return { inner, end: index + 1 };
+    }
+
+    inner += char;
+  }
+
+  return { inner, end: input.length };
 }
 
 function splitShell(command: string): string[] {
@@ -129,14 +327,48 @@ function splitShell(command: string): string[] {
   let current = "";
   let quote: '"' | "'" | null = null;
 
+  const push = () => {
+    if (current.trim().length > 0) {
+      parts.push(current);
+    }
+    current = "";
+  };
+
   for (let index = 0; index < command.length; index += 1) {
     const char = command[index];
 
-    if (quote) {
+    if (quote === "'") {
       current += char;
-      if (char === quote) {
+      if (char === "'") {
         quote = null;
       }
+      continue;
+    }
+
+    if (quote === '"') {
+      if (char === "\\" && index + 1 < command.length) {
+        current += char + command[index + 1];
+        index += 1;
+        continue;
+      }
+      if (char === '"') {
+        quote = null;
+        current += char;
+        continue;
+      }
+      if (char === "$" && command[index + 1] === "(") {
+        const substitution = readParenCommand(command, index + 2);
+        parts.push(...splitShell(substitution.inner));
+        index = substitution.end - 1;
+        continue;
+      }
+      if (char === "`") {
+        const substitution = readBacktick(command, index + 1);
+        parts.push(...splitShell(substitution.inner));
+        index = substitution.end - 1;
+        continue;
+      }
+      current += char;
       continue;
     }
 
@@ -146,18 +378,28 @@ function splitShell(command: string): string[] {
       continue;
     }
 
-    if (char === "\\") {
-      current += char;
-      if (index + 1 < command.length) {
-        current += command[index + 1];
-        index += 1;
-      }
+    if (char === "\\" && index + 1 < command.length) {
+      current += char + command[index + 1];
+      index += 1;
+      continue;
+    }
+
+    if (char === "$" && command[index + 1] === "(") {
+      const substitution = readParenCommand(command, index + 2);
+      parts.push(...splitShell(substitution.inner));
+      index = substitution.end - 1;
+      continue;
+    }
+
+    if (char === "`") {
+      const substitution = readBacktick(command, index + 1);
+      parts.push(...splitShell(substitution.inner));
+      index = substitution.end - 1;
       continue;
     }
 
     if (char === ";" || char === "\n") {
-      parts.push(current);
-      current = "";
+      push();
       continue;
     }
 
@@ -165,16 +407,20 @@ function splitShell(command: string): string[] {
       if (command[index + 1] === char) {
         index += 1;
       }
-      parts.push(current);
-      current = "";
+      push();
+      continue;
+    }
+
+    if (char === "(" || char === ")" || char === "{" || char === "}") {
+      push();
       continue;
     }
 
     current += char;
   }
 
-  parts.push(current);
-  return parts.filter((part) => part.trim().length > 0);
+  push();
+  return parts;
 }
 
 function tokenize(segment: string): string[] {
@@ -233,6 +479,19 @@ function hasForceFlag(args: readonly string[]): boolean {
       arg.startsWith("--force-with-lease") ||
       arg === "--force-if-includes" ||
       /^-[a-zA-Z]*f/.test(arg),
+  );
+}
+
+function hasShortFlag(args: readonly string[], flag: string): boolean {
+  return args.some(
+    (arg) =>
+      arg === `-${flag}` || (arg.startsWith("-") && !arg.startsWith("--") && arg.includes(flag)),
+  );
+}
+
+function looksLikePath(arg: string): boolean {
+  return (
+    arg === "." || arg === ".." || arg.includes("/") || arg.includes("\\") || arg.includes(".")
   );
 }
 
@@ -297,12 +556,31 @@ function classifyGit(
       return { readOnly, destructive: deleteForce && !readOnly };
     }
     case "tag": {
-      const readOnly =
-        args.length === 0 ||
-        args.some((arg) =>
-          ["-l", "--list", "-v", "--verify", "--contains", "--points-at", "--format"].includes(arg),
-        );
-      const destructive = args.includes("-d") || args.includes("--delete");
+      const deleteFlag = args.some(
+        (arg) =>
+          arg === "-d" ||
+          arg === "--delete" ||
+          (arg.startsWith("-") && !arg.startsWith("--") && arg.includes("d")),
+      );
+      const destructive = deleteFlag;
+      const mutating = args.some(
+        (arg) =>
+          TAG_MUTATING_FLAGS.has(arg) ||
+          arg.startsWith("--delete=") ||
+          arg.startsWith("--annotate=") ||
+          arg.startsWith("--sign=") ||
+          arg.startsWith("--local-user=") ||
+          arg.startsWith("--force") ||
+          arg.startsWith("--message=") ||
+          arg.startsWith("--file=") ||
+          arg.startsWith("--edit=") ||
+          (arg.startsWith("-") && !arg.startsWith("--") && /^-[a-zA-Z]*[dasufmeF]/.test(arg)),
+      );
+      const listMode = args.some(
+        (arg) =>
+          TAG_READ_ONLY_FLAGS.has(arg) || arg.startsWith("--format=") || arg.startsWith("--sort="),
+      );
+      const readOnly = !mutating && (args.length === 0 || listMode);
       return { readOnly, destructive };
     }
     case "remote": {
@@ -317,19 +595,16 @@ function classifyGit(
       return { readOnly, destructive };
     }
     case "config": {
+      const write = args.some(
+        (arg) =>
+          CONFIG_WRITE_FLAGS.has(arg) ||
+          arg.startsWith("--unset") ||
+          arg.startsWith("--remove-section") ||
+          arg.startsWith("--rename-section"),
+      );
       const readOnly =
-        args.length === 0 ||
-        args.some((arg) =>
-          [
-            "--get",
-            "--get-all",
-            "--get-regexp",
-            "--list",
-            "-l",
-            "--show-origin",
-            "--show-scope",
-          ].includes(arg),
-        );
+        !write &&
+        (args.length === 0 || args.length === 1 || args.some((arg) => CONFIG_READ_FLAGS.has(arg)));
       return { readOnly, destructive: false };
     }
     case "worktree": {
@@ -357,13 +632,33 @@ function classifyGit(
       const destructive =
         args.some(
           (arg) =>
-            arg === "--delete" || arg.startsWith("--force") || arg === "-f" || arg.startsWith("+"),
+            arg === "--delete" ||
+            arg === "-d" ||
+            hasShortFlag(args, "d") ||
+            arg.startsWith("--force") ||
+            arg === "-f" ||
+            arg.startsWith("+") ||
+            (arg.startsWith(":") && arg.length > 1),
         ) || hasForceFlag(args);
       return { readOnly: false, destructive };
     }
-    case "checkout":
     case "restore": {
-      const destructive = args.includes("--") || args.includes("-f") || args.includes("--force");
+      const stagedOnly =
+        (args.includes("--staged") || args.includes("-S")) &&
+        !args.includes("--worktree") &&
+        !args.includes("-W");
+      return { readOnly: false, destructive: !stagedOnly };
+    }
+    case "checkout": {
+      const createsBranch = args.includes("-b") || args.includes("-B") || args.includes("--orphan");
+      const pathArgs = args.some(
+        (arg) => !arg.startsWith("-") && arg !== "--" && looksLikePath(arg),
+      );
+      const destructive =
+        args.includes("--") ||
+        args.includes("-f") ||
+        args.includes("--force") ||
+        (!createsBranch && pathArgs);
       return { readOnly: false, destructive };
     }
     case "filter-branch":
@@ -394,7 +689,10 @@ function parseGit(args: readonly string[], raw: string): GitCommandInfo {
       arg.startsWith("--git-dir=") ||
       arg.startsWith("--work-tree=") ||
       arg.startsWith("--namespace=") ||
-      arg.startsWith("--exec-path=")
+      arg.startsWith("--exec-path=") ||
+      arg.startsWith("--super-prefix=") ||
+      arg.startsWith("--attr-source=") ||
+      arg.startsWith("--config-env=")
     ) {
       index += 1;
       continue;
@@ -458,8 +756,21 @@ function parseGh(args: readonly string[], raw: string): GitCommandInfo {
   const subcommand = `${namespace} ${action}`.trim();
 
   if (namespace === "api") {
-    const hasWrite = args.some((arg) =>
-      ["-X", "--method", "-f", "--field", "-F", "--raw-field", "--input"].includes(arg),
+    const hasWrite = args.some(
+      (arg) =>
+        arg === "-f" ||
+        arg === "--field" ||
+        arg === "-F" ||
+        arg === "--raw-field" ||
+        arg === "--input" ||
+        arg.startsWith("--field=") ||
+        arg.startsWith("--raw-field=") ||
+        arg.startsWith("--input=") ||
+        /^-[fF].+/.test(arg) ||
+        arg === "-X" ||
+        arg === "--method" ||
+        arg.startsWith("--method=") ||
+        /^-X.+/.test(arg),
     );
     return {
       kind: "gh",

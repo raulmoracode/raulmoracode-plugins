@@ -5,17 +5,21 @@ OpenCode plugin that enforces the `raulmoracode-mode` skill composition.
 ## Behavior
 
 - **One orchestrator:** rejects a second skill whose composition declares
-  `role: orchestrator`.
+  `role: orchestrator`, including prompt-selected skills and concurrent loads.
 - **Depth limit:** rejects a subagent when its child would exceed the orchestrator's
   `max-depth` (default `1`). A root session can create one subagent; a child can create
-  another only when the limit is at least `2`.
+  another only when the limit is at least `2`. A session lookup failure fails open.
 - **Support budget:** warns by default when a session exceeds the
-  `support-limit`; set `mode: "block"` to reject the extra skill instead.
+  `support-limit`; set `mode: "block"` to reject the extra skill instead. Prompt-selected
+  skills are validated before they are recorded as loaded.
 - **State:** successful skill loads are recorded through
-  `@raulmoracode/opencode-core`.
+  `@raulmoracode/opencode-core`. Pending skill admissions are reserved while a gate is
+  checking so parallel `skill` calls cannot pass against the same stale snapshot.
 
-The first non-orchestrator skill is treated as the primary skill. Skills loaded after it
-are supports.
+The first non-orchestrator skill is treated as the primary skill; later non-orchestrator
+skills are supports. All orchestrator skills are excluded from the primary/support counts.
+Invalid numeric options (`NaN`, negatives, fractions, `Infinity`) fall back to the
+documented defaults.
 
 ## Configuration
 

@@ -1,10 +1,12 @@
 import {
+  hasSessionFlag,
   markSkillLoaded,
   resetPluginOptions,
   resetSessionStore,
 } from "@raulmoracode/opencode-core";
 import {
   createMockContext,
+  runContextHook,
   runPromptHook,
   runToolBefore,
 } from "@raulmoracode/opencode-core/testing";
@@ -93,5 +95,44 @@ describe("git plugin", () => {
     await plugin.setup(mock.ctx);
 
     await expect(runToolBefore(mock, shell("pnpm typecheck"))).resolves.toBeUndefined();
+  });
+
+  it("does not include raw command arguments in gate errors", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    let error: Error | undefined;
+    try {
+      await runToolBefore(mock, shell("git clone https://user:secret-token@example.com/repo.git"));
+    } catch (caught) {
+      error = caught as Error;
+    }
+
+    expect(error?.message).toContain("git clone");
+    expect(error?.message).not.toContain("secret-token");
+  });
+
+  it("retries the reminder after an advisory storage failure", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+    const entry = mock.ctx.session.instructions.entry;
+    const originalPut = entry.put;
+    let attempts = 0;
+    Object.assign(entry, {
+      put: async (input: never) => {
+        attempts += 1;
+        if (attempts === 1) {
+          throw new Error("advisory storage unavailable");
+        }
+        return originalPut(input);
+      },
+    });
+
+    await runPromptHook(mock, { sessionID: "s1", prompt: { skills: [] } });
+    expect(hasSessionFlag("s1", "git.reminded")).toBe(false);
+
+    await runContextHook(mock, { sessionID: "s1", system: [] });
+    expect(attempts).toBe(2);
+    expect(hasSessionFlag("s1", "git.reminded")).toBe(true);
   });
 });

@@ -21,14 +21,26 @@ This plugin enforces the composition rules declared by `raulmoracode-mode`:
 ## Invariants
 
 - The first non-orchestrator skill is the primary; later non-orchestrator skills are
-  supports.
-- A missing composition block must fail open. Never block because metadata is absent.
+  supports. Any skill whose composition is an orchestrator is excluded from both counts.
+- One orchestrator per session is always enforced, including for prompt-selected skills;
+  support-budget overflow is advisory in `warn` and a hard rejection in `mode: "block"`.
+- A missing or malformed composition block, or a failing skill catalog, must fail open.
+  Never block because metadata is absent or unavailable.
+- Reserve a pending skill synchronously before any awaited check and release it when the
+  gate rejects or `execute.after` settles. Do not check loaded skills only after an await.
+- Prompt-selected skills must be validated against loaded, pending and newly selected
+  skills before they are tracked as loaded.
 - The support budget is advisory by default. Only `mode: "block"` makes it a hard gate.
 - Depth is computed by walking `parentID`; the child would be one level deeper. Do not
-  infer depth from the tool input.
+  infer depth from the tool input. A session lookup failure fails open.
 - Successful skill loads are recorded in the core `execute.after` hook, not `execute.before`.
 - Warnings use `ctx.session.instructions.entry.put`; a storage failure must not fail the
   skill load.
+- Invalid numeric options fall back to defaults; do not accept `NaN`, negative, fractional
+  or infinite limits.
+
+The admission protocol is modeled in `specs/SkillGate.tla` with TLC bounds in
+`specs/SkillGate.cfg`.
 
 ## Testing
 

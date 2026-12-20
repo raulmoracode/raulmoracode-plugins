@@ -1,3 +1,5 @@
+import { coreRuntime } from "./runtime";
+
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const PRUNE_INTERVAL_MS = 60 * 1000;
 
@@ -5,32 +7,38 @@ export interface SessionState {
   readonly sessionID: string;
   loadedSkills: Set<string>;
   loadedOrder: string[];
+  pendingSkills: Map<string, number>;
+  pendingOrder: string[];
   approved: boolean;
   flags: Set<string>;
   createdAt: number;
   updatedAt: number;
 }
 
-const sessions = new Map<string, SessionState>();
-let lastPrune = 0;
-
 function prune(now: number): void {
-  if (now - lastPrune < PRUNE_INTERVAL_MS) {
+  const runtime = coreRuntime();
+  if (now - runtime.lastPrune < PRUNE_INTERVAL_MS) {
     return;
   }
-  lastPrune = now;
-  for (const [sessionID, state] of sessions) {
+  runtime.lastPrune = now;
+  for (const [sessionID, state] of runtime.sessions) {
     if (now - state.updatedAt > SESSION_TTL_MS) {
-      sessions.delete(sessionID);
+      runtime.sessions.delete(sessionID);
     }
   }
+}
+
+function peekSessionState(sessionID: string): SessionState | undefined {
+  prune(Date.now());
+  return coreRuntime().sessions.get(sessionID);
 }
 
 export function getSessionState(sessionID: string): SessionState {
   const now = Date.now();
   prune(now);
+  const runtime = coreRuntime();
 
-  const existing = sessions.get(sessionID);
+  const existing = runtime.sessions.get(sessionID);
   if (existing) {
     existing.updatedAt = now;
     return existing;
@@ -40,12 +48,14 @@ export function getSessionState(sessionID: string): SessionState {
     sessionID,
     loadedSkills: new Set(),
     loadedOrder: [],
+    pendingSkills: new Map(),
+    pendingOrder: [],
     approved: false,
     flags: new Set(),
     createdAt: now,
     updatedAt: now,
   };
-  sessions.set(sessionID, state);
+  runtime.sessions.set(sessionID, state);
   return state;
 }
 
@@ -59,7 +69,7 @@ export function markSkillLoaded(sessionID: string, skillID: string): boolean {
   return true;
 }
 
-export function markPromptSkills(sessionID: string, skills: unknown): string[] {
+export function getPromptSkillIDs(skills: unknown): string[] {
   if (!Array.isArray(skills)) {
     return [];
   }
@@ -78,15 +88,75 @@ export function markPromptSkills(sessionID: string, skills: unknown): string[] {
     }
   }
 
-  return ids.filter((id) => markSkillLoaded(sessionID, id));
+  return ids;
+}
+
+export function markPromptSkills(sessionID: string, skills: unknown): string[] {
+  return getPromptSkillIDs(skills).filter((id) => markSkillLoaded(sessionID, id));
 }
 
 export function getLoadedSkills(sessionID: string): readonly string[] {
-  return [...getSessionState(sessionID).loadedOrder];
+  return [...(peekSessionState(sessionID)?.loadedOrder ?? [])];
 }
 
 export function hasLoadedSkill(sessionID: string, skillID: string): boolean {
-  return getSessionState(sessionID).loadedSkills.has(skillID);
+  return peekSessionState(sessionID)?.loadedSkills.has(skillID) === true;
+}
+
+/**
+ * Reserves an in-flight skill admission for a session before any await in the gate.
+ * The returned release function is idempotent; callers must release it if admission
+ * fails or after the tool call settles.
+ */
+export function reserveSkill(sessionID: string, skillID: string): () => void {
+  const state = getSessionState(sessionID);
+  const count = state.pendingSkills.get(skillID) ?? 0;
+  if (count === 0) {
+    state.pendingOrder.push(skillID);
+  }
+  state.pendingSkills.set(skillID, count + 1);
+
+  let released = false;
+  return () => {
+    if (released) {
+      return;
+    }
+    released = true;
+    const current = state.pendingSkills.get(skillID) ?? 0;
+    if (current <= 1) {
+      state.pendingSkills.delete(skillID);
+      const index = state.pendingOrder.indexOf(skillID);
+      if (index >= 0) {
+        state.pendingOrder.splice(index, 1);
+      }
+      return;
+    }
+    state.pendingSkills.set(skillID, current - 1);
+  };
+}
+
+export function releasePendingSkill(sessionID: string, skillID: string): void {
+  const state = peekSessionState(sessionID);
+  if (!state) {
+    return;
+  }
+  const current = state.pendingSkills.get(skillID);
+  if (!current) {
+    return;
+  }
+  if (current <= 1) {
+    state.pendingSkills.delete(skillID);
+    const index = state.pendingOrder.indexOf(skillID);
+    if (index >= 0) {
+      state.pendingOrder.splice(index, 1);
+    }
+    return;
+  }
+  state.pendingSkills.set(skillID, current - 1);
+}
+
+export function getPendingSkills(sessionID: string): readonly string[] {
+  return [...(peekSessionState(sessionID)?.pendingOrder ?? [])];
 }
 
 export function markApproved(sessionID: string): void {
@@ -94,7 +164,7 @@ export function markApproved(sessionID: string): void {
 }
 
 export function isApproved(sessionID: string): boolean {
-  return getSessionState(sessionID).approved;
+  return peekSessionState(sessionID)?.approved === true;
 }
 
 export function setSessionFlag(sessionID: string, flag: string): void {
@@ -102,14 +172,15 @@ export function setSessionFlag(sessionID: string, flag: string): void {
 }
 
 export function hasSessionFlag(sessionID: string, flag: string): boolean {
-  return getSessionState(sessionID).flags.has(flag);
+  return peekSessionState(sessionID)?.flags.has(flag) === true;
 }
 
 export function clearSession(sessionID: string): void {
-  sessions.delete(sessionID);
+  coreRuntime().sessions.delete(sessionID);
 }
 
 export function resetSessionStore(): void {
-  sessions.clear();
-  lastPrune = 0;
+  const runtime = coreRuntime();
+  runtime.sessions.clear();
+  runtime.lastPrune = 0;
 }

@@ -21,7 +21,11 @@ This plugin maps file globs to skills and checks mutating file tools against the
 
 - Resolve the tool path against `ctx.location.directory`; do not trust a relative path.
 - Only gate `write`, `edit` and `apply_patch`. Do not guess paths from shell commands.
+- For `apply_patch`, check every file mention in the patch payload (file add/update/delete
+  and move targets), not a single path field.
 - A rule that references an unknown skill must warn and allow, never block.
+- Invalid or incomplete rules must not be silently dropped; register their diagnostics so
+  `doctor` reports them.
 - `mode` defaults to `warn`. Blocking is opt-in.
 - Successful skill loads are recorded in the core `execute.after` hook.
 - Warnings use `ctx.session.instructions.entry.put`; a storage failure must not fail the

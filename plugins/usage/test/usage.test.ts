@@ -4,7 +4,7 @@ import {
   runPromptHook,
   runToolAfter,
 } from "@raulmoracode/opencode-core/testing";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import plugin from "../src/index";
 
 function createMock(options: Record<string, unknown> = {}) {
@@ -22,6 +22,10 @@ async function runUsage(mock: ReturnType<typeof createMock>): Promise<string> {
 describe("usage plugin", () => {
   beforeEach(() => {
     resetPluginOptions();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("records a skill once across prompt and tool", async () => {
@@ -100,5 +104,181 @@ describe("usage plugin", () => {
     expect(mock.messages[0]).toContain("1 event(s)");
     expect(mock.messages[0]).toContain("new");
     expect(mock.messages[0]).not.toContain("old");
+  });
+
+  it("does not lose events when a cold load overlaps with a report", async () => {
+    let resolveLoad: (value: unknown) => void = () => {};
+    const loadPromise = new Promise<unknown>((resolve) => {
+      resolveLoad = resolve;
+    });
+    let signalGet: () => void = () => {};
+    const getCalled = new Promise<void>((resolve) => {
+      signalGet = resolve;
+    });
+    let getCalls = 0;
+    let setCalls = 0;
+    let persisted: unknown = [];
+    const mock = createMock();
+    Object.assign(mock.ctx.storage, {
+      get: async () => {
+        getCalls += 1;
+        signalGet();
+        return loadPromise;
+      },
+      set: async (_key: string, value: unknown) => {
+        setCalls += 1;
+        persisted = value;
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    const recordPromise = runPromptHook(mock, {
+      sessionID: "s1",
+      prompt: { skills: [{ id: "code" }] },
+    });
+    const command = mock.commands.get("usage");
+    const reportPromise = command?.execute({ sessionID: "s1" });
+    await getCalled;
+    resolveLoad([]);
+    await Promise.all([recordPromise, reportPromise]);
+
+    expect(getCalls).toBe(1);
+    expect(setCalls).toBe(1);
+    expect(mock.messages[mock.messages.length - 1]).toContain("code: 1");
+    expect(JSON.stringify(persisted)).toContain("code");
+  });
+
+  it("redacts credentials and tokens from recorded tool errors", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await runToolAfter(mock, {
+      tool: "bash",
+      sessionID: "s1",
+      status: "error",
+      input: {},
+      error: {
+        message:
+          "clone https://user:secret@example.com/repo failed with ghp_abcdefghijklmnopqrstuvwxyz123456",
+      },
+    });
+
+    const command = mock.commands.get("usage");
+    await command?.execute({ sessionID: "s1" });
+    expect(mock.messages[0]).not.toContain("secret");
+    expect(mock.messages[0]).not.toContain("ghp_");
+    expect(mock.messages[0]).toContain("[redacted]");
+  });
+
+  it("handles tool error events without a message", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolAfter(mock, {
+        tool: "bash",
+        sessionID: "s1",
+        status: "error",
+        input: {},
+      }),
+    ).resolves.toBeUndefined();
+
+    const command = mock.commands.get("usage");
+    await command?.execute({ sessionID: "s1" });
+    expect(mock.messages[0]).toContain("Tool failed");
+  });
+
+  it("ignores non-integer limits", async () => {
+    const mock = createMock({ maxEvents: 1.5 });
+    await plugin.setup(mock.ctx);
+
+    await runPromptHook(mock, { sessionID: "s1", prompt: { skills: [{ id: "code" }] } });
+    await runPromptHook(mock, {
+      sessionID: "s1",
+      prompt: { skills: [{ id: "git-workflow" }] },
+    });
+
+    const command = mock.commands.get("usage");
+    await command?.execute({ sessionID: "s1" });
+    expect(mock.messages[0]).toContain("2 event(s)");
+  });
+
+  it("applies retention when reporting from cache", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    const storage = new Map<string, unknown>([
+      [
+        "events",
+        [
+          {
+            at: Date.now(),
+            sessionID: "s1",
+            type: "skill",
+            skill: "code",
+            source: "prompt",
+          },
+        ],
+      ],
+    ]);
+    const mock = createMockContext({ options: { retentionDays: 1 }, storage });
+    await plugin.setup(mock.ctx);
+
+    const command = mock.commands.get("usage");
+    await command?.execute({ sessionID: "s1" });
+    expect(mock.messages[0]).toContain("1 event(s)");
+
+    vi.setSystemTime(new Date("2026-01-03T00:00:00Z"));
+    await command?.execute({ sessionID: "s1" });
+    expect(mock.messages[mock.messages.length - 1]).toContain("No usage recorded yet.");
+  });
+
+  it("retries recording a skill after a storage failure", async () => {
+    const mock = createMock();
+    let setCalls = 0;
+    let failNext = true;
+    Object.assign(mock.ctx.storage, {
+      set: async (key: string, value: unknown) => {
+        setCalls += 1;
+        if (failNext) {
+          failNext = false;
+          throw new Error("disk full");
+        }
+        mock.storage.set(key, value);
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    await runPromptHook(mock, { sessionID: "s1", prompt: { skills: [{ id: "code" }] } });
+    expect(mock.storage.has("events")).toBe(false);
+
+    await runPromptHook(mock, { sessionID: "s1", prompt: { skills: [{ id: "code" }] } });
+    expect(setCalls).toBe(2);
+    expect(mock.storage.has("events")).toBe(true);
+
+    const command = mock.commands.get("usage");
+    await command?.execute({ sessionID: "s1" });
+    expect(mock.messages[0]).toContain("code: 1");
+  });
+
+  it("records nothing when disabled", async () => {
+    const mock = createMock({ enabled: false });
+    await plugin.setup(mock.ctx);
+
+    await runPromptHook(mock, { sessionID: "s1", prompt: { skills: [{ id: "code" }] } });
+    await runToolAfter(mock, {
+      tool: "skill",
+      sessionID: "s1",
+      status: "completed",
+      input: { id: "code" },
+    });
+    await runToolAfter(mock, {
+      tool: "bash",
+      sessionID: "s1",
+      status: "error",
+      input: {},
+      error: { message: "boom" },
+    });
+
+    expect(mock.storage.size).toBe(0);
   });
 });

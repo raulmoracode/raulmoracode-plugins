@@ -9,11 +9,14 @@ OpenCode plugin that routes git and GitHub changes through the workflow skills.
 - Allows read-only commands by default.
 - Requires `git-workflow` for mutating `git` and `gh` commands.
 - Requires `git-safe` for destructive commands such as `reset --hard`, `clean -fd`,
-  `push --force`, `branch -D` and `stash drop`.
-- Detects `git -C`, chained commands and common `gh` namespaces.
+  `push --force`, `push origin :branch`, `restore <file>`, `checkout <file>`,
+  `branch -D` and `stash drop`.
+- Detects `git -C`, chained commands, subshell/command substitutions, wrapper prefixes
+  such as `sudo`/`env`/`time`/`command`, and common `gh` namespaces.
+- Error messages name the command kind and subcommand, not raw arguments.
 
-This is a guardrail, not a security boundary. Shell indirection such as nested `sh -c`
-can still hide a command.
+This is a guardrail, not a security boundary. Shell indirection such as variables or
+aliases can still hide a command.
 
 ## Configuration
 

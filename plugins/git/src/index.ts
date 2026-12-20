@@ -35,7 +35,6 @@ export default Plugin.define({
         return;
       }
 
-      setSessionFlag(sessionID, "git.reminded");
       try {
         await ctx.session.instructions.entry.put({
           sessionID,
@@ -45,8 +44,9 @@ export default Plugin.define({
             "For destructive git operations, load git-safe as well. " +
             "The git plugin enforces this on shell commands.",
         });
+        setSessionFlag(sessionID, "git.reminded");
       } catch {
-        // The reminder is advisory; the tool gate still enforces the skill.
+        // The reminder is advisory; retry on the next prompt/context event.
       }
     }
 
@@ -70,11 +70,12 @@ export default Plugin.define({
       }
 
       for (const info of parseGitCommands(command)) {
+        const label = `${info.kind} ${info.subcommand}`.trim();
         const needsWorkflow = info.readOnly ? requireForReadOnly : true;
 
         if (needsWorkflow && !hasLoadedSkill(event.sessionID, GIT_WORKFLOW)) {
           throw new Error(
-            `Git command "${info.raw}" ${info.readOnly ? "is read-only" : "changes repository state"}. ` +
+            `Git command "${label}" ${info.readOnly ? "is read-only" : "changes repository state"}. ` +
               `Load git-workflow with skill({ id: "${GIT_WORKFLOW}" }) and retry.`,
           );
         }
@@ -85,7 +86,7 @@ export default Plugin.define({
           !hasLoadedSkill(event.sessionID, GIT_SAFE)
         ) {
           throw new Error(
-            `Destructive git command "${info.raw}" also requires git-safe. ` +
+            `Destructive git command "${label}" also requires git-safe. ` +
               `Load it with skill({ id: "${GIT_SAFE}" }) and retry.`,
           );
         }

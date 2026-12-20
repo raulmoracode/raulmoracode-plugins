@@ -39,11 +39,49 @@ export function resolveToolPath(input: unknown, baseDirectory: string): string |
 }
 
 export function relativeToolPath(input: unknown, baseDirectory: string): string | null {
-  const absolute = resolveToolPath(input, baseDirectory);
-  if (!absolute) {
+  const raw = getFilePath(input);
+  if (!raw) {
     return null;
   }
+  return toRelativePath(raw, baseDirectory);
+}
+
+function toRelativePath(raw: string, baseDirectory: string): string {
+  const absolute = isAbsolute(raw) ? normalize(raw) : resolve(baseDirectory, raw);
   return relative(baseDirectory, absolute).replace(/\\/g, "/");
+}
+
+export function relativeToolPaths(input: unknown, baseDirectory: string): string[] {
+  const single = getFilePath(input);
+  if (single) {
+    return [toRelativePath(single, baseDirectory)];
+  }
+  if (!input || typeof input !== "object") {
+    return [];
+  }
+  const record = input as Record<string, unknown>;
+  for (const field of ["patch", "diff", "input", "content", "text"]) {
+    const value = record[field];
+    if (typeof value !== "string") {
+      continue;
+    }
+    const paths = patchFilePaths(value);
+    if (paths.length > 0) {
+      return paths.map((path) => toRelativePath(path, baseDirectory));
+    }
+  }
+  return [];
+}
+
+function patchFilePaths(patch: string): string[] {
+  const paths: string[] = [];
+  for (const match of patch.matchAll(/^\*\*\* (?:(?:Update|Add|Delete) File|Move to): (.+)$/gm)) {
+    const path = match[1]?.trim();
+    if (path) {
+      paths.push(path);
+    }
+  }
+  return [...new Set(paths)];
 }
 
 export function prefixTextFields(
@@ -56,16 +94,29 @@ export function prefixTextFields(
   }
 
   const record = input as Record<string, unknown>;
-  const needle = prefix.toLowerCase();
   let changed = false;
 
   for (const field of fields) {
     const value = record[field];
-    if (typeof value === "string" && !value.toLowerCase().includes(needle)) {
+    if (typeof value !== "string") {
+      continue;
+    }
+    const alreadyMentioned = prefix.startsWith("@")
+      ? mentionsSkill(value, prefix.slice(1))
+      : value.toLowerCase().includes(prefix.toLowerCase());
+    if (!alreadyMentioned) {
       record[field] = `${prefix}\n\n${value}`;
       changed = true;
     }
   }
 
   return changed;
+}
+
+export function mentionsSkill(text: string, skillID: string): boolean {
+  if (!skillID) {
+    return false;
+  }
+  const escaped = skillID.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|\\s)@${escaped}(?![A-Za-z0-9_-])`, "i").test(text);
 }

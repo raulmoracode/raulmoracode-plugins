@@ -1,4 +1,9 @@
-import { markSkillLoaded, resetSessionStore } from "@raulmoracode/opencode-core";
+import {
+  getPluginOptions,
+  markSkillLoaded,
+  resetPluginOptions,
+  resetSessionStore,
+} from "@raulmoracode/opencode-core";
 import { createMockContext, runToolBefore } from "@raulmoracode/opencode-core/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 import plugin from "../src/index";
@@ -22,6 +27,7 @@ function createMock(options: Record<string, unknown> = {}) {
 describe("path plugin", () => {
   beforeEach(() => {
     resetSessionStore();
+    resetPluginOptions();
   });
 
   it("warns when a matching file is edited without the skill", async () => {
@@ -97,5 +103,74 @@ describe("path plugin", () => {
     ).resolves.toBeUndefined();
 
     expect(mock.instructions.get("plugin.path.warning")).toMatch(/unknown skill missing-skill/);
+  });
+
+  it("applies path rules to every file in an apply_patch payload", async () => {
+    const mock = createMock({ mode: "block" });
+    await plugin.setup(mock.ctx);
+    const input = {
+      input: [
+        "*** Begin Patch",
+        "*** Update File: hardware/board.kicad_pcb",
+        "@@",
+        "-old",
+        "+new",
+        "*** Add File: web/app.ts",
+        "+hello",
+        "*** End Patch",
+      ].join("\n"),
+    };
+
+    await expect(
+      runToolBefore(mock, { tool: "apply_patch", sessionID: "s1", input }),
+    ).rejects.toThrow(/kicad/);
+
+    markSkillLoaded("s1", "kicad");
+    await expect(
+      runToolBefore(mock, { tool: "apply_patch", sessionID: "s1", input }),
+    ).rejects.toThrow(/frontend-engineering/);
+
+    markSkillLoaded("s1", "frontend-engineering");
+    await expect(
+      runToolBefore(mock, { tool: "apply_patch", sessionID: "s1", input }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("registers invalid rules for doctor instead of dropping them silently", async () => {
+    const mock = createMock({
+      rules: [
+        { glob: "", skill: "kicad" },
+        { glob: "web/**", skill: "" },
+        "not-a-rule",
+        { glob: "ok/**", skill: "kicad" },
+      ],
+    });
+    await plugin.setup(mock.ctx);
+
+    const registered = getPluginOptions<{ rules: unknown[]; invalidRules: string[] }>(
+      "raulmoracode.path",
+    );
+    expect(registered?.rules).toEqual([{ glob: "ok/**", skill: "kicad" }]);
+    expect(registered?.invalidRules).toHaveLength(3);
+  });
+
+  it("fails open when the skill catalog rejects", async () => {
+    const mock = createMock({ mode: "block" });
+    Object.assign(mock.ctx.skill, {
+      list: async () => {
+        throw new Error("catalog unavailable");
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, {
+        tool: "write",
+        sessionID: "s1",
+        input: { path: "hardware/board.kicad_pcb" },
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(mock.instructions.get("plugin.path.warning")).toMatch(/unknown skill kicad/);
   });
 });

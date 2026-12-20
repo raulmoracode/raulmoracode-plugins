@@ -4,43 +4,57 @@ import {
   MUTATING_TOOLS,
   markApproved,
   markSkillLoaded,
+  mentionsSkill,
   PROMPT_FIELDS,
   prefixTextFields,
   SUBAGENT_TOOLS,
-  trackPromptSkills,
   trackToolResult,
 } from "../../../packages/core/src/index";
 
 const ORCHESTRATOR = "raulmoracode-mode";
 
 function mentionsOrchestrator(text: string): boolean {
-  return text.toLowerCase().includes(`@${ORCHESTRATOR}`);
+  return mentionsSkill(text, ORCHESTRATOR);
 }
 
 export default Plugin.define({
   id: "raulmoracode.require",
   async setup(ctx) {
     let orchestratorContent: string | null = null;
+    let orchestratorPromise: Promise<string | null> | null = null;
+    const injecting = new Set<string>();
 
     async function loadOrchestrator(): Promise<string | null> {
       if (orchestratorContent !== null) {
         return orchestratorContent;
       }
-
-      const skills = await ctx.skill.list();
-      const skill = skills.data.find((entry) => entry.id === ORCHESTRATOR);
-      if (!skill?.content) {
-        return null;
+      if (orchestratorPromise) {
+        return orchestratorPromise;
       }
 
-      orchestratorContent = skill.content;
-      return orchestratorContent;
+      orchestratorPromise = (async () => {
+        try {
+          const skills = await ctx.skill.list();
+          const entries = Array.isArray(skills?.data) ? skills.data : [];
+          const skill = entries.find((entry) => entry.id === ORCHESTRATOR);
+          if (!skill?.content) {
+            return null;
+          }
+          orchestratorContent = skill.content;
+          return orchestratorContent;
+        } catch {
+          return null;
+        } finally {
+          orchestratorPromise = null;
+        }
+      })();
+      return orchestratorPromise;
     }
 
-    await ctx.session.hook("prompt", (event) => {
+    await ctx.session.hook("prompt", async (event) => {
+      orchestratorContent = null;
       const text = event.prompt.text ?? "";
       const selected = event.prompt.skills ?? [];
-      trackPromptSkills(event.sessionID, selected);
 
       const hasSkill =
         mentionsOrchestrator(text) || selected.some((skill) => skill.id === ORCHESTRATOR);
@@ -49,32 +63,40 @@ export default Plugin.define({
         event.prompt.text = `@${ORCHESTRATOR}\n\n${text}`;
       }
 
-      markSkillLoaded(event.sessionID, ORCHESTRATOR);
-      markApproved(event.sessionID);
+      const content = await loadOrchestrator();
+      if (content) {
+        markSkillLoaded(event.sessionID, ORCHESTRATOR);
+        markApproved(event.sessionID);
+      }
     });
 
     await ctx.session.hook("context", async (event) => {
-      if (isApproved(event.sessionID)) {
+      if (isApproved(event.sessionID) || injecting.has(event.sessionID)) {
         return;
       }
+      injecting.add(event.sessionID);
 
-      const content = await loadOrchestrator();
-      if (!content) {
+      try {
+        const content = await loadOrchestrator();
+        if (!content) {
+          event.system.push({
+            type: "text",
+            text:
+              `This repository requires the ${ORCHESTRATOR} skill before any action. ` +
+              `Load it with skill({ id: "${ORCHESTRATOR}" }) and follow it.`,
+          });
+          return;
+        }
+
         event.system.push({
           type: "text",
-          text:
-            `This repository requires the ${ORCHESTRATOR} skill before any action. ` +
-            `Load it with skill({ id: "${ORCHESTRATOR}" }) and follow it.`,
+          text: `<mandatory_skill id="${ORCHESTRATOR}">\n${content}\n</mandatory_skill>`,
         });
-        return;
+        markSkillLoaded(event.sessionID, ORCHESTRATOR);
+        markApproved(event.sessionID);
+      } finally {
+        injecting.delete(event.sessionID);
       }
-
-      event.system.push({
-        type: "text",
-        text: `<mandatory_skill id="${ORCHESTRATOR}">\n${content}\n</mandatory_skill>`,
-      });
-      markSkillLoaded(event.sessionID, ORCHESTRATOR);
-      markApproved(event.sessionID);
     });
 
     await ctx.tool.hook("execute.before", (event) => {
