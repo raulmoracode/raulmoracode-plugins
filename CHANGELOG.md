@@ -103,6 +103,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- The `desktop-sidebar` GitHub details show pull request and issue titles in bold with
+  the primary text color and the full branch name wrapped within its row.
 - The `links` Skills catalogue button uses the provided local `icons/book.svg` icon.
 - The `links` GitHub profile button uses the provided local `icons/person.svg` profile icon.
 - Session-store reads no longer create entries or refresh idle expiry; pending skill

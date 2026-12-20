@@ -536,8 +536,11 @@ export function createGitHub({
                 size: 12,
                 weight: "medium",
                 mono: true,
-                truncate: true,
-                maxW: 220,
+                wrap: true,
+                grow: 1,
+                shrink: true,
+                minW: 0,
+                textAlign: "end",
                 selectable: true,
               }),
             ]),
@@ -547,7 +550,8 @@ export function createGitHub({
                 ? [
                     ui.text(pullRequestTitle, {
                       size: 11,
-                      color: "text-muted",
+                      weight: "bold",
+                      color: "text-base",
                       truncate: true,
                       grow: 1,
                     }),
@@ -561,7 +565,8 @@ export function createGitHub({
                 ? [
                     ui.text(issueInfo.title, {
                       size: 11,
-                      color: "text-muted",
+                      weight: "bold",
+                      color: "text-base",
                       truncate: true,
                       grow: 1,
                     }),
