@@ -12,7 +12,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - OpenCode Desktop GUI parts (`./gui-experimental`): `desktop-sidebar` combines Context
   usage, Session Tokens, Skills and GitHub in one session-sidebar panel that opens
   automatically with the sidebar; `vscode`, `links` and `repository` add direct action
-  buttons to the sidebar header, with local SVG icons for VS Code, book, OpenCode and person;
+  buttons to the sidebar header, with local SVG icons for VS Code, book, OpenCode, person,
+  issue and pull request;
   the GitHub panel also shows pull-request/issue titles, checks, merge/review status,
   change size, commits ahead/behind, the PR/issue number and separate PR/Issue tag rows
   using their GitHub colors.
@@ -55,7 +56,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `branch` TUI plugin shows a merge glyph for a merged pull request, a closed glyph for a
   closed one, and a check glyph for a closed issue.
 - `vscode` TUI plugin renders a bordered accent button with the Visual Studio Code icon,
-  a hover state and an opening label, and is listed above the branch and Context blocks.
+  a hover state and an opening label, and is listed below the context and tokens blocks
+  and above the branch block.
 
 ### Fixed
 
@@ -98,8 +100,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The fixed-link `catalogue`, `console` and `github` TUI plugins were consolidated into
   the configurable `links` plugin.
 - `branch` TUI plugin uses distinct Nerd Font glyphs for the branch, pull request and
-  issue, with a `BR`/`PR`/`#` text fallback.
-- Documentation now matches the six-plugin suite, the esbuild bundle step, the service
+  issue, with a `BR`/`PR`/`MG`/`CL`/`#`/`OK` text fallback.
+- Documentation now matches the 16-plugin suite, the esbuild bundle step, the service
   restart needed for a new plugin directory, and the CI/release check set.
 - Documentation now matches the current plugin configuration schema, package entrypoints
   and shipped plugin behavior.
