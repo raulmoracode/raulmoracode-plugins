@@ -18,6 +18,9 @@ It provides:
 - Git and GitHub command classification.
 - A registry for plugin options, used by the doctor plugin, scoped by `locationScope(ctx)`
   so multiple locations in one server process do not overwrite each other.
+- A bounded, deduplicated diagnostics registry (`recordDiagnostic`/`getDiagnostics`) with
+  credential-redacted messages, scoped by `locationScope(ctx)` so `/doctor` can report
+  discarded options and advisory failures per location.
 - A mock plugin context for tests.
 
 ## Usage
@@ -50,9 +53,10 @@ import { createMockContext, runToolBefore } from "@raulmoracode/opencode-core/te
 ```
 
 The package is private and bundled into each server plugin that imports it by
-`scripts/build.mjs`. The bundled copy keeps its runtime state (session store and plugin
-option registry) on `globalThis` under a `Symbol.for` key so every plugin bundle in the
-same process shares one registry and one session store. Do not add a module-local state
-copy back for shared data. Do not add it as a runtime dependency of a published plugin.
+`scripts/build.mjs`. The bundled copy keeps its runtime state (session store, plugin option
+registry and diagnostics registry) on `globalThis` under a `Symbol.for` key so every plugin
+bundle in the same process shares one registry and one session store. Do not add a
+module-local state copy back for shared data. Do not add it as a runtime dependency of a
+published plugin.
 Server plugins should use these helpers instead of copying them; Desktop GUI
 packages cannot import the core and keep their pure helpers in `src/logic.ts`.

@@ -3,6 +3,8 @@ import {
   addSkill,
   emptyState,
   hiddenSkills,
+  inspectIgnore,
+  inspectShowOrchestrator,
   parseActivation,
   parseIgnore,
   parseSkill,
@@ -57,6 +59,34 @@ describe("skills helpers", () => {
     expect(parseActivation({ sessionID: "s1" })).toBeUndefined();
     expect(parseIgnore(["alpha", " alpha ", "beta", 1, null, ""])).toEqual(["alpha", "beta"]);
     expect(parseIgnore(undefined)).toEqual([]);
+  });
+
+  it("reports discarded ignore option entries", () => {
+    expect(inspectIgnore(undefined)).toEqual({ ignore: [], diagnostics: [] });
+    expect(inspectIgnore("alpha")).toEqual({
+      ignore: [],
+      diagnostics: ["ignore option must be an array of non-empty strings; ignoring it."],
+    });
+    expect(inspectIgnore(["alpha", 1, null, ""])).toEqual({
+      ignore: ["alpha"],
+      diagnostics: [
+        "ignore entry #2 is invalid: expected a non-empty string.",
+        "ignore entry #3 is invalid: expected a non-empty string.",
+        "ignore entry #4 is invalid: expected a non-empty string.",
+      ],
+    });
+    expect(inspectShowOrchestrator(undefined)).toEqual({
+      showOrchestrator: false,
+      diagnostics: [],
+    });
+    expect(inspectShowOrchestrator(true)).toEqual({
+      showOrchestrator: true,
+      diagnostics: [],
+    });
+    expect(inspectShowOrchestrator("yes")).toEqual({
+      showOrchestrator: false,
+      diagnostics: ["showOrchestrator option must be a boolean; using false."],
+    });
   });
 
   it("returns the state unchanged without a user message", () => {

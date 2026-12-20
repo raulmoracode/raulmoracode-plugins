@@ -32,7 +32,10 @@ Events are stored in `ctx.storage`. Nothing leaves the machine.
 - A storage failure must not fail the tool call. Usage is advisory. Handle missing error
   messages without dereferencing undefined.
 - Apply `retentionDays` and `maxEvents` on every write and on load/report. Invalid or
-  non-integer limits fall back to defaults.
+  non-integer limits fall back to defaults and are recorded with `recordDiagnostic` and
+  `locationScope(ctx)`.
+- Storage read/write and report failures are advisory: record a diagnostic with
+  `recordDiagnostic` and still never throw from a hook or command.
 - `enabled: false` disables recording and makes `/usage` say so.
 
 ## Testing

@@ -9,6 +9,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- `doctor` reports discarded invalid option values and recorded advisory failures as
+  `[warn]` diagnostics scoped to the current location, including invalid `policy`, `path`,
+  `usage`, `git` and `doctor` options and catalog, storage, session-lookup and warning-write
+  failures that keep fail-open behavior. Desktop-only `links` and `desktop-sidebar`
+  options surface discarded entries in a warning toast because they run outside `/doctor`.
 - OpenCode Desktop GUI parts (`./gui-experimental`): `desktop-sidebar` combines Context
   usage, Session Tokens, Skills and GitHub in one session-sidebar panel that opens
   automatically with the sidebar; `vscode`, `links` and `repository` add direct action

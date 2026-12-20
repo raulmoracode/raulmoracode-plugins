@@ -1,6 +1,9 @@
 import {
+  getDiagnostics,
   hasSessionFlag,
+  locationScope,
   markSkillLoaded,
+  resetDiagnostics,
   resetPluginOptions,
   resetSessionStore,
 } from "@raulmoracode/opencode-core";
@@ -31,6 +34,7 @@ describe("git plugin", () => {
   beforeEach(() => {
     resetSessionStore();
     resetPluginOptions();
+    resetDiagnostics();
   });
 
   it("adds a persistent reminder to use git-workflow", async () => {
@@ -140,9 +144,27 @@ describe("git plugin", () => {
 
     await runPromptHook(mock, { sessionID: "s1", prompt: { skills: [] } });
     expect(hasSessionFlag("s1", "git.reminded")).toBe(false);
+    expect(getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message)).toContain(
+      "Could not store the git reminder instruction; will retry: advisory storage unavailable",
+    );
 
     await runContextHook(mock, { sessionID: "s1", system: [] });
     expect(attempts).toBe(2);
     expect(hasSessionFlag("s1", "git.reminded")).toBe(true);
+  });
+
+  it("records diagnostics for discarded option values", async () => {
+    const mock = createMock({
+      requireForReadOnly: "yes",
+      requireSafeGitForDestructive: "no",
+      remind: 1,
+    });
+    await plugin.setup(mock.ctx);
+
+    const messages = getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message);
+    expect(messages).toHaveLength(3);
+    expect(messages.join("\n")).toMatch(/requireForReadOnly/);
+    expect(messages.join("\n")).toMatch(/requireSafeGitForDestructive/);
+    expect(messages.join("\n")).toMatch(/remind/);
   });
 });

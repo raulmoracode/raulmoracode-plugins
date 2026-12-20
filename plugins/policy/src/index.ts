@@ -7,6 +7,7 @@ import {
   hasLoadedSkill,
   isOrchestrator,
   locationScope,
+  recordDiagnostic,
   registerPluginOptions,
   releasePendingSkill,
   reserveSkill,
@@ -26,12 +27,16 @@ interface PolicyOptions {
   enforceDepth?: boolean;
 }
 
+function isValidNonNegativeInteger(value: unknown): boolean {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
 function nonNegativeInteger(value: unknown, fallback: number): number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : fallback;
+  return isValidNonNegativeInteger(value) ? (value as number) : fallback;
 }
 
 function optionalNonNegativeInteger(value: unknown): number | null {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+  return isValidNonNegativeInteger(value) ? (value as number) : null;
 }
 
 function budgetMessage(primary: string, existingSupports: number, limit: number): string {
@@ -46,13 +51,48 @@ export default Plugin.define({
   id: PLUGIN_ID,
   async setup(ctx) {
     const options = (ctx.options ?? {}) as PolicyOptions;
-    const mode = options.mode === "block" ? "block" : "warn";
-    const defaultSupportLimit = nonNegativeInteger(options.defaultSupportLimit, 2);
-    const configuredMaxDepth = optionalNonNegativeInteger(options.maxDepth);
-    const enforceDepth = options.enforceDepth !== false;
-    const catalog = new SkillCatalog(ctx);
-
     const scope = locationScope(ctx);
+    const mode = options.mode === "block" ? "block" : "warn";
+    if (options.mode !== undefined && options.mode !== "warn" && options.mode !== "block") {
+      recordDiagnostic(
+        PLUGIN_ID,
+        'Discarded invalid option "mode" (expected "warn" or "block"); using "warn".',
+        undefined,
+        scope,
+      );
+    }
+    const defaultSupportLimit = nonNegativeInteger(options.defaultSupportLimit, 2);
+    if (
+      options.defaultSupportLimit !== undefined &&
+      !isValidNonNegativeInteger(options.defaultSupportLimit)
+    ) {
+      recordDiagnostic(
+        PLUGIN_ID,
+        'Discarded invalid option "defaultSupportLimit" (expected a non-negative integer); using 2.',
+        undefined,
+        scope,
+      );
+    }
+    const configuredMaxDepth = optionalNonNegativeInteger(options.maxDepth);
+    if (options.maxDepth !== undefined && configuredMaxDepth === null) {
+      recordDiagnostic(
+        PLUGIN_ID,
+        'Discarded invalid option "maxDepth" (expected a non-negative integer); using the orchestrator max-depth.',
+        undefined,
+        scope,
+      );
+    }
+    const enforceDepth = options.enforceDepth !== false;
+    if (options.enforceDepth !== undefined && typeof options.enforceDepth !== "boolean") {
+      recordDiagnostic(
+        PLUGIN_ID,
+        'Discarded invalid option "enforceDepth" (expected a boolean); using true.',
+        undefined,
+        scope,
+      );
+    }
+    const catalog = new SkillCatalog(ctx, PLUGIN_ID);
+
     registerPluginOptions(
       PLUGIN_ID,
       {
@@ -104,8 +144,14 @@ export default Plugin.define({
         try {
           const session = await ctx.session.get({ sessionID: current });
           parentID = session.parentID;
-        } catch {
+        } catch (error) {
           // Session lookup is advisory: if the parent chain cannot be read, fail open.
+          recordDiagnostic(
+            PLUGIN_ID,
+            "Session lookup failed while checking subagent depth; failing open",
+            error,
+            scope,
+          );
           return depth;
         }
 
@@ -125,8 +171,9 @@ export default Plugin.define({
           key: "plugin.policy.warning",
           value: message,
         });
-      } catch {
+      } catch (error) {
         // Instructions are advisory; never fail a tool call because a warning could not be stored.
+        recordDiagnostic(PLUGIN_ID, "Could not store policy warning instruction", error, scope);
       }
     }
 

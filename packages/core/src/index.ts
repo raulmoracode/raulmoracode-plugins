@@ -1,4 +1,5 @@
 export * from "./catalog";
+export * from "./diagnostics";
 export * from "./git-command";
 export * from "./glob";
 export * from "./location";

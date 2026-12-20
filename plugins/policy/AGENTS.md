@@ -38,6 +38,9 @@ This plugin enforces the composition rules declared by `raulmoracode-mode`:
   skill load.
 - Invalid numeric options fall back to defaults; do not accept `NaN`, negative, fractional
   or infinite limits. `maxDepth: 0` is valid and blocks subagents from a root session.
+- Record discarded invalid option values, failed session lookups and failed warning writes
+  with `recordDiagnostic` using `locationScope(ctx)`; keep the fail-open behavior and let
+  `doctor` report the warnings.
 
 The admission protocol is modeled in `specs/SkillGate.tla` with TLC bounds in
 `specs/SkillGate.cfg`.

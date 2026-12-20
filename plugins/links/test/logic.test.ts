@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_LINKS,
   formatError,
+  inspectLinks,
   MAX_LINKS,
   normalizeLinks,
   parseLinkUrl,
@@ -117,6 +118,44 @@ describe("normalizeLinks", () => {
   it("returns an empty list for a non-array value", () => {
     expect(normalizeLinks("nope")).toEqual([]);
     expect(normalizeLinks(undefined)).toEqual([]);
+  });
+});
+
+describe("inspectLinks", () => {
+  it("keeps defaults without diagnostics when the option is absent", () => {
+    expect(inspectLinks(undefined)).toEqual({ links: DEFAULT_LINKS, diagnostics: [] });
+  });
+
+  it("reports a non-array option while keeping the defaults", () => {
+    const result = inspectLinks("nope");
+    expect(result.links).toEqual(DEFAULT_LINKS);
+    expect(result.diagnostics).toHaveLength(1);
+    expect(result.diagnostics[0]).toMatch(/must be an array/);
+  });
+
+  it("describes every discarded entry with its position", () => {
+    const entries = Array.from({ length: MAX_LINKS + 1 }, (_, index) => ({
+      label: `Link ${index}`,
+      url: `https://example.com/${index}`,
+    }));
+    const result = inspectLinks([
+      null,
+      { label: "", url: "https://example.com/no-label" },
+      { label: "Bad URL", url: "javascript:alert(1)" },
+      { label: "Docs", url: "https://example.com/docs" },
+      { label: "Docs again", url: "https://example.com/docs" },
+      ...entries,
+    ]);
+
+    expect(result.links).toHaveLength(MAX_LINKS);
+    expect(result.diagnostics).toEqual([
+      "links entry #1 is invalid: expected an object.",
+      "links entry #2 is invalid: label must be 1-60 characters.",
+      "links entry #3 is invalid: url must be an absolute http(s) URL without credentials.",
+      "links entry #5 duplicates an earlier URL and was dropped.",
+      "links entry #15 exceeds the limit of 10 links and was dropped.",
+      "links entry #16 exceeds the limit of 10 links and was dropped.",
+    ]);
   });
 });
 

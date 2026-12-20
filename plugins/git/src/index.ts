@@ -5,6 +5,7 @@ import {
   hasSessionFlag,
   locationScope,
   parseGitCommands,
+  recordDiagnostic,
   registerPluginOptions,
   setSessionFlag,
   trackPromptSkills,
@@ -25,11 +26,42 @@ export default Plugin.define({
   id: PLUGIN_ID,
   async setup(ctx) {
     const options = (ctx.options ?? {}) as GitOptions;
+    const scope = locationScope(ctx);
     const requireForReadOnly = options.requireForReadOnly === true;
+    if (
+      options.requireForReadOnly !== undefined &&
+      typeof options.requireForReadOnly !== "boolean"
+    ) {
+      recordDiagnostic(
+        PLUGIN_ID,
+        'Discarded invalid option "requireForReadOnly" (expected a boolean); using false.',
+        undefined,
+        scope,
+      );
+    }
     const requireSafeGitForDestructive = options.requireSafeGitForDestructive !== false;
+    if (
+      options.requireSafeGitForDestructive !== undefined &&
+      typeof options.requireSafeGitForDestructive !== "boolean"
+    ) {
+      recordDiagnostic(
+        PLUGIN_ID,
+        'Discarded invalid option "requireSafeGitForDestructive" (expected a boolean); using true.',
+        undefined,
+        scope,
+      );
+    }
     const remindEnabled = options.remind !== false;
+    if (options.remind !== undefined && typeof options.remind !== "boolean") {
+      recordDiagnostic(
+        PLUGIN_ID,
+        'Discarded invalid option "remind" (expected a boolean); using true.',
+        undefined,
+        scope,
+      );
+    }
 
-    registerPluginOptions(PLUGIN_ID, options, locationScope(ctx));
+    registerPluginOptions(PLUGIN_ID, options, scope);
 
     async function remind(sessionID: string): Promise<void> {
       if (!remindEnabled || hasSessionFlag(sessionID, "git.reminded")) {
@@ -46,8 +78,14 @@ export default Plugin.define({
             "The git plugin enforces this on shell commands.",
         });
         setSessionFlag(sessionID, "git.reminded");
-      } catch {
+      } catch (error) {
         // The reminder is advisory; retry on the next prompt/context event.
+        recordDiagnostic(
+          PLUGIN_ID,
+          "Could not store the git reminder instruction; will retry",
+          error,
+          scope,
+        );
       }
     }
 

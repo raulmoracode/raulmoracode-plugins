@@ -1,3 +1,5 @@
+import { recordDiagnostic } from "./diagnostics";
+import { locationScope } from "./location";
 import { parseComposition } from "./skills";
 import type { Composition, PluginContext, SkillInfo } from "./types";
 
@@ -9,8 +11,14 @@ export class SkillCatalog {
   private cache: readonly SkillInfo[] | null = null;
   private pending: Promise<readonly SkillInfo[]> | null = null;
   private generation = 0;
+  private readonly scope: string;
 
-  constructor(private readonly ctx: PluginContext) {}
+  constructor(
+    private readonly ctx: PluginContext,
+    private readonly pluginID = "raulmoracode.core",
+  ) {
+    this.scope = locationScope(ctx);
+  }
 
   async list(): Promise<readonly SkillInfo[]> {
     if (this.cache) {
@@ -29,9 +37,22 @@ export class SkillCatalog {
         if (Array.isArray(result?.data)) {
           skills = result.data.filter(isSkillInfo);
           cacheable = true;
+        } else {
+          recordDiagnostic(
+            this.pluginID,
+            "Skill catalog returned malformed data; failing open",
+            undefined,
+            this.scope,
+          );
         }
-      } catch {
+      } catch (error) {
         // Skill metadata is advisory; callers fail open on catalog errors.
+        recordDiagnostic(
+          this.pluginID,
+          "Skill catalog request failed; failing open",
+          error,
+          this.scope,
+        );
         return skills;
       }
       if (cacheable && generation === this.generation) {

@@ -37,7 +37,9 @@ aliases can still hide a command.
 ```
 
 Set `requireForReadOnly: true` if you want `git status` and `git diff` to require
-`git-workflow` too.
+`git-workflow` too. Non-boolean option values fall back to the documented defaults and are
+reported as `[warn]` diagnostics by `doctor`; a failed reminder write is also recorded as a
+diagnostic while it retries on the next prompt or context event.
 
 ## Package
 

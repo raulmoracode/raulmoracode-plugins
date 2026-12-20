@@ -49,7 +49,10 @@ Other links use the `arrow-up-right` icon.
 - `url` is required and must be an absolute `http:` or `https:` URL. Credentials in the
   URL are rejected.
 - Invalid entries and duplicate URLs are dropped, and at most 10 links are rendered.
+  Discarded entries are described in a Desktop warning toast at plugin load.
 - An explicit `"links": []` hides the buttons; an absent option keeps the defaults.
+- Because `links` is a Desktop GUI-only plugin, the server `/doctor` command cannot read
+  its options; the Desktop toast is the visible diagnostic for discarded entries.
 
 ## Desktop behavior
 

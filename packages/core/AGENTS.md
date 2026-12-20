@@ -22,6 +22,10 @@ into each server plugin that imports it at build time.
   reservation when the gate rejects or the tool call settles.
 - Fail open when skill metadata is missing, malformed or the catalog request fails. The
   plugins must not block work because a skill does not have a composition block.
+- Record discarded options and advisory failures with `recordDiagnostic` using
+  `locationScope(ctx)` instead of swallowing them silently. Keep the registry bounded,
+  deduplicated and free of credentials; `/doctor` reports entries for its own location as
+  `[warn]` lines without changing fail-open behavior.
 - Do not perform network or filesystem work at module load time.
 - Add a unit test under `test/` for every parser or state transition.
 
