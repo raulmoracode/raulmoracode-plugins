@@ -12,6 +12,22 @@ It has three jobs:
   calls until the session has loaded `raulmoracode-mode`. Subagent prompts are
   also prefixed with the skill mention.
 
+## Missing skill or failing catalog
+
+The plugin **fails closed**. If `raulmoracode-mode` is missing or the skill catalog
+fails, the session stays unapproved:
+
+- Prompt admission still prefixes the prompt with `@raulmoracode-mode`, but does not
+  approve the session.
+- The context hook injects a fallback warning that requires the orchestrator skill.
+- `skill` tool calls are allowed so the orchestrator can be loaded later.
+- Mutating file tools (`write`, `edit`, `apply_patch`) and `subagent`/`task` launches are
+  blocked with an error naming the skill and the action to take.
+
+Failing open is intentionally rejected because it would let a session bypass the
+repository's mandatory workflow. To recover, make the catalog or `raulmoracode-mode`
+skill available, or load it with `skill({ id: "raulmoracode-mode" })`.
+
 ## Load it
 
 From a project config, relative paths resolve from the config file:

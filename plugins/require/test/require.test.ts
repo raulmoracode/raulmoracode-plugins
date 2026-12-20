@@ -108,7 +108,7 @@ describe("require plugin", () => {
     expect(isApproved("s4")).toBe(true);
   });
 
-  it("fails open with a warning when the skill catalog rejects", async () => {
+  it("fails closed with a warning when the skill catalog rejects", async () => {
     const mock = createMock();
     Object.assign(mock.ctx.skill, {
       list: async () => {
@@ -119,11 +119,112 @@ describe("require plugin", () => {
 
     const contextEvent = { sessionID: "s5", system: [] as Array<{ type: string; text: string }> };
     await expect(runContextHook(mock, contextEvent)).resolves.toBeUndefined();
+    expect(contextEvent.system).toHaveLength(1);
     expect(contextEvent.system[0]?.text).toMatch(/requires the raulmoracode-mode skill/);
     expect(isApproved("s5")).toBe(false);
 
     const promptEvent = { sessionID: "s5", prompt: { text: "fix it", skills: [] } };
     await expect(runPromptHook(mock, promptEvent)).resolves.toBeUndefined();
+    expect(promptEvent.prompt.text).toBe("@raulmoracode-mode\n\nfix it");
     expect(isApproved("s5")).toBe(false);
+  });
+
+  it("blocks mutating tools when the skill catalog rejects", async () => {
+    const mock = createMock();
+    Object.assign(mock.ctx.skill, {
+      list: async () => {
+        throw new Error("catalog unavailable");
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    for (const tool of ["write", "edit", "apply_patch"]) {
+      await expect(
+        runToolBefore(mock, { tool, sessionID: "s6", input: { path: "src/index.ts" } }),
+      ).rejects.toThrow(
+        /requires the raulmoracode-mode skill.*skill\(\{ id: "raulmoracode-mode" \}\)/,
+      );
+    }
+  });
+
+  it("blocks subagent and task launches when the skill catalog rejects", async () => {
+    const mock = createMock();
+    Object.assign(mock.ctx.skill, {
+      list: async () => {
+        throw new Error("catalog unavailable");
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    for (const tool of ["subagent", "task"]) {
+      await expect(
+        runToolBefore(mock, { tool, sessionID: "s7", input: { prompt: "review it" } }),
+      ).rejects.toThrow(
+        /requires the raulmoracode-mode skill.*skill\(\{ id: "raulmoracode-mode" \}\)/,
+      );
+    }
+  });
+
+  it("injects exactly one fallback warning for concurrent context calls when the catalog rejects", async () => {
+    const mock = createMock();
+    let calls = 0;
+    Object.assign(mock.ctx.skill, {
+      list: async () => {
+        calls += 1;
+        await Promise.resolve();
+        throw new Error("catalog unavailable");
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    const events = [
+      { sessionID: "s8", system: [] as Array<{ type: string; text: string }> },
+      { sessionID: "s8", system: [] as Array<{ type: string; text: string }> },
+    ];
+    await Promise.all(events.map((event) => runContextHook(mock, event)));
+
+    const injected = events.flatMap((event) => event.system);
+    expect(injected).toHaveLength(1);
+    expect(injected[0]?.text).toMatch(/requires the raulmoracode-mode skill/);
+    expect(calls).toBe(1);
+    expect(isApproved("s8")).toBe(false);
+  });
+
+  it("does not prefix or approve from a rejected catalog prompt when the skill is already mentioned", async () => {
+    const mock = createMock();
+    Object.assign(mock.ctx.skill, {
+      list: async () => {
+        throw new Error("catalog unavailable");
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    const event = {
+      sessionID: "s9",
+      prompt: { text: "@raulmoracode-mode fix it", skills: [] },
+    };
+    await runPromptHook(mock, event);
+
+    expect(event.prompt.text).toBe("@raulmoracode-mode fix it");
+    expect(isApproved("s9")).toBe(false);
+  });
+
+  it("allows skill tool calls before approval so the orchestrator can be loaded", async () => {
+    const mock = createMock();
+    Object.assign(mock.ctx.skill, {
+      list: async () => {
+        throw new Error("catalog unavailable");
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, {
+        tool: "skill",
+        sessionID: "s10",
+        input: { id: "raulmoracode-mode" },
+      }),
+    ).resolves.toBeUndefined();
+    expect(isApproved("s10")).toBe(false);
   });
 });
