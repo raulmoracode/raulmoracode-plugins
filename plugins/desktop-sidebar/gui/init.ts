@@ -13,6 +13,7 @@ import {
   formatCommitSummary,
   formatFileCount,
   formatInt,
+  formatIssueLabel,
   formatModelTotals,
   formatMoney,
   githubActionLinks,
@@ -71,19 +72,43 @@ export default plugin.defineWindow((ctx) => {
   const changed = ctx.CreateSignal();
 
   let disposed = false;
+  let watchTask = null;
+  let startupTask = null;
+  const connections = [];
+  function subscribe(signal, handler) {
+    const connection = signal.Connect(handler);
+    connections.push(connection);
+    return connection;
+  }
   ctx.Disposing.Connect(() => {
     disposed = true;
+    for (const connection of connections) {
+      connection.Disconnect();
+    }
+    connections.length = 0;
+    if (watchTask) {
+      task.cancel(watchTask);
+      watchTask = null;
+    }
+    if (startupTask) {
+      task.cancel(startupTask);
+      startupTask = null;
+    }
   });
 
   const skillStates = new Map();
   const branches = new Map();
   const branchLoading = new Set();
   const branchPending = new Set();
+  const branchFailed = new Set();
+  const branchWaiters = new Map();
   const repos = new Map();
   const repoLoading = new Set();
+  const repoPending = new Set();
   const pullRequests = new Map();
   const pullRequestLoading = new Set();
   const pullRequestPending = new Set();
+  const pullRequestFailed = new Set();
   const openPullRequests = new Map();
   const openPullRequestsLoading = new Set();
   const openPullRequestsPending = new Set();
@@ -91,17 +116,59 @@ export default plugin.defineWindow((ctx) => {
   const issues = new Map();
   const issueLoading = new Set();
   const issuePending = new Set();
+  const epochs = new Map();
+
+  function notify() {
+    if (!disposed) {
+      changed.Fire();
+    }
+  }
+
+  function epochFor(directory) {
+    return epochs.get(directory) ?? 0;
+  }
+
+  function bumpEpoch(directory) {
+    const next = epochFor(directory) + 1;
+    epochs.set(directory, next);
+    return next;
+  }
+
+  function waitForBranch(directory) {
+    if (!branchLoading.has(directory)) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      const waiters = branchWaiters.get(directory) ?? [];
+      waiters.push(resolve);
+      branchWaiters.set(directory, waiters);
+    });
+  }
+
+  function resolveBranchWaiters(directory) {
+    const waiters = branchWaiters.get(directory);
+    if (!waiters) {
+      return;
+    }
+    branchWaiters.delete(directory);
+    for (const resolve of waiters) {
+      resolve();
+    }
+  }
 
   function updateSkillSession(sessionId, reduce) {
     const before = skillStates.get(sessionId) ?? emptyState();
     const next = reduce(before);
     if (next !== before) {
       skillStates.set(sessionId, next);
-      changed.Fire();
+      notify();
     }
   }
 
-  Server.OnEvent("session.skill.activated", { allServers: true }).Connect((event) => {
+  subscribe(Server.OnEvent("session.skill.activated", { allServers: true }), (event) => {
+    if (disposed) {
+      return;
+    }
     const activation = parseActivation(event.data);
     if (!activation) {
       return;
@@ -109,18 +176,24 @@ export default plugin.defineWindow((ctx) => {
     updateSkillSession(activation.sessionID, (state) => addSkill(state, activation.skill));
   });
 
-  Server.OnEvent("session.execution.started", { allServers: true }).Connect((event) => {
+  subscribe(Server.OnEvent("session.execution.started", { allServers: true }), (event) => {
+    if (disposed) {
+      return;
+    }
     const data = event.data;
     if (!isRecord(data) || typeof data.sessionID !== "string") {
       return;
     }
     if (skillStates.delete(data.sessionID)) {
-      changed.Fire();
+      notify();
     }
   });
 
-  Server.OnEvent("session.execution.succeeded", { allServers: true }).Connect(() => {
-    changed.Fire();
+  subscribe(Server.OnEvent("session.execution.succeeded", { allServers: true }), () => {
+    if (disposed) {
+      return;
+    }
+    notify();
     const session = Sessions.Routed();
     if (!session) {
       return;
@@ -170,42 +243,84 @@ export default plugin.defineWindow((ctx) => {
       return;
     }
     issueLoading.add(key);
-    const output = await run("gh", issueViewArgs(repo, number), directory);
-    const info = output?.ok ? parseIssueInfo(output.stdout) : null;
-    issues.set(key, info ?? { closed: null, title: "", labels: [] });
-    issueLoading.delete(key);
-    changed.Fire();
-    if (issuePending.delete(key)) {
-      void loadIssueState(directory, repo, number);
+    const epoch = epochFor(directory);
+    let info = null;
+    let completed = false;
+    try {
+      const output = await run("gh", issueViewArgs(repo, number), directory);
+      if (disposed || epoch !== epochFor(directory)) {
+        return;
+      }
+      if (output?.ok) {
+        info = parseIssueInfo(output.stdout);
+        if (info) {
+          completed = true;
+        }
+      }
+    } finally {
+      if (!disposed && epoch === epochFor(directory)) {
+        if (completed && info) {
+          issues.set(key, info);
+        } else if (!issues.has(key)) {
+          issues.set(key, { closed: null, title: "", labels: [] });
+        }
+        notify();
+      }
+      issueLoading.delete(key);
+      const retry = issuePending.delete(key);
+      if (!disposed && retry) {
+        void loadIssueState(directory, repo, number);
+      }
     }
   }
 
   async function loadRepo(directory) {
     if (repoLoading.has(directory)) {
+      repoPending.add(directory);
       return;
     }
     repoLoading.add(directory);
-
+    const epoch = epochFor(directory);
     let repo = null;
-    const remote = await run("git", ["remote", "get-url", "origin"], directory);
-    if (remote?.ok) {
-      repo = parseRemoteUrl(remote.stdout);
-    }
-    if (!repo) {
-      const fallback = await run("gh", ["repo", "view", "--json", "nameWithOwner"], directory);
-      if (fallback?.ok) {
-        repo = parseRepoJson(fallback.stdout);
+    let completed = false;
+    try {
+      const remote = await run("git", ["remote", "get-url", "origin"], directory);
+      if (disposed || epoch !== epochFor(directory)) {
+        return;
       }
-    }
+      if (remote?.ok) {
+        repo = parseRemoteUrl(remote.stdout);
+      }
+      if (!repo) {
+        const fallback = await run("gh", ["repo", "view", "--json", "nameWithOwner"], directory);
+        if (disposed || epoch !== epochFor(directory)) {
+          return;
+        }
+        if (fallback?.ok) {
+          repo = parseRepoJson(fallback.stdout);
+        }
+      }
+      completed = true;
+    } finally {
+      if (completed && !disposed && epoch === epochFor(directory)) {
+        if (repo !== null) {
+          repos.set(directory, repo);
+        } else if (!repos.has(directory)) {
+          repos.set(directory, null);
+        }
+        notify();
 
-    repos.set(directory, repo);
-    repoLoading.delete(directory);
-    changed.Fire();
-
-    const branch = branches.get(directory);
-    const number = parseIssueNumber(branch);
-    if (typeof repo === "string" && number !== null) {
-      void loadIssueState(directory, repo, number);
+        const branch = branches.get(directory);
+        const number = parseIssueNumber(branch);
+        if (typeof repo === "string" && number !== null) {
+          void loadIssueState(directory, repo, number);
+        }
+      }
+      repoLoading.delete(directory);
+      const retry = repoPending.delete(directory);
+      if (!disposed && retry) {
+        void loadRepo(directory);
+      }
     }
   }
 
@@ -216,27 +331,57 @@ export default plugin.defineWindow((ctx) => {
       return;
     }
     pullRequestLoading.add(key);
-    const output = await run("gh", pullRequestArgs(branch), directory);
-    let info = output?.ok ? parsePullRequest(output.stdout) : null;
-    pullRequests.set(key, info);
-    changed.Fire();
-    const repo = info ? pullRequestRepo(info.url) : null;
-    if (info && repo && info.baseRefName && info.headRefName) {
-      const compare = await run(
-        "gh",
-        compareArgs(repo, info.baseRefName, info.headRefName),
-        directory,
-      );
-      const counts = compare?.ok ? parseCompare(compare.stdout) : null;
-      if (counts) {
-        info = { ...info, aheadBy: counts.aheadBy, behindBy: counts.behindBy };
-        pullRequests.set(key, info);
+    const epoch = epochFor(directory);
+    try {
+      const output = await run("gh", pullRequestArgs(branch), directory);
+      if (disposed || epoch !== epochFor(directory)) {
+        return;
       }
-    }
-    pullRequestLoading.delete(key);
-    changed.Fire();
-    if (pullRequestPending.delete(key)) {
-      void loadPullRequest(directory, branch);
+      if (!output?.ok) {
+        if (!pullRequests.has(key)) {
+          pullRequestFailed.add(key);
+        }
+        return;
+      }
+      let info = parsePullRequest(output.stdout);
+      if (!info) {
+        if (typeof output.stdout === "string" && output.stdout.trim() === "[]") {
+          pullRequests.set(key, null);
+          pullRequestFailed.delete(key);
+        } else if (!pullRequests.has(key)) {
+          pullRequestFailed.add(key);
+        }
+        return;
+      }
+      pullRequests.set(key, info);
+      pullRequestFailed.delete(key);
+      notify();
+      const repo = pullRequestRepo(info.url);
+      if (repo && info.baseRefName && info.headRefName) {
+        const compare = await run(
+          "gh",
+          compareArgs(repo, info.baseRefName, info.headRefName),
+          directory,
+        );
+        if (disposed || epoch !== epochFor(directory)) {
+          return;
+        }
+        const counts = compare?.ok ? parseCompare(compare.stdout) : null;
+        if (counts) {
+          info = { ...info, aheadBy: counts.aheadBy, behindBy: counts.behindBy };
+          pullRequests.set(key, info);
+          notify();
+        }
+      }
+    } finally {
+      if (!disposed && epoch === epochFor(directory)) {
+        notify();
+      }
+      pullRequestLoading.delete(key);
+      const retry = pullRequestPending.delete(key);
+      if (!disposed && retry) {
+        void loadPullRequest(directory, branch);
+      }
     }
   }
 
@@ -251,40 +396,60 @@ export default plugin.defineWindow((ctx) => {
       return;
     }
     openPullRequestsLoading.add(directory);
-    changed.Fire();
-    const output = await run("gh", openPullRequestsArgs(), directory);
-    const items = output?.ok ? parseOpenPullRequests(output.stdout) : null;
-    openPullRequests.set(directory, items);
-    openPullRequestsLoading.delete(directory);
-    changed.Fire();
-    if (openPullRequestsPending.delete(directory)) {
-      void loadOpenPullRequests(directory, true);
+    const epoch = epochFor(directory);
+    try {
+      notify();
+      const output = await run("gh", openPullRequestsArgs(), directory);
+      if (disposed || epoch !== epochFor(directory)) {
+        return;
+      }
+      if (output?.ok) {
+        const items = parseOpenPullRequests(output.stdout);
+        if (items) {
+          openPullRequests.set(directory, items);
+        } else if (!openPullRequests.has(directory)) {
+          openPullRequests.set(directory, null);
+        }
+      } else if (!openPullRequests.has(directory)) {
+        openPullRequests.set(directory, null);
+      }
+    } finally {
+      openPullRequestsLoading.delete(directory);
+      const retry = openPullRequestsPending.delete(directory);
+      if (!disposed) {
+        notify();
+      }
+      if (!disposed && retry) {
+        void loadOpenPullRequests(directory, true);
+      }
     }
   }
 
   function refreshOpenPullRequests(directory) {
-    if (!directory || openPullRequestsLoading.has(directory)) {
+    if (!directory || disposed) {
       return;
     }
-    openPullRequests.delete(directory);
-    changed.Fire();
     task.spawn(loadOpenPullRequests, directory, true);
   }
 
   function refreshGitHub(directory, showCardLoading = false) {
-    if (!directory) {
+    if (!directory || disposed) {
       return;
     }
     const branch = branches.get(directory);
-    if (branch) {
+    if (typeof branch === "string" && branch.length > 0) {
       task.spawn(loadPullRequest, directory, branch);
-    } else if (!branches.has(directory)) {
+    } else {
       task.spawn(loadBranch, directory);
     }
     const repo = repos.get(directory);
-    const issueNumber = parseIssueNumber(branch);
-    if (typeof repo === "string" && issueNumber !== null) {
-      task.spawn(loadIssueState, directory, repo, issueNumber);
+    if (typeof repo === "string") {
+      const issueNumber = parseIssueNumber(branch);
+      if (issueNumber !== null) {
+        task.spawn(loadIssueState, directory, repo, issueNumber);
+      }
+    } else {
+      task.spawn(loadRepo, directory);
     }
     if (showCardLoading) {
       refreshOpenPullRequests(directory);
@@ -294,7 +459,7 @@ export default plugin.defineWindow((ctx) => {
   }
 
   async function switchPullRequest(directory, pullRequest) {
-    if (!directory || switchingPullRequests.has(directory)) {
+    if (!directory || switchingPullRequests.has(directory) || disposed) {
       return;
     }
     const currentBranch = branches.get(directory);
@@ -303,19 +468,26 @@ export default plugin.defineWindow((ctx) => {
       return;
     }
     switchingPullRequests.set(directory, pullRequest.number);
-    changed.Fire();
-    const output = await run("gh", checkoutPullRequestArgs(pullRequest.number), directory);
-    switchingPullRequests.delete(directory);
-    if (!output?.ok) {
-      changed.Fire();
-      Toast.Show({
-        title: "Pull request",
-        description: `Could not switch to pull request #${pullRequest.number}.`,
-        variant: "error",
-      });
-      return;
+    try {
+      notify();
+      const output = await run("gh", checkoutPullRequestArgs(pullRequest.number), directory);
+      if (disposed) {
+        return;
+      }
+      if (!output?.ok) {
+        Toast.Show({
+          title: "Pull request",
+          description: `Could not switch to pull request #${pullRequest.number}.`,
+          variant: "error",
+        });
+        return;
+      }
+      refreshDirectory(directory);
+      await waitForBranch(directory);
+    } finally {
+      switchingPullRequests.delete(directory);
+      notify();
     }
-    refreshDirectory(directory);
   }
 
   async function loadBranch(directory) {
@@ -324,41 +496,87 @@ export default plugin.defineWindow((ctx) => {
       return;
     }
     branchLoading.add(directory);
-    const output = await run("git", ["branch", "--show-current"], directory);
-    const branch = output?.ok ? output.stdout.trim() || null : null;
-    branches.set(directory, branch);
-    branchLoading.delete(directory);
-    changed.Fire();
-
-    if (branch) {
+    branchFailed.delete(directory);
+    const epoch = epochFor(directory);
+    let branch = null;
+    let loaded = false;
+    let retryScheduled = false;
+    try {
+      const output = await run("git", ["branch", "--show-current"], directory);
+      if (disposed || epoch !== epochFor(directory)) {
+        return;
+      }
+      if (output?.ok) {
+        branch = output.stdout.trim() || null;
+        branches.set(directory, branch);
+        branchFailed.delete(directory);
+        loaded = true;
+        notify();
+      } else if (!branches.has(directory)) {
+        branchFailed.add(directory);
+      }
+    } finally {
+      branchLoading.delete(directory);
+      const retry = branchPending.delete(directory);
+      if (!disposed) {
+        notify();
+      }
+      if (!disposed && retry) {
+        retryScheduled = true;
+        void loadBranch(directory);
+      } else {
+        resolveBranchWaiters(directory);
+      }
+    }
+    if (!retryScheduled && loaded && branch) {
       void loadRepo(directory);
       void loadPullRequest(directory, branch);
-    }
-    if (branchPending.delete(directory)) {
-      void loadBranch(directory);
     }
   }
 
   function refreshDirectory(directory) {
+    if (!directory) {
+      return;
+    }
+    bumpEpoch(directory);
     branches.delete(directory);
+    branchFailed.delete(directory);
     repos.delete(directory);
     for (const key of [...pullRequests.keys()]) {
       if (key.startsWith(`${directory}\0`)) {
         pullRequests.delete(key);
       }
     }
+    for (const key of [...pullRequestFailed]) {
+      if (key.startsWith(`${directory}\0`)) {
+        pullRequestFailed.delete(key);
+      }
+    }
     openPullRequests.delete(directory);
-    changed.Fire();
+    notify();
     task.spawn(loadBranch, directory);
     task.spawn(loadOpenPullRequests, directory, true);
   }
 
   function reloadDirectory(directory) {
+    if (!directory) {
+      return;
+    }
+    bumpEpoch(directory);
+    branchFailed.delete(directory);
+    for (const key of [...pullRequestFailed]) {
+      if (key.startsWith(`${directory}\0`)) {
+        pullRequestFailed.delete(key);
+      }
+    }
     task.spawn(loadBranch, directory);
     task.spawn(loadOpenPullRequests, directory, true);
   }
 
-  Server.OnEvent("vcs.branch.updated", { allServers: true }).Connect((event) => {
+  subscribe(Server.OnEvent("vcs.branch.updated", { allServers: true }), (event) => {
+    if (disposed) {
+      return;
+    }
     const directory = event.directory ?? event.data?.location?.directory ?? null;
     if (typeof directory === "string" && directory.length > 0) {
       refreshDirectory(directory);
@@ -369,23 +587,24 @@ export default plugin.defineWindow((ctx) => {
     }
   });
 
-  let wasRegionOpen = false;
+  let wasRegionOpen = null;
   function watchRegion() {
     if (disposed) {
       return;
     }
-    task.delay(0.25, () => {
+    watchTask = task.delay(0.25, () => {
+      watchTask = null;
       if (disposed) {
         return;
       }
       const session = Sessions.Routed();
       if (!session) {
-        wasRegionOpen = false;
+        wasRegionOpen = null;
         watchRegion();
         return;
       }
       const open = Layout.RegionOpen(session.id);
-      if (open && !wasRegionOpen) {
+      if (open && wasRegionOpen === false) {
         const state = Layout.PanelState("main", session.id);
         if (state !== "visible" && state !== "selected") {
           Layout.OpenPanel("main", { sessionId: session.id });
@@ -400,7 +619,8 @@ export default plugin.defineWindow((ctx) => {
   }
   watchRegion();
 
-  task.delay(0.5, () => {
+  startupTask = task.delay(0.5, () => {
+    startupTask = null;
     if (disposed) {
       return;
     }
@@ -451,7 +671,13 @@ export default plugin.defineWindow((ctx) => {
         return null;
       }
       const directory = props.directory;
-      if (directory && !branches.has(directory) && !branchLoading.has(directory)) {
+      if (
+        directory &&
+        !branches.has(directory) &&
+        !branchLoading.has(directory) &&
+        !branchFailed.has(directory) &&
+        !disposed
+      ) {
         task.spawn(loadBranch, directory);
       }
 
@@ -505,16 +731,23 @@ export default plugin.defineWindow((ctx) => {
           }
 
           const rawSkills = [...rawMessages].reverse();
-          const seeded = seedFromMessages(
-            skillStates.get(props.sessionId) ?? emptyState(),
-            rawSkills,
-          );
+          const currentSkills = skillStates.get(props.sessionId) ?? emptyState();
+          const seeded = seedFromMessages(currentSkills, rawSkills);
+          if (seeded !== currentSkills) {
+            skillStates.set(props.sessionId, seeded);
+          }
           const activeSkills = visibleSkills(seeded, ignore, true);
 
+          const branchFailedHere = Boolean(directory && branchFailed.has(directory));
           const branch = directory && branches.has(directory) ? branches.get(directory) : undefined;
           const repo = directory && repos.has(directory) ? repos.get(directory) : undefined;
-          const cachedPullRequest =
-            directory && branch ? (pullRequests.get(`${directory}\0${branch}`) ?? null) : null;
+          const pullRequestKey = directory && branch ? `${directory}\0${branch}` : null;
+          const cachedPullRequest = pullRequestKey
+            ? (pullRequests.get(pullRequestKey) ?? null)
+            : null;
+          const pullRequestFailedHere = Boolean(
+            pullRequestKey && pullRequestFailed.has(pullRequestKey),
+          );
           const mergedPullRequest = isMergedPullRequest(cachedPullRequest);
           const pullRequest = visiblePullRequest(cachedPullRequest);
           const issueNumber = parseIssueNumber(branch);
@@ -529,22 +762,37 @@ export default plugin.defineWindow((ctx) => {
             issueNumber !== null && typeof repo === "string"
               ? (issues.get(`${repo}#${issueNumber}`) ?? null)
               : null;
-          const issueClosed = issueInfo?.closed === true;
           const issueTags = issueInfo?.labels ?? [];
           const pullRequestTags = pullRequest?.labels ?? [];
-          const branchLabel = branch === undefined ? "…" : formatBranchLabel(branch);
-          const pullRequestText = pullRequestLabel(pullRequest);
+          const branchLabel =
+            branch === undefined
+              ? branchFailedHere
+                ? "Unavailable"
+                : "…"
+              : formatBranchLabel(branch);
+          const pullRequestText = pullRequestLabel(pullRequest, pullRequestFailedHere);
           const pullRequestTitle = pullRequest?.title ?? "";
-          const mergeText = mergeStatusLabel(pullRequest);
+          const mergeText = mergeStatusLabel(pullRequest, pullRequestFailedHere);
           const mergeColor = TONE_COLOR[mergeStatusTone(pullRequest)];
-          const checksText = pullRequest ? formatCheckSummary(pullRequest.checks) : "None";
+          const checksText = pullRequest
+            ? formatCheckSummary(pullRequest.checks)
+            : pullRequestFailedHere
+              ? "Unavailable"
+              : "None";
           const checksColor =
             TONE_COLOR[pullRequest ? checkStatusTone(pullRequest.checks) : "neutral"];
-          const commitText = formatCommitSummary(pullRequest);
-          const issueLabel =
+          const commitText = pullRequest
+            ? formatCommitSummary(pullRequest)
+            : pullRequestFailedHere
+              ? "Unavailable"
+              : "None";
+          const issueState =
             issueNumber === null
-              ? "None"
-              : `#${issueNumber}${issueClosed ? " (closed)" : " (open)"}`;
+              ? null
+              : typeof repo === "string"
+                ? issueInfo
+                : { closed: null, title: "", labels: [] };
+          const issueLabel = formatIssueLabel(issueNumber, issueState);
           const openItems =
             directory && openPullRequests.has(directory)
               ? openPullRequests.get(directory)

@@ -10,24 +10,42 @@ export default plugin.defineWindow((ctx) => {
   const changed = ctx.CreateSignal();
   const busy = new Set();
 
+  async function run(program, args) {
+    try {
+      return await Process.RunAsync({
+        program,
+        args,
+        timeout: COMMAND_TIMEOUT_SECONDS,
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  function resultMessage(result) {
+    if (!result) {
+      return "";
+    }
+    const error = typeof result.error === "string" ? result.error.trim() : "";
+    if (error) {
+      return error;
+    }
+    return typeof result.stderr === "string" ? result.stderr.trim() : "";
+  }
+
   async function launch(targetPath) {
-    const cli = await Process.RunAsync({
-      program: "code",
-      args: [targetPath],
-      timeout: COMMAND_TIMEOUT_SECONDS,
-    });
-    if (cli.ok) {
+    const cli = await run("code", [targetPath]);
+    if (cli?.ok) {
       return;
     }
 
-    const app = await Process.RunAsync({
-      program: "open",
-      args: ["-a", "Visual Studio Code", targetPath],
-      timeout: COMMAND_TIMEOUT_SECONDS,
-    });
-    if (!app.ok) {
-      throw new Error(app.error || app.stderr.trim() || "could not launch Visual Studio Code");
+    const app = await run("open", ["-a", "Visual Studio Code", targetPath]);
+    if (app?.ok) {
+      return;
     }
+    throw new Error(
+      resultMessage(app) || resultMessage(cli) || "could not launch Visual Studio Code",
+    );
   }
 
   async function openInVSCode(targetKey, directory) {

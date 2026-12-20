@@ -61,6 +61,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- The `vscode` Desktop button falls back to `open -a "Visual Studio Code"` when the `code`
+  CLI rejects or fails, and tolerates missing process output fields instead of throwing.
+- The `desktop-sidebar` plugin retries missing branch/repository data, queues refreshes
+  instead of dropping them, ignores stale refresh results, releases loaders and
+  subscriptions on errors or disposal, and keeps the pull-request switch lock through the
+  refresh. It shows loading/unknown issue states and unavailable failed queries instead of
+  `open`/`detached`/`None`, validates GitHub action links before opening them, and does
+  not hide fork pull-request cards by branch name alone.
+- The `desktop-sidebar` GitHub remote parser strips credentialed HTTPS userinfo and SSH
+  ports and matches `.git` case-insensitively; the `issues` and `pull-requests` URL
+  builders reject credential-bearing repository URLs.
 - The `desktop-sidebar` GitHub panel hides its whole section, including the branch row,
   when the current branch's pull request is merged, leaving only the open pull request
   cards.
@@ -88,6 +99,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- The `desktop-sidebar` plugin persists seeded skill state, resets it on a new user turn,
+  and no longer overrides a user-selected panel on the first sidebar observation after a
+  hot reload.
 - `pnpm check` now includes the Desktop GUI bundle check (`pnpm check:gui`), CI runs the
   GUI check and build, and the release workflow runs `pnpm check` before publishing.
 - The `desktop-sidebar` GitHub panel only shows the `Open pull request` and `Open issue`

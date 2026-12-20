@@ -19,8 +19,9 @@ without extra clicks.
 - Keep the panel content visible directly when the sidebar opens; do not add a launcher
   card or wrap info behind a button/menu.
 - Keep the panel selected on a closed→open transition of the session side region, without
-  overriding a panel the user picks while the sidebar is open. Stop the watcher on
-  `ctx.Disposing`.
+  overriding a panel the user picks while the sidebar is open. Do not override a
+  user-selected panel on the first observation after mount/hot reload. Stop the watcher
+  and disconnect event subscriptions on `ctx.Disposing`.
 - Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/logic.ts`
   and are unit tested.
 - Keep only `process` as a capability; links use `System.OpenExternal`, not a browser
@@ -31,7 +32,11 @@ without extra clicks.
 - Read pull request metadata with `gh pr list --json number,url,state,labels,title,isDraft,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,commits,baseRefName,headRefName`; read ahead/behind counts from `gh api repos/<owner>/<repo>/compare/<base>...<head>` and issue data with `gh issue view --json state,labels,title`.
 - Show pull request and issue titles truncated; show checks (`✓ N/N`, `× N failing`,
   `… N pending`), merge/review status, change size and commits ahead/behind when a PR
-  exists.
+  exists. Issue state must render as loading/unknown when not known, never as `open`;
+  failed branch/PR queries must not render as `detached`/`None` when avoidable.
+- Parse GitHub remotes with credentials stripped, SSH/git ports dropped, nested paths
+  rejected, and `.git` matched case-insensitively; validate `githubActionLinks` as
+  credential-free GitHub `http`/`https` PR/issue URLs before `System.OpenExternal`.
 - Show the two GitHub action buttons only when a branch is active and the matching pull
   request or linked issue URL exists; never show `Create pull request` or
   `No linked issue`.
@@ -40,24 +45,31 @@ without extra clicks.
   the open pull request cards.
 - Show the other open pull requests as simple title cards below the GitHub section, hiding
   the current branch's PR card, read with
-  `gh pr list --state open --limit 100 --json number,title,headRefName`, with loading,
-  empty, error and refresh states. Keep cards keyboard reachable with a button role and
-  accessible name and use semantic theme tokens.
+  `gh pr list --state open --limit 100 --json number,title,headRefName,isCrossRepository`,
+  with loading, empty, error and refresh states. Hide a card by branch name only for
+  same-repository PRs; hide a cross-repository (fork) PR card only by current PR number.
+  Keep cards keyboard reachable with a button role and accessible name and use semantic
+  theme tokens.
 - Clicking a card must switch to that PR's branch with `gh pr checkout <number>` through
   `Process.RunAsync` and an argument array, show a toast on failure, and refresh the
   branch, repository, PR, issue and card data on success so the existing GitHub section
-  shows that branch's PR details.
+  shows that branch's PR details. Keep the switching lock until the branch refresh
+  finishes and always release it.
 - Show pull-request labels and issue labels in separate `PR tags` and `Issue tags` rows
   using each label's GitHub hex color and a contrasting text color.
 - Refresh cached GitHub data on a closed→open transition of the session side region,
   after a successful session execution while the sidebar is open, after a GUI hot reload
   while the sidebar is open, and from the refresh button, so PR creation, branch switches
-  and updates appear without reopening the sidebar. Clicking a card whose branch is
-  already current still refreshes its data.
+  and updates appear without reopening the sidebar. Refresh retries missing/null branch
+  and repository data as well as the PR and cards, queues loads instead of dropping
+  refreshes, ignores stale results from older refreshes, and does not overwrite known-good
+  values with transient failures. Clicking a card whose branch is already current still
+  refreshes its data.
 - Follow the same skills rules as the TUI plugin: per-session state, reset by turn/user
-  message, seed from completed skill tool parts, and respect `ignore`/`showOrchestrator`.
-  Unlike the TUI, keep the latest turn's list visible after the turn stops so the sidebar
-  does not go blank while idle.
+  message (return unchanged when there is no user message), seed from completed skill tool
+  parts, persist the seeded state, and respect `ignore`/`showOrchestrator`. Unlike the
+  TUI, keep the latest turn's list visible after the turn stops so the sidebar does not go
+  blank while idle.
 - Never log prompts, file content, URLs or credentials.
 
 ## Testing
