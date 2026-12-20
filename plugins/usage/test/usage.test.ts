@@ -1,4 +1,9 @@
-import { resetPluginOptions } from "@raulmoracode/opencode-core";
+import {
+  getDiagnostics,
+  locationScope,
+  resetDiagnostics,
+  resetPluginOptions,
+} from "@raulmoracode/opencode-core";
 import {
   createMockContext,
   runPromptHook,
@@ -22,6 +27,7 @@ async function runUsage(mock: ReturnType<typeof createMock>): Promise<string> {
 describe("usage plugin", () => {
   beforeEach(() => {
     resetPluginOptions();
+    resetDiagnostics();
   });
 
   afterEach(() => {
@@ -226,6 +232,39 @@ describe("usage plugin", () => {
     const command = mock.commands.get("usage");
     await command?.execute({ sessionID: "s1" });
     expect(mock.messages[0]).toContain("2 event(s)");
+    expect(getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message)).toContain(
+      'Discarded invalid option "maxEvents" (expected a positive integer); using 1000.',
+    );
+  });
+
+  it("reports discarded option values and storage failures as diagnostics", async () => {
+    const mock = createMock({ enabled: "no", retentionDays: 0, maxEvents: -1 });
+    Object.assign(mock.ctx.storage, {
+      get: async () => {
+        throw new Error("read failed");
+      },
+      set: async () => {
+        throw new Error("write failed");
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    await runPromptHook(mock, { sessionID: "s1", prompt: { skills: [{ id: "code" }] } });
+    const command = mock.commands.get("usage");
+    await command?.execute({ sessionID: "s1" });
+
+    const messages = getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message);
+    expect(messages).toContain(
+      'Discarded invalid option "enabled" (expected a boolean); using true.',
+    );
+    expect(messages).toContain(
+      'Discarded invalid option "retentionDays" (expected a positive integer); using 30.',
+    );
+    expect(messages).toContain(
+      'Discarded invalid option "maxEvents" (expected a positive integer); using 1000.',
+    );
+    expect(messages).toContain("Usage storage read failed; using an empty log: read failed");
+    expect(messages).toContain("Usage storage write failed; event was not recorded: write failed");
   });
 
   it("applies retention when reporting from cache", async () => {

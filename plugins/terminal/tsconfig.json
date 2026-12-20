@@ -1,4 +1,4 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "test"]
+  "include": ["src", "test", "gui", "../../types/desktop-gui.d.ts"]
 }

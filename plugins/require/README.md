@@ -26,7 +26,8 @@ fails, the session stays unapproved:
 
 Failing open is intentionally rejected because it would let a session bypass the
 repository's mandatory workflow. To recover, make the catalog or `raulmoracode-mode`
-skill available, or load it with `skill({ id: "raulmoracode-mode" })`.
+skill available, or load it with `skill({ id: "raulmoracode-mode" })`. A failed catalog
+request is recorded as a `[warn]` diagnostic reported by `doctor`.
 
 ## Load it
 

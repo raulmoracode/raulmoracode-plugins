@@ -1,10 +1,12 @@
 import ui from "@opencode/ui";
+import type { UsageMessage } from "../src/logic.ts";
 import {
   aggregateUsage,
   contextPercent,
   formatInt,
   formatModelTotals,
   formatMoney,
+  isRecord,
   messageTokens,
   safeNumber,
   sessionContextTokens,
@@ -14,16 +16,32 @@ import {
 
 const MAX_MODEL_ROWS = 10;
 
-export function createUsage({ Models, Server }) {
-  function usageFor(sessionId, session, rawMessages) {
+interface UsageDeps {
+  readonly Models: GuiServices["Models"];
+  readonly Server: GuiServices["Server"];
+}
+
+interface SessionResourceData {
+  readonly cost?: unknown;
+  readonly tokens?: unknown;
+}
+
+function isAssistantMessage(message: unknown): message is UsageMessage {
+  return isRecord(message) && message.type === "assistant";
+}
+
+export function createUsage({ Models, Server }: UsageDeps) {
+  function usageFor(sessionId: string, session: GuiSession, rawMessages: readonly unknown[]) {
     const encoded = Server.EncodeUri(sessionId);
-    const sessionResource = Server.Resource(`/api/session/${encoded}`, session.version, {
-      server: session.serverId,
-    });
+    const sessionResource = Server.Resource<SessionResourceData>(
+      `/api/session/${encoded}`,
+      session.version,
+      {
+        server: session.serverId,
+      },
+    );
     const sessionData = sessionResource.json?.data;
-    const messages = Array.isArray(rawMessages)
-      ? rawMessages.filter((message) => message?.type === "assistant")
-      : [];
+    const messages = Array.isArray(rawMessages) ? rawMessages.filter(isAssistantMessage) : [];
     const data = aggregateUsage(messages, {
       cost: sessionData?.cost ?? session.cost,
       tokens: sessionData?.tokens ?? sessionUsageTokens(session.usage),
@@ -35,7 +53,7 @@ export function createUsage({ Models, Server }) {
     return data;
   }
 
-  function renderContext(session) {
+  function renderContext(session: GuiSession) {
     const contextTokens = sessionContextTokens(session.usage);
     const providerId = session.usageProviderId ?? session.providerId;
     const modelId = session.usageModelId ?? session.modelId;
@@ -73,7 +91,11 @@ export function createUsage({ Models, Server }) {
     ]);
   }
 
-  function renderSessionTokens(sessionId, session, rawMessages) {
+  function renderSessionTokens(
+    sessionId: string,
+    session: GuiSession,
+    rawMessages: readonly unknown[],
+  ) {
     const usage = usageFor(sessionId, session, rawMessages);
     const summary = `${formatInt(usage.totalTokens)}${usage.hasCost ? ` (${formatMoney(usage.totalCost)})` : ""}`;
     const modelRows = usage.perModel.slice(0, MAX_MODEL_ROWS).map((row) =>

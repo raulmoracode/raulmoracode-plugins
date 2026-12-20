@@ -1,7 +1,10 @@
 import { Plugin } from "@opencode/plugin";
 import {
+  getDiagnostics,
   getPluginOptions,
+  locationScope,
   parseComposition,
+  recordDiagnostic,
   registerPluginOptions,
 } from "../../../packages/core/src/index";
 
@@ -34,11 +37,31 @@ export default Plugin.define({
   id: PLUGIN_ID,
   async setup(ctx) {
     const options = (ctx.options ?? {}) as DoctorOptions;
-    const requiredSkills = Array.isArray(options.requiredSkills)
-      ? options.requiredSkills.filter((skill): skill is string => typeof skill === "string")
+    const scope = locationScope(ctx);
+    const rawRequiredSkills = options.requiredSkills;
+    const requiredSkills = Array.isArray(rawRequiredSkills)
+      ? rawRequiredSkills.filter((skill): skill is string => typeof skill === "string")
       : ["raulmoracode-mode"];
+    if (rawRequiredSkills !== undefined && !Array.isArray(rawRequiredSkills)) {
+      recordDiagnostic(
+        PLUGIN_ID,
+        'Discarded invalid option "requiredSkills" (expected an array of strings); using ["raulmoracode-mode"].',
+        undefined,
+        scope,
+      );
+    } else if (Array.isArray(rawRequiredSkills)) {
+      const ignored = rawRequiredSkills.filter((skill) => typeof skill !== "string").length;
+      if (ignored > 0) {
+        recordDiagnostic(
+          PLUGIN_ID,
+          `Discarded ${ignored} non-string "requiredSkills" entr${ignored === 1 ? "y" : "ies"}.`,
+          undefined,
+          scope,
+        );
+      }
+    }
 
-    registerPluginOptions(PLUGIN_ID, { requiredSkills });
+    registerPluginOptions(PLUGIN_ID, { requiredSkills }, scope);
 
     async function run(): Promise<string> {
       const issues: DoctorIssue[] = [];
@@ -81,7 +104,7 @@ export default Plugin.define({
         }
       }
 
-      const pathOptions = getPluginOptions<PathOptions>("raulmoracode.path");
+      const pathOptions = getPluginOptions<PathOptions>("raulmoracode.path", scope);
       const rules = pathOptions?.rules ?? [];
       for (const message of pathOptions?.invalidRules ?? []) {
         issues.push({ level: "error", message });
@@ -95,7 +118,14 @@ export default Plugin.define({
         }
       }
 
-      const policyOptions = getPluginOptions<PolicyOptions>("raulmoracode.policy");
+      const policyOptions = getPluginOptions<PolicyOptions>("raulmoracode.policy", scope);
+      const diagnostics = getDiagnostics(scope);
+      for (const entry of diagnostics) {
+        issues.push({
+          level: "warn",
+          message: `${entry.pluginID}: ${entry.message}${entry.count > 1 ? ` (${entry.count} times)` : ""}`,
+        });
+      }
       const plugins = (await ctx.plugin.list()).data;
       const active = plugins.map((plugin) => plugin.id ?? "local").join(", ") || "none";
 

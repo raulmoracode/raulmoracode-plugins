@@ -31,7 +31,8 @@ A pnpm workspace of OpenCode plugins.
 │   └── check-gui.mjs              # esbuild check for Desktop GUI entries
 ├── package.json                   # workspace scripts and shared tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
-└── tsconfig.base.json             # shared TypeScript settings
+├── tsconfig.base.json             # shared TypeScript settings
+└── types/                         # ambient Desktop GUI runtime declarations
 ```
 
 Each directory under `plugins/` is an independent plugin package. A server plugin's

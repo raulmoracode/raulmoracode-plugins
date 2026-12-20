@@ -65,36 +65,73 @@ export function parseLinkUrl(value: unknown): string | null {
   return url.toString();
 }
 
-/** Normalizes `options.links`; invalid entries and duplicate URLs are dropped. */
-export function normalizeLinks(value: unknown): LinkConfig[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
+export interface LinkInspection {
+  readonly links: LinkConfig[];
+  readonly diagnostics: string[];
+}
 
+function inspectEntries(value: readonly unknown[]): LinkInspection {
   const links: LinkConfig[] = [];
+  const diagnostics: string[] = [];
   const seen = new Set<string>();
 
-  for (const entry of value) {
+  value.forEach((entry, index) => {
+    const position = index + 1;
     if (!entry || typeof entry !== "object") {
-      continue;
+      diagnostics.push(`links entry #${position} is invalid: expected an object.`);
+      return;
     }
 
     const record = entry as { label?: unknown; url?: unknown };
     const label = readLabel(record.label);
+    if (!label) {
+      diagnostics.push(
+        `links entry #${position} is invalid: label must be 1-${MAX_LABEL_LENGTH} characters.`,
+      );
+      return;
+    }
     const url = parseLinkUrl(record.url);
-    if (!label || !url || seen.has(url)) {
-      continue;
+    if (!url) {
+      diagnostics.push(
+        `links entry #${position} is invalid: url must be an absolute http(s) URL without credentials.`,
+      );
+      return;
+    }
+    if (seen.has(url)) {
+      diagnostics.push(`links entry #${position} duplicates an earlier URL and was dropped.`);
+      return;
+    }
+    if (links.length >= MAX_LINKS) {
+      diagnostics.push(
+        `links entry #${position} exceeds the limit of ${MAX_LINKS} links and was dropped.`,
+      );
+      return;
     }
 
     seen.add(url);
     links.push({ label, url });
+  });
 
-    if (links.length >= MAX_LINKS) {
-      break;
-    }
+  return { links, diagnostics };
+}
+
+/** Normalizes `options.links`; invalid entries and duplicate URLs are dropped. */
+export function normalizeLinks(value: unknown): LinkConfig[] {
+  return Array.isArray(value) ? inspectEntries(value).links : [];
+}
+
+/** Resolves `options.links` and describes every discarded entry for a visible warning. */
+export function inspectLinks(value: unknown): LinkInspection {
+  if (!Array.isArray(value)) {
+    return {
+      links: [...DEFAULT_LINKS],
+      diagnostics:
+        value === undefined
+          ? []
+          : ["links option must be an array of link objects; using the default links."],
+    };
   }
-
-  return links;
+  return inspectEntries(value);
 }
 
 /**
@@ -103,7 +140,7 @@ export function normalizeLinks(value: unknown): LinkConfig[] {
  * them.
  */
 export function resolveLinks(value: unknown): LinkConfig[] {
-  return Array.isArray(value) ? normalizeLinks(value) : [...DEFAULT_LINKS];
+  return inspectLinks(value).links;
 }
 
 export function formatError(error: unknown): string {
