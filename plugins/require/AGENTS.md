@@ -44,6 +44,15 @@ It has three responsibilities:
   the next turn.
 - The plugin must not require network access during `setup`.
 - Errors must name the skill and the action the caller should take.
+- **Fail closed when the catalog cannot resolve `raulmoracode-mode`:** a missing skill or
+  a failing skill catalog leaves the session unapproved. The context hook injects the
+  fallback warning, `skill` tool calls stay allowed so the orchestrator can be loaded, and
+  mutating file tools (`write`, `edit`, `apply_patch`) and `subagent`/`task` launches are
+  blocked with an error naming the skill and next action. Prompt admission still prefixes
+  the prompt without approving. Fail-open is intentionally rejected because it would
+  bypass the repository's mandatory workflow.
+- Recovery is to make the catalog or `raulmoracode-mode` available, or load it with
+  `skill({ id: "raulmoracode-mode" })`.
 
 ## Testing
 
