@@ -58,6 +58,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - The `git` plugin requires the catalog skill `git-safe` (not `safe-git`) for destructive
   commands.
+- `policy` blocks a second orchestrator regardless of which orchestrator loaded first.
 - TUI plugins expose a no-op server entrypoint; without it OpenCode rejected the package
   and the sidebar stayed empty.
 - `skills` TUI plugin reads skill tool calls from assistant messages, scopes the list to
