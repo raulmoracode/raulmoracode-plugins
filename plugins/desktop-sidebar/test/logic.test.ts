@@ -32,7 +32,7 @@ import {
   pullRequestArgs,
   pullRequestLabel,
   pullRequestRepo,
-  refreshDirectoriesOnExecution,
+  refreshDirectoriesForVisibleSidebar,
   seedFromMessages,
   sessionContextTokens,
   sessionUsageTokens,
@@ -356,12 +356,14 @@ describe("branch helpers", () => {
     expect(pullRequestLabel(null)).toBe("None");
   });
 
-  it("refreshes visible GitHub directories after a successful execution", () => {
+  it("refreshes visible GitHub directories for sidebar events and reloads", () => {
     expect(
-      refreshDirectoriesOnExecution({ directory: "/repo" }, true, ["/other", "/repo"]),
+      refreshDirectoriesForVisibleSidebar({ directory: "/repo" }, true, ["/other", "/repo"]),
     ).toEqual(["/repo", "/other"]);
-    expect(refreshDirectoriesOnExecution({ directory: "/repo" }, false, ["/repo"])).toEqual([]);
-    expect(refreshDirectoriesOnExecution(null, true, ["/repo"])).toEqual([]);
-    expect(refreshDirectoriesOnExecution({}, true, ["/repo", ""])).toEqual(["/repo"]);
+    expect(refreshDirectoriesForVisibleSidebar({ directory: "/repo" }, false, ["/repo"])).toEqual(
+      [],
+    );
+    expect(refreshDirectoriesForVisibleSidebar(null, true, ["/repo"])).toEqual([]);
+    expect(refreshDirectoriesForVisibleSidebar({}, true, ["/repo", ""])).toEqual(["/repo"]);
   });
 });
