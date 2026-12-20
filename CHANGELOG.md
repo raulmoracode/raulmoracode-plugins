@@ -101,6 +101,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The release workflow runs the test suite before publishing.
 - `require` approves a session after a completed `raulmoracode-mode` skill load even when
   another plugin already marked that skill loaded.
+- `git` command classification now treats bare `git stash`, `git bundle create`/
+  `unbundle` and `git archive` writes as mutating, catches `push --mirror`/`--prune`,
+  `worktree remove -f`, `branch -d -f`/`-df` and clustered checkout force flags as
+  destructive, and keeps only `git bundle list-heads`/`verify` and `git archive --list`
+  read-only.
 - The `desktop-sidebar` merge icon path now matches the provided GitHub merge mark.
 
 ### Changed

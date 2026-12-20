@@ -62,6 +62,16 @@ describe("git plugin", () => {
     await expect(runToolBefore(mock, shell('git commit -m "feat: x"'))).resolves.toBeUndefined();
   });
 
+  it("requires git-workflow for a bare stash", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await expect(runToolBefore(mock, shell("git stash"))).rejects.toThrow(/git-workflow/);
+
+    markSkillLoaded("s1", "git-workflow");
+    await expect(runToolBefore(mock, shell("git stash"))).resolves.toBeUndefined();
+  });
+
   it("requires git-safe for a destructive command", async () => {
     const mock = createMock();
     await plugin.setup(mock.ctx);

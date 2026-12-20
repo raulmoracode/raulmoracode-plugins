@@ -24,6 +24,13 @@ describe("parseGitCommands", () => {
       subcommand: "config",
       readOnly: true,
     });
+    expect(parse("git stash list")).toMatchObject({ subcommand: "stash", readOnly: true });
+    expect(parse("git stash show")).toMatchObject({ subcommand: "stash", readOnly: true });
+    expect(parse("git bundle verify repo.bundle")).toMatchObject({
+      subcommand: "bundle",
+      readOnly: true,
+    });
+    expect(parse("git archive --list")).toMatchObject({ subcommand: "archive", readOnly: true });
   });
 
   it("treats git mutations as mutating", () => {
@@ -34,16 +41,44 @@ describe("parseGitCommands", () => {
     expect(parse("git push origin main")).toMatchObject({ subcommand: "push", mutating: true });
     expect(parse("git branch feature")).toMatchObject({ subcommand: "branch", mutating: true });
     expect(parse("git tag v1.0.0")).toMatchObject({ subcommand: "tag", mutating: true });
+    expect(parse("git stash")).toMatchObject({ subcommand: "stash", mutating: true });
+    expect(parse("git stash push -m work")).toMatchObject({ subcommand: "stash", mutating: true });
+    expect(parse("git bundle create out.bundle HEAD")).toMatchObject({
+      subcommand: "bundle",
+      mutating: true,
+    });
+    expect(parse("git archive -o out.tar HEAD")).toMatchObject({
+      subcommand: "archive",
+      mutating: true,
+    });
   });
 
   it("marks destructive git commands", () => {
     expect(parse("git reset --hard HEAD~1")).toMatchObject({ destructive: true });
     expect(parse("git clean -fd")).toMatchObject({ destructive: true });
     expect(parse("git push --force origin main")).toMatchObject({ destructive: true });
+    expect(parse("git push --mirror origin")).toMatchObject({
+      subcommand: "push",
+      destructive: true,
+    });
+    expect(parse("git push --prune origin")).toMatchObject({
+      subcommand: "push",
+      destructive: true,
+    });
     expect(parse("git branch -D old")).toMatchObject({ destructive: true });
+    expect(parse("git branch -d -f old")).toMatchObject({ destructive: true });
+    expect(parse("git branch -df old")).toMatchObject({ destructive: true });
     expect(parse("git tag -d v1")).toMatchObject({ destructive: true });
     expect(parse("git stash drop")).toMatchObject({ destructive: true });
     expect(parse("git remote remove origin")).toMatchObject({ destructive: true });
+    expect(parse("git worktree remove -f ../wt")).toMatchObject({
+      subcommand: "worktree",
+      destructive: true,
+    });
+    expect(parse("git checkout -qf main")).toMatchObject({
+      subcommand: "checkout",
+      destructive: true,
+    });
   });
 
   it("handles global options and chained commands", () => {
@@ -98,6 +133,12 @@ describe("parseGitCommands", () => {
     expect(parse("gh api --method GET repos/owner/repo")).toMatchObject({
       mutating: true,
       readOnly: false,
+    });
+    expect(parse("git branch -a -df old")).toMatchObject({
+      subcommand: "branch",
+      readOnly: false,
+      mutating: true,
+      destructive: true,
     });
   });
 
