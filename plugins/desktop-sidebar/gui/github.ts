@@ -598,14 +598,14 @@ export function createGitHub({
                 ]
               : []),
             ui.row({ w: "full", gap: 12, justify: "between", align: "start", mt: 4 }, [
-              ui.text("PR tags", { size: 12, color: "text-weak" }),
+              renderRowLabel("tag", "PR tags"),
               ui.row(
                 { gap: 4, wrap: true, justify: "end", grow: 1 },
                 renderTags("pr", pullRequestTags),
               ),
             ]),
             ui.row({ w: "full", gap: 12, justify: "between", align: "start" }, [
-              ui.text("Issue tags", { size: 12, color: "text-weak" }),
+              renderRowLabel("tag", "Issue tags"),
               ui.row(
                 { gap: 4, wrap: true, justify: "end", grow: 1 },
                 renderTags("issue", issueTags),
