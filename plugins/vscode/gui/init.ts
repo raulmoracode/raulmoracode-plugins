@@ -57,7 +57,7 @@ export default plugin.defineWindow((ctx) => {
     changed.Fire();
 
     try {
-      const targetPath = resolveTargetPath(undefined, directory);
+      const targetPath = resolveTargetPath(directory);
       if (!targetPath) {
         throw new Error("the session folder could not be resolved");
       }

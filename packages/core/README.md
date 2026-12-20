@@ -16,7 +16,8 @@ It provides:
 - Glob matching for path rules.
 - Tool input helpers, patch path extraction and shell command extraction.
 - Git and GitHub command classification.
-- A registry for plugin options, used by the doctor plugin.
+- A registry for plugin options, used by the doctor plugin, scoped by `locationScope(ctx)`
+  so multiple locations in one server process do not overwrite each other.
 - A mock plugin context for tests.
 
 ## Usage
