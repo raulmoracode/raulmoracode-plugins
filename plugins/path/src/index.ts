@@ -111,6 +111,7 @@ export default Plugin.define({
         return;
       }
 
+      const warnings: string[] = [];
       for (const rule of matchedRules) {
         if (hasLoadedSkill(event.sessionID, rule.skill)) {
           continue;
@@ -124,10 +125,17 @@ export default Plugin.define({
             "Update .opencode/opencode.json or the path plugin options.";
 
         if (mode === "block" && knownSkill) {
+          if (warnings.length > 0) {
+            await warn(event.sessionID, warnings.join("\n"));
+          }
           throw new Error(message);
         }
 
-        await warn(event.sessionID, message);
+        warnings.push(message);
+      }
+
+      if (warnings.length > 0) {
+        await warn(event.sessionID, warnings.join("\n"));
       }
     });
 
