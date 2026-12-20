@@ -1,0 +1,53 @@
+# terminal
+
+OpenCode Desktop GUI-only plugin that opens the current session folder in Terminal from
+the session sidebar header with one click.
+
+## What it does
+
+- Adds a direct terminal icon button (`icons/terminal.svg`) to the Desktop session
+  sidebar header (`session.panel.end`), in slot order 20, immediately to the left of the
+  VS Code button (slot order 30).
+- Clicking it opens the session folder in macOS Terminal.
+- Launches `open -a Terminal <path>` through `Process.RunAsync` with argument arrays and
+  a 10-second timeout.
+- Shows an error toast when the folder cannot be resolved or the launch fails.
+- Holds a per-session, per-directory busy guard so repeated clicks do not launch several
+  windows; the button is disabled while a launch is in flight and the guard is always
+  released.
+
+macOS and Terminal.app only. There is no iTerm, Linux or Windows support.
+
+## Requirements
+
+- A session folder and session id. Without either, the button is not rendered.
+- macOS Terminal.app.
+
+## Desktop behavior
+
+The package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`) with plugin
+id `raulmoracode-terminal` and the `process` capability. `plugin.toml` declares only
+`process`; the button uses the local `icons/terminal.svg` icon and semantic theme tokens.
+The GUI code avoids Node built-ins and `Intl` and stays self-contained in the plugin
+folder. Path resolution, launch arguments and error formatting are pure functions in
+`src/logic.ts`, unit tested in `test/logic.test.ts`.
+
+## Install
+
+Requires OpenCode 2.0 or newer. From this workspace, point the config at the package:
+
+```json
+{
+  "plugins": ["../plugins/terminal"]
+}
+```
+
+The published package is `@raulmoracode/opencode-terminal`.
+
+## Package
+
+- Name: `@raulmoracode/opencode-terminal`
+- Plugin ID: `raulmoracode-terminal`
+- Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
+- Capabilities: `process`
+- Pure helpers: `src/logic.ts`, tested in `test/logic.test.ts`

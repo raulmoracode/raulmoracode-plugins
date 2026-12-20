@@ -54,8 +54,8 @@ apply safe fixes.
 4. Add the directory to `plugins` in `.opencode/opencode.json`. Keep `require` first and
    `doctor` after `policy` and `path`; add other server and Desktop GUI packages after
    `doctor` (see `.opencode/opencode.json` for the current order). Desktop
-   sidebar-header buttons sort by their GUI slot `order` values (VS Code 30, Links 40,
-   Pull requests 48, Issues 49, Repository 50, in that order).
+   sidebar-header buttons sort by their GUI slot `order` values (Terminal 20, VS Code 30,
+   Links 40, Pull requests 48, Issues 49, Repository 50, in that order).
 5. Run `pnpm install`, `pnpm build`, `pnpm check` and verify the plugin with
    `opencode plugin list`. A new plugin directory needs a service restart before the
    loader discovers it.
@@ -70,8 +70,8 @@ entry is validated by `pnpm check:gui`. Desktop discovers GUI plugins from the a
 local project `opencode.json(c)` (they appear under Settings › Extensions › Plugins) and
 contributes to the session side sidebar (`AddPanel` or the `session.panel.end` slot).
 `plugins/desktop-sidebar` owns the combined info panel and the action packages
-(`vscode`, `links`, `pull-requests`, `issues`, `repository`) own the direct sidebar-header
-buttons, ordered by their GUI slot `order` values.
+(`terminal`, `vscode`, `links`, `pull-requests`, `issues`, `repository`) own the direct
+sidebar-header buttons, ordered by their GUI slot `order` values.
 
 Desktop GUI actions run in the Desktop window through Desktop services and do not pass
 through the server tool hooks (`require`, `policy`, `path`, `git`). Do not assume a GUI

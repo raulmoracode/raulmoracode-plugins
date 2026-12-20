@@ -51,6 +51,7 @@ entry. GUI-only packages export only `./gui-experimental` and are not bundled.
 | [`doctor`](plugins/doctor/)                   | `raulmoracode.doctor`        | Validates the skill catalog and plugin configuration through `/doctor`.                          |
 | [`usage`](plugins/usage/)                     | `raulmoracode.usage`         | Records local skill usage and recent tool errors through `/usage`.                               |
 | [`git`](plugins/git/)                         | `raulmoracode.git`           | Requires `git-workflow` for git changes and `git-safe` for destructive ones.                     |
+| [`terminal`](plugins/terminal/)               | `raulmoracode-terminal`      | Opens the session folder in Terminal from the Desktop sidebar header.                            |
 | [`vscode`](plugins/vscode/)                   | `raulmoracode.vscode`        | Opens the session folder in Visual Studio Code from the Desktop sidebar header.                  |
 | [`links`](plugins/links/)                     | `raulmoracode.links`         | Opens external links from the Desktop sidebar header.                                            |
 | [`repository`](plugins/repository/)           | `raulmoracode.repository`    | Opens the project repository from the Desktop sidebar header.                                    |
@@ -61,10 +62,10 @@ entry. GUI-only packages export only `./gui-experimental` and are not bundled.
 Desktop GUI parts live in the session side sidebar: [`desktop-sidebar`](plugins/desktop-sidebar/)
 shows context, tokens, skills, GitHub details and cards for the other open pull requests
 together in one panel that opens automatically; clicking a card switches to that pull
-request's branch and updates the GitHub section. `vscode`, `links`, `pull-requests`,
-`issues` and `repository` add direct action buttons to the sidebar header, in that order
-from their GUI slot `order` values (30, 40, 48, 49 and 50). See each package's
-`README.md`.
+request's branch and updates the GitHub section. `terminal`, `vscode`, `links`,
+`pull-requests`, `issues` and `repository` add direct action buttons to the sidebar
+header, in that order from their GUI slot `order` values (20, 30, 40, 48, 49 and 50). See
+each package's `README.md`.
 
 ## Adding a plugin
 
@@ -90,10 +91,10 @@ from their GUI slot `order` values (30, 40, 48, 49 and 50). See each package's
 3. Add the directory to the `plugins` array in
    [`.opencode/opencode.json`](.opencode/opencode.json). Paths are relative to that config
    file. Keep `require` first and keep `doctor` after `policy` and `path`; the other
-   server and Desktop GUI packages follow `doctor` (currently `usage`, `git`, `vscode`,
-   `links`, `pull-requests`, `issues`, `repository` and `desktop-sidebar`). The Desktop
-   sidebar-header buttons sort by their GUI slot `order` values: VS Code (30), Links
-   (40), Pull requests (48), Issues (49) and Repository (50).
+   server and Desktop GUI packages follow `doctor` (currently `usage`, `git`, `terminal`,
+   `vscode`, `links`, `pull-requests`, `issues`, `repository` and `desktop-sidebar`). The
+   Desktop sidebar-header buttons sort by their GUI slot `order` values: Terminal (20),
+   VS Code (30), Links (40), Pull requests (48), Issues (49) and Repository (50).
    For a Desktop GUI part add `plugin.toml`, `gui/init.ts` and the `./gui-experimental`
    export. A GUI-only package exports only `./gui-experimental` and omits the `"."`
    server entrypoint.

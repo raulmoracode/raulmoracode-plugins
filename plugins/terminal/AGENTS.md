@@ -1,0 +1,55 @@
+# terminal
+
+## What it does
+
+Contributes one direct terminal icon button to the OpenCode Desktop session sidebar
+header (`session.panel.end`), in slot order 20 so it sits to the left of the VS Code
+button. Clicking it opens the current session folder in macOS Terminal.
+
+## Entrypoint
+
+- Package: `@raulmoracode/opencode-terminal`
+- Plugin ID: `raulmoracode-terminal`
+- Desktop GUI: `plugin.toml` -> `gui/init.ts`, contract `1.22`, capability `process`.
+- Package entrypoint: `plugin.toml` (`./gui-experimental`)
+- Pure helpers: `src/logic.ts`, tested in `test/logic.test.ts`.
+
+## Invariants
+
+- Keep the plugin self-contained in `gui/` plus pure helpers in `src/logic.ts`; do not
+  import `packages/core` or another plugin package.
+- Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/logic.ts`
+  and are unit tested.
+- Contribute a direct terminal icon button to `session.panel.end` in slot order 20 using
+  the local `icons/terminal.svg` icon; never open a nested panel or menu.
+- Render the button only when both the session directory and session id are known.
+- Resolve the folder from the session directory, never from the process cwd, and accept
+  only absolute paths. Show an error toast when the folder cannot be resolved.
+- Launch through `Process.RunAsync` with argument arrays and a bounded timeout (10
+  seconds); never build a shell string. Use `open -a Terminal <path>` on macOS and show
+  an error toast when `open` rejects or fails. Missing output fields must not throw.
+- Keep a per-session, per-directory busy guard so a double click cannot start two
+  launches; disable the button while launching and always release the guard in `finally`.
+- Keep the scope to macOS and Terminal.app. No iTerm, Linux or Windows paths.
+- Use semantic theme tokens and the local icon; never hardcode colors.
+- Do not log paths, prompts, file content or credentials.
+- Keep `process` as the only capability.
+
+## Testing
+
+```sh
+pnpm --filter @raulmoracode/opencode-terminal typecheck
+pnpm test
+pnpm check:gui
+pnpm build
+opencode plugin list
+```
+
+The rendered button and the actual Terminal launch are manual checks with OpenCode
+Desktop. `test/logic.test.ts` covers the pure helpers.
+
+## Change guidance
+
+- Add a test for every change in `src/logic.ts`.
+- Keep the GUI entry thin; move resolution and formatting to `src/logic.ts`.
+- Update `README.md` and the root `CHANGELOG.md` for user-visible changes.
