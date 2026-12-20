@@ -110,6 +110,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   buttons when the active branch has the matching link; the `Create pull request` and
   `No linked issue` placeholders were removed.
 - The `desktop-sidebar` skill list shows skill names without the leading `→` marker.
+- The `pull-requests` Desktop plugin uses the local GitHub pull-request icon.
 - Documentation now matches the 12-plugin suite, the esbuild bundle step, the service
   restart needed for a new plugin directory, and the CI/release check set.
 - Documentation now matches the current plugin configuration schema, package entrypoints
