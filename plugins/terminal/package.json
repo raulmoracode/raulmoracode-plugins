@@ -1,7 +1,7 @@
 {
   "name": "@raulmoracode/opencode-terminal",
   "version": "0.1.0",
-  "description": "OpenCode Desktop plugin that opens the session folder in Terminal",
+  "description": "OpenCode Desktop plugin that opens the session folder in iTerm2, falling back to Terminal",
   "license": "MIT",
   "type": "module",
   "exports": {

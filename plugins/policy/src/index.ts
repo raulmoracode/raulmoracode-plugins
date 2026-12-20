@@ -29,8 +29,8 @@ function nonNegativeInteger(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : fallback;
 }
 
-function positiveInteger(value: unknown): number | null {
-  return typeof value === "number" && Number.isInteger(value) && value >= 1 ? value : null;
+function optionalNonNegativeInteger(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
 }
 
 function budgetMessage(primary: string, existingSupports: number, limit: number): string {
@@ -47,7 +47,7 @@ export default Plugin.define({
     const options = (ctx.options ?? {}) as PolicyOptions;
     const mode = options.mode === "block" ? "block" : "warn";
     const defaultSupportLimit = nonNegativeInteger(options.defaultSupportLimit, 2);
-    const configuredMaxDepth = positiveInteger(options.maxDepth);
+    const configuredMaxDepth = optionalNonNegativeInteger(options.maxDepth);
     const enforceDepth = options.enforceDepth !== false;
     const catalog = new SkillCatalog(ctx);
 

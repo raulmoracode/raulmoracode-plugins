@@ -21,7 +21,8 @@ clicking cards.
   `icons/branch.svg`, `icons/pull-request.svg`, `icons/issue.svg` and `icons/merge.svg`
   icons beside their labels, the `Checks`, `Commits` and `Changes` rows show the local
   `icons/check.svg`, `icons/commit.svg` and `icons/changes.svg` icons, and the `PR tags`
-  and `Issue tags` rows show the local `icons/tag.svg` icon. When the current branch has a pull request or a linked
+  and `Issue tags` rows show the local `icons/tag.svg` icon. When the current branch has
+  a pull request or a linked
   issue, an `Open pull request` or `Open issue` button opens it in the browser using the
   local `icons/pull-request.svg` and `icons/issue.svg` icons; links are validated as GitHub
   `http`/`https` URLs without credentials before opening. Buttons are hidden when there
@@ -34,9 +35,9 @@ clicking cards.
   section shows that branch's information.
 
 The panel is selected automatically whenever the session side sidebar opens (the collapsible
-preview sidebar), and stays available as a tab. Direct VS Code, link, Repository, Pull
-requests and Issues action buttons come from their own plugins in the sidebar header
-(`session.panel.end`).
+preview sidebar), and stays available as a tab. Direct Terminal, VS Code, link, Pull
+requests, Issues and Repository action buttons come from their own plugins in the sidebar
+header (`session.panel.end`).
 
 ## How it works
 
@@ -51,8 +52,10 @@ requests and Issues action buttons come from their own plugins in the sidebar he
   current pull request number hides a fork card.
 - Clicking an open pull request card runs `gh pr checkout <number>` through
   `Process.RunAsync` with an argument array, reports failures with a toast and refreshes
-  the branch, repository, PR, issue and card data on success. The switching lock stays
-  held until the branch refresh finishes so another card cannot switch concurrently.
+  the branch, repository, PR, issue and card data on success. A same-repository card whose
+  head branch is already checked out refreshes its data instead; fork cards always run
+  checkout. The switching lock stays held until the branch refresh finishes so another
+  card cannot switch concurrently.
 - Follows skill events (`session.skill.activated`, `session.execution.started`,
   `session.execution.succeeded`) and `vcs.branch.updated`, disconnecting subscriptions
   and cancelling timers on `ctx.Disposing`. Loaders ignore stale results after a newer
@@ -70,6 +73,27 @@ requests and Issues action buttons come from their own plugins in the sidebar he
   resets the list.
 - Declares the `process` capability for git/gh launches; GUI code avoids Node built-ins
   and `Intl`.
+
+## Options
+
+```json
+{
+  "plugins": [
+    {
+      "package": "../plugins/desktop-sidebar",
+      "options": {
+        "ignore": ["code"],
+        "showOrchestrator": true
+      }
+    }
+  ]
+}
+```
+
+- `ignore` (`string[]`, default `[]`): skill names to hide from the Skills section.
+  Entries are trimmed and deduplicated; non-string and empty entries are ignored.
+- `showOrchestrator` (`boolean`, default `false`): when `true`, includes the
+  `raulmoracode-mode` orchestrator in the Skills section; otherwise it is hidden.
 
 ## Package
 

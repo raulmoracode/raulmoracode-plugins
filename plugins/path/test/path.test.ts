@@ -136,6 +136,29 @@ describe("path plugin", () => {
     ).resolves.toBeUndefined();
   });
 
+  it("keeps warnings for every matched rule in one warning instruction", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+    const input = {
+      input: [
+        "*** Begin Patch",
+        "*** Update File: hardware/board.kicad_pcb",
+        "@@",
+        "-old",
+        "+new",
+        "*** Add File: web/app.ts",
+        "+hello",
+        "*** End Patch",
+      ].join("\n"),
+    };
+
+    await runToolBefore(mock, { tool: "apply_patch", sessionID: "s1", input });
+
+    const warning = mock.instructions.get("plugin.path.warning") ?? "";
+    expect(warning).toMatch(/requires the kicad skill/);
+    expect(warning).toMatch(/requires the frontend-engineering skill/);
+  });
+
   it("registers invalid rules for doctor instead of dropping them silently", async () => {
     const mock = createMock({
       rules: [

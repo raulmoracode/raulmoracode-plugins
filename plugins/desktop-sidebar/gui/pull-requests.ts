@@ -1,6 +1,7 @@
 import ui from "@opencode/ui";
 import {
   checkoutPullRequestArgs,
+  isCurrentPullRequestBranch,
   openPullRequestsArgs,
   otherOpenPullRequests,
   parseOpenPullRequests,
@@ -74,7 +75,7 @@ export function createPullRequests({
       return;
     }
     const currentBranch = branchFor(directory);
-    if (currentBranch && pullRequest.headRefName && currentBranch === pullRequest.headRefName) {
+    if (isCurrentPullRequestBranch(currentBranch, pullRequest)) {
       refreshDirectory(directory);
       return;
     }

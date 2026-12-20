@@ -66,6 +66,19 @@ export function parseOpenPullRequests(output: unknown): OpenPullRequest[] | null
   return pullRequests;
 }
 
+export function isCurrentPullRequestBranch(
+  currentBranch: string | null | undefined,
+  pullRequest: Pick<OpenPullRequest, "headRefName" | "isCrossRepository">,
+): boolean {
+  const branch = typeof currentBranch === "string" ? currentBranch.trim() : "";
+  return (
+    !pullRequest.isCrossRepository &&
+    branch.length > 0 &&
+    pullRequest.headRefName.length > 0 &&
+    pullRequest.headRefName === branch
+  );
+}
+
 export function otherOpenPullRequests(
   pullRequests: readonly OpenPullRequest[],
   currentNumber: number | null,

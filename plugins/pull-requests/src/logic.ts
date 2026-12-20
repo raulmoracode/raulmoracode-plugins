@@ -33,7 +33,7 @@ export function parseRemoteUrl(remote: unknown): string | null {
   }
 
   const value = remote.trim();
-  if (!value) {
+  if (!value || /^[A-Za-z]:/.test(value)) {
     return null;
   }
 

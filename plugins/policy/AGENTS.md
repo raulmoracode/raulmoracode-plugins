@@ -37,7 +37,7 @@ This plugin enforces the composition rules declared by `raulmoracode-mode`:
 - Warnings use `ctx.session.instructions.entry.put`; a storage failure must not fail the
   skill load.
 - Invalid numeric options fall back to defaults; do not accept `NaN`, negative, fractional
-  or infinite limits.
+  or infinite limits. `maxDepth: 0` is valid and blocks subagents from a root session.
 
 The admission protocol is modeled in `specs/SkillGate.tla` with TLC bounds in
 `specs/SkillGate.cfg`.

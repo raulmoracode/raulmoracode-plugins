@@ -10,7 +10,8 @@ on macOS.
 
 - Package: `@raulmoracode/opencode-vscode`
 - Plugin ID: `raulmoracode-vscode`
-- Desktop GUI: `plugin.toml` -> `gui/init.ts`, contract `1.22`, capability `process`.
+- Desktop GUI: `plugin.toml` -> `gui/init.ts`, contract `1.22`, capability `process`,
+  `os = ["macos"]`.
 - Package entrypoint: `plugin.toml` (`./gui-experimental`)
 - Pure helpers: `src/logic.ts`, tested in `test/logic.test.ts`.
 
@@ -23,9 +24,10 @@ on macOS.
 - Contribute a direct VS Code icon button to `session.panel.end` in slot order 30 using
   the local `icons/vscode.svg` icon; never open a nested panel or menu.
 - Render the button only when both the session directory and session id are known.
-- Resolve the folder from the session directory, never from the process cwd. Path
-  resolution and error formatting are pure functions in `src/logic.ts`; show an error
-  toast when the folder cannot be resolved.
+- Resolve the folder from the session directory, never from the process cwd; require an
+  absolute session directory unless an absolute subpath is given. Path resolution and error
+  formatting are pure functions in `src/logic.ts`; show an error toast when the folder
+  cannot be resolved.
 - Launch through `Process.RunAsync` with argument arrays and a bounded timeout (10
   seconds); never build a shell string. Try the `code` CLI first and fall back to
   `open -a "Visual Studio Code" <path>` when the CLI rejects or fails. A rejected or
