@@ -101,6 +101,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- The `links` Skills catalogue button uses the provided local `icons/book.svg` icon.
 - The `links` GitHub profile button uses the provided local `icons/person.svg` profile icon.
 - Session-store reads no longer create entries or refresh idle expiry; pending skill
   reservations are released when a gate rejects or `execute.after` settles.
