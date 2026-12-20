@@ -49,8 +49,8 @@ pnpm build
 opencode plugin list
 ```
 
-The rendered button and the actual Terminal launch are manual checks with OpenCode
-Desktop. `test/logic.test.ts` covers the pure helpers.
+The rendered button and the actual iTerm2/Terminal launch are manual checks with
+OpenCode Desktop. `test/logic.test.ts` covers the pure helpers.
 
 ## Change guidance
 

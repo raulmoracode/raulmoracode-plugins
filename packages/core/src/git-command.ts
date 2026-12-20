@@ -36,8 +36,6 @@ const READ_ONLY_GIT = new Set([
   "version",
   "show-branch",
   "range-diff",
-  "archive",
-  "bundle",
 ]);
 
 const GIT_OPTIONS_WITH_VALUE = new Set([
@@ -508,8 +506,6 @@ function classifyGit(
 
   switch (subcommand) {
     case "branch": {
-      const deleteForce =
-        args.includes("-D") || (args.includes("--delete") && args.includes("--force"));
       const mutatingFlags = [
         "-d",
         "-D",
@@ -525,6 +521,18 @@ function classifyGit(
         "--unset-upstream",
         "--edit-description",
       ];
+      const deleteFlag =
+        hasShortFlag(args, "d") || hasShortFlag(args, "D") || args.includes("--delete");
+      const deleteForce = deleteFlag && (hasShortFlag(args, "D") || hasForceFlag(args));
+      const mutating =
+        args.some((arg) => mutatingFlags.includes(arg)) ||
+        deleteFlag ||
+        hasForceFlag(args) ||
+        hasShortFlag(args, "m") ||
+        hasShortFlag(args, "M") ||
+        hasShortFlag(args, "c") ||
+        hasShortFlag(args, "C") ||
+        hasShortFlag(args, "u");
       const readOnlyOption = args.some((arg) =>
         [
           "-a",
@@ -549,10 +557,7 @@ function classifyGit(
           "--format",
         ].includes(arg),
       );
-      const readOnly =
-        args.length === 0 ||
-        (readOnlyOption && !args.some((arg) => mutatingFlags.includes(arg))) ||
-        (readOnlyQuery && !args.some((arg) => mutatingFlags.includes(arg)));
+      const readOnly = args.length === 0 || ((readOnlyOption || readOnlyQuery) && !mutating);
       return { readOnly, destructive: deleteForce && !readOnly };
     }
     case "tag": {
@@ -590,9 +595,16 @@ function classifyGit(
       return { readOnly, destructive };
     }
     case "stash": {
-      const readOnly = args.length === 0 || ["list", "show"].includes(args[0] ?? "");
-      const destructive = ["drop", "clear"].includes(args[0] ?? "");
+      const action = args[0] ?? "";
+      const readOnly = ["list", "show"].includes(action);
+      const destructive = ["drop", "clear"].includes(action);
       return { readOnly, destructive };
+    }
+    case "archive":
+      return { readOnly: args.includes("--list"), destructive: false };
+    case "bundle": {
+      const readOnly = ["list-heads", "verify"].includes(args[0] ?? "");
+      return { readOnly, destructive: false };
     }
     case "config": {
       const write = args.some(
@@ -609,7 +621,7 @@ function classifyGit(
     }
     case "worktree": {
       const readOnly = args.length === 0 || args[0] === "list";
-      const destructive = args[0] === "remove" && args.includes("--force");
+      const destructive = args[0] === "remove" && hasForceFlag(args);
       return { readOnly, destructive };
     }
     case "submodule": {
@@ -634,6 +646,8 @@ function classifyGit(
           (arg) =>
             arg === "--delete" ||
             arg === "-d" ||
+            arg === "--mirror" ||
+            arg === "--prune" ||
             hasShortFlag(args, "d") ||
             arg.startsWith("--force") ||
             arg === "-f" ||
@@ -654,11 +668,7 @@ function classifyGit(
       const pathArgs = args.some(
         (arg) => !arg.startsWith("-") && arg !== "--" && looksLikePath(arg),
       );
-      const destructive =
-        args.includes("--") ||
-        args.includes("-f") ||
-        args.includes("--force") ||
-        (!createsBranch && pathArgs);
+      const destructive = args.includes("--") || hasForceFlag(args) || (!createsBranch && pathArgs);
       return { readOnly: false, destructive };
     }
     case "filter-branch":
