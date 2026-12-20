@@ -17,7 +17,8 @@ clicking cards.
   and failed branch or pull request queries show `Unavailable` instead of `detached` or
   `None`. The `Branch`, `Pull request`, `Issue` and `Merge` rows show the local
   `icons/branch.svg`, `icons/pull-request.svg`, `icons/issue.svg` and `icons/merge.svg`
-  icons beside their labels. When the current branch has a pull request or a linked
+  icons beside their labels, and the `PR tags` and `Issue tags` rows show the local
+  `icons/tag.svg` icon. When the current branch has a pull request or a linked
   issue, an `Open pull request` or `Open issue` button opens it in the browser using the
   local `icons/pull-request.svg` and `icons/issue.svg` icons; links are validated as GitHub
   `http`/`https` URLs without credentials before opening. Buttons are hidden when there
