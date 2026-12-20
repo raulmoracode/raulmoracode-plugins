@@ -45,7 +45,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `usage` plugin with a local skill/error log and a `/usage` summary.
 - `git` plugin requiring `git-workflow` for git changes and `git-safe` for destructive
   operations.
-- The `repository` Desktop plugin ships its local GitHub icon in `icons/github.svg`.
+- The `repository` Desktop plugin ships its local repository icon in `icons/github.svg`.
 - The `terminal` Desktop plugin opens the session folder in a new iTerm2 window, falling
   back to macOS Terminal, from a direct sidebar-header button placed before VS Code.
 
@@ -129,6 +129,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- The `repository` Desktop button uses the provided repository icon in `icons/github.svg`.
 - The `desktop-sidebar` README documents the `ignore` and `showOrchestrator` options.
 - `usage` redacts underscore-prefixed token/secret keys and Basic/Bearer authorization
   values in recorded tool errors.
