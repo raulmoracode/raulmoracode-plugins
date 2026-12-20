@@ -3,9 +3,9 @@
 ## What it does
 
 Contributes one `Sidebar` panel to the OpenCode Desktop session side sidebar combining
-Context usage, Session Tokens, Skills, GitHub info and open pull request title cards. It
-is selected automatically when the sidebar opens so the info is visible without extra
-clicks.
+Context usage, Session Tokens, Skills, GitHub info and cards for the other open pull
+requests. It is selected automatically when the sidebar opens so the info is visible
+without extra clicks.
 
 ## Entrypoint
 

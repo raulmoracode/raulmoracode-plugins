@@ -1,7 +1,7 @@
 {
   "name": "@raulmoracode/opencode-desktop-sidebar",
   "version": "0.1.0",
-  "description": "OpenCode Desktop sidebar with context, tokens, skills and branch info",
+  "description": "OpenCode Desktop sidebar with context, tokens, skills, GitHub details and pull request cards",
   "license": "MIT",
   "type": "module",
   "exports": {
