@@ -42,7 +42,8 @@ without extra clicks.
   failed branch/PR queries must not render as `detached`/`None` when avoidable. A failed
   branch query marks the Pull request, Merge, Checks and Commits rows `Unavailable`.
 - Parse GitHub remotes with credentials stripped, SSH/git ports dropped, nested paths
-  rejected, and `.git` matched case-insensitively; validate `githubActionLinks` as
+  rejected, and `.git` matched case-insensitively; reject `.`/`..` segments in GitHub
+  repository and PR URL parsing and `githubActionLinks`; validate `githubActionLinks` as
   credential-free GitHub `http`/`https` PR/issue URLs before `System.OpenExternal`.
 - Show the two GitHub action buttons only when a branch is active and the matching pull
   request or linked issue URL exists; never show `Create pull request` or

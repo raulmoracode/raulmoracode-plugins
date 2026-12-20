@@ -88,6 +88,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The `desktop-sidebar` GitHub remote parser strips credentialed HTTPS userinfo and SSH
   ports and matches `.git` case-insensitively; the `issues` and `pull-requests` URL
   builders reject credential-bearing repository URLs.
+- `desktop-sidebar` rejects `.`/`..` segments in GitHub repository names and PR/issue
+  paths instead of building URLs or `gh --repo` arguments with them.
 - The `desktop-sidebar` GitHub panel hides its whole section, including the branch row,
   when the current branch's pull request is merged, leaving only the open pull request
   cards.
