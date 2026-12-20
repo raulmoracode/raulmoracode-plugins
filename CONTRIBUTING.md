@@ -36,11 +36,13 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm check:gui
+pnpm check:manifests
 pnpm build
 ```
 
-`pnpm check` runs all five. Biome uses the shared `biome.json`; run `pnpm lint:fix` to
-apply safe fixes.
+`pnpm check` runs all six. `pnpm check:manifests` validates every plugin manifest, its
+`files` and entrypoints, Desktop `plugin.toml` files and the `.opencode/opencode.json`
+plugin list. Biome uses the shared `biome.json`; run `pnpm lint:fix` to apply safe fixes.
 
 ## Adding a plugin
 
@@ -123,15 +125,18 @@ report it instead of skipping it silently.
 Releases are driven by a `v*` tag. Before tagging:
 
 1. Update `CHANGELOG.md` and the affected package versions.
-2. Run `pnpm check`.
+2. Run `pnpm check` and `node scripts/check-release.mjs v<version>` to verify that every
+   published package matches the planned tag.
 3. Tag the merge commit and push the tag.
-4. The release workflow runs `pnpm check` (lint, typecheck, tests, GUI check and build)
-   and publishes the public plugin packages to npm using the `NPM_TOKEN` repository
-   secret. The private `packages/core` is bundled into each server plugin and is not
-   published.
+4. The release workflow checks that the `v*` tag matches the `package.json` version of
+   every published plugin, runs `pnpm check` (lint, typecheck, tests, GUI check, manifest
+   check and build) and publishes the public plugin packages to npm using the `NPM_TOKEN`
+   repository secret. The private `packages/core` is bundled into each server plugin and
+   is not published.
 
 Do not tag a commit that has not passed CI. A manual dispatch of the release workflow is
-available for a deliberate re-run, but it publishes the current package versions.
+available for a deliberate re-run; it validates the package versions, skips the tag
+comparison and publishes the current package versions.
 
 ## Security
 

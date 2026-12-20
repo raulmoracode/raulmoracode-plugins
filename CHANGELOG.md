@@ -9,6 +9,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- `pnpm check:manifests` validates plugin manifests, entrypoints, packaged `files`,
+  Desktop `plugin.toml` fields and unique plugin ids, plus the `.opencode/opencode.json`
+  plugin list. `scripts/check-release.mjs` guards `v*` release tags against every
+  published plugin version and runs before publishing in the release workflow.
 - `doctor` reports discarded invalid option values and recorded advisory failures as
   `[warn]` diagnostics scoped to the current location, including invalid `policy`, `path`,
   `usage`, `git` and `doctor` options and catalog, storage, session-lookup and warning-write

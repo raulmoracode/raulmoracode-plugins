@@ -38,6 +38,16 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Check release tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: node scripts/check-release.mjs "$RELEASE_TAG"
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+
+      - name: Check release versions
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        run: node scripts/check-release.mjs
+
       - name: Check
         run: pnpm check
 

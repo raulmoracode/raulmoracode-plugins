@@ -40,8 +40,8 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-`pnpm check` runs lint, typecheck, tests, the Desktop GUI bundle check and the plugin
-build. `opencode plugin list` should show all configured plugins. Editing a loaded server
-plugin needs `pnpm build` and `opencode reload`; Desktop reloads GUI source on save or
-from Settings › Extensions › Plugins. Adding a new plugin directory needs a service
-restart.
+`pnpm check` runs lint, typecheck, tests, the Desktop GUI bundle check, manifest
+validation and the plugin build. `opencode plugin list` should show all configured
+plugins. Editing a loaded server plugin needs `pnpm build` and `opencode reload`; Desktop
+reloads GUI source on save or from Settings › Extensions › Plugins. Adding a new plugin
+directory needs a service restart.
