@@ -1,6 +1,7 @@
 export * from "./catalog";
 export * from "./git-command";
 export * from "./glob";
+export * from "./location";
 export * from "./options";
 export * from "./session-store";
 export * from "./skills";

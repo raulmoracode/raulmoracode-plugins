@@ -3,6 +3,7 @@ import {
   getShellCommand,
   hasLoadedSkill,
   hasSessionFlag,
+  locationScope,
   parseGitCommands,
   registerPluginOptions,
   setSessionFlag,
@@ -28,7 +29,7 @@ export default Plugin.define({
     const requireSafeGitForDestructive = options.requireSafeGitForDestructive !== false;
     const remindEnabled = options.remind !== false;
 
-    registerPluginOptions(PLUGIN_ID, options);
+    registerPluginOptions(PLUGIN_ID, options, locationScope(ctx));
 
     async function remind(sessionID: string): Promise<void> {
       if (!remindEnabled || hasSessionFlag(sessionID, "git.reminded")) {

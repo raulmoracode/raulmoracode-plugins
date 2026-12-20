@@ -1,6 +1,7 @@
 import { Plugin } from "@opencode/plugin";
 import {
   hasLoadedSkill,
+  locationScope,
   MUTATING_TOOLS,
   matchGlob,
   registerPluginOptions,
@@ -69,7 +70,7 @@ export default Plugin.define({
     const { rules, invalidRules } = normalizeRules(options.rules);
     const catalog = new SkillCatalog(ctx);
 
-    registerPluginOptions(PLUGIN_ID, { mode, rules, invalidRules });
+    registerPluginOptions(PLUGIN_ID, { mode, rules, invalidRules }, locationScope(ctx));
 
     async function warn(sessionID: string, message: string): Promise<void> {
       try {

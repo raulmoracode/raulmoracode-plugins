@@ -6,6 +6,7 @@ import {
   getSkillID,
   hasLoadedSkill,
   isOrchestrator,
+  locationScope,
   registerPluginOptions,
   releasePendingSkill,
   reserveSkill,
@@ -51,13 +52,18 @@ export default Plugin.define({
     const enforceDepth = options.enforceDepth !== false;
     const catalog = new SkillCatalog(ctx);
 
-    registerPluginOptions(PLUGIN_ID, {
-      ...options,
-      mode,
-      defaultSupportLimit,
-      enforceDepth,
-      ...(configuredMaxDepth === null ? {} : { maxDepth: configuredMaxDepth }),
-    });
+    const scope = locationScope(ctx);
+    registerPluginOptions(
+      PLUGIN_ID,
+      {
+        ...options,
+        mode,
+        defaultSupportLimit,
+        enforceDepth,
+        ...(configuredMaxDepth === null ? {} : { maxDepth: configuredMaxDepth }),
+      },
+      scope,
+    );
 
     async function supportLimit(): Promise<number> {
       const composition = await catalog.composition(ORCHESTRATOR);

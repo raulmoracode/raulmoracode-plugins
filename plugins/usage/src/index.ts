@@ -2,6 +2,7 @@ import { Plugin } from "@opencode/plugin";
 import {
   getPromptSkillIDs,
   getSkillID,
+  locationScope,
   registerPluginOptions,
 } from "../../../packages/core/src/index";
 
@@ -67,12 +68,16 @@ export default Plugin.define({
     let loadPromise: Promise<UsageEvent[]> | null = null;
     let writeChain: Promise<void> = Promise.resolve();
 
-    registerPluginOptions(PLUGIN_ID, {
-      ...options,
-      enabled,
-      retentionDays,
-      maxEvents,
-    });
+    registerPluginOptions(
+      PLUGIN_ID,
+      {
+        ...options,
+        enabled,
+        retentionDays,
+        maxEvents,
+      },
+      locationScope(ctx),
+    );
 
     function trim(list: UsageEvent[]): UsageEvent[] {
       const cutoff = Date.now() - retentionDays * DAY_MS;
