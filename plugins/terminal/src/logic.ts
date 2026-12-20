@@ -2,10 +2,12 @@ export const LABEL = "Open in Terminal";
 export const ITERM_SCRIPT = [
   "on run argv",
   "  set targetPath to item 1 of argv",
-  '  set shellCommand to "cd " & quoted form of targetPath & " && exec $SHELL -l"',
   '  tell application "iTerm"',
   "    activate",
-  "    create window with default profile command shellCommand",
+  "    set newWindow to (create window with default profile)",
+  "    tell current session of newWindow",
+  '      write text ("cd " & quoted form of targetPath)',
+  "    end tell",
   "  end tell",
   "end run",
 ].join("\n");

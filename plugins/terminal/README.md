@@ -9,8 +9,8 @@ the session sidebar header with one click.
   sidebar header (`session.panel.end`), in slot order 20, immediately to the left of the
   VS Code button (slot order 30).
 - Clicking it opens a new session folder window in iTerm2, falling back to macOS Terminal.
-- Creates an iTerm2 window with AppleScript (`create window with default profile`) through
-  `osascript` and `quoted form of` path quoting, then falls back to
+- Creates an iTerm2 window with its default profile through AppleScript (`osascript`),
+  then writes `cd <quoted path>` into the new session; falls back to
   `open -a Terminal <path>` when iTerm2 is missing, rejects or fails. Both run through
   `Process.RunAsync` with argument arrays and a 10-second timeout.
 - Shows an error toast when the folder cannot be resolved or both launches fail.
