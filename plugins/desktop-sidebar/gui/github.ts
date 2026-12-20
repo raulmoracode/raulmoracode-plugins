@@ -540,7 +540,7 @@ export function createGitHub({
                 grow: 1,
                 shrink: true,
                 minW: 0,
-                textAlign: "right",
+                textAlign: "end",
                 selectable: true,
               }),
             ]),
