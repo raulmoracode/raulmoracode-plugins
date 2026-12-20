@@ -17,6 +17,7 @@ copying shared tooling into every project that uses it.
 ├── .node-version
 ├── biome.json                     # formatter and linter
 ├── commitlint.config.mjs          # commit-msg validation
+├── docs/adr/                      # architecture decision records and template
 ├── packages/
 │   └── core/                      # shared runtime for the plugin suite
 ├── plugins/                       # one package per plugin (server and Desktop GUI)
@@ -325,3 +326,11 @@ helper only when at least two plugins need it.
 
 `CHANGELOG.md` follows Keep a Changelog and is updated by hand. Changesets are a better fit
 once several packages are published on independent release cycles.
+
+### Desktop sidebar info stays in one panel plugin
+
+`plugins/desktop-sidebar` owns Context usage, Session Tokens, Skills, GitHub details and
+other open pull request cards in one panel because Desktop GUI plugins are self-contained
+and expose no nested composition mechanism. See
+[ADR-0001](docs/adr/0001-consolidated-desktop-sidebar-panel.md) for the alternatives and
+trade-offs.
