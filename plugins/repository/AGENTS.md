@@ -37,7 +37,8 @@ contains the current session folder.
   fails.
 - Keep a per-session, per-directory busy guard so a double click cannot start two
   launches; disable the button while launching and always release the guard in `finally`.
-- Use semantic theme tokens and the local `icons/github.svg` icon; never hardcode colors.
+- Use semantic theme tokens and the local repository icon in `icons/github.svg`; never
+  hardcode colors.
 - Never log URLs, prompts, file content or credentials.
 - Keep `process` as the only capability.
 

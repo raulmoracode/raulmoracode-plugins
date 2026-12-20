@@ -33,10 +33,10 @@ session is working in from the session sidebar header.
 
 The package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`) with plugin
 id `raulmoracode-repository` and the `process` capability. The button uses the local
-`icons/github.svg` icon and semantic theme tokens. The GUI code avoids Node built-ins
-and `Intl` and stays self-contained in the plugin folder. Remote parsing, the `gh`
-fallback and error formatting are pure functions in `src/logic.ts`, unit tested in
-`test/logic.test.ts`.
+repository icon in `icons/github.svg` and semantic theme tokens. The GUI code avoids
+Node built-ins and `Intl` and stays self-contained in the plugin folder. Remote parsing,
+the `gh` fallback and error formatting are pure functions in `src/logic.ts`, unit tested
+in `test/logic.test.ts`.
 
 ## Install
 
