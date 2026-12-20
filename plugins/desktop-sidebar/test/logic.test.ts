@@ -37,6 +37,7 @@ import {
   sessionContextTokens,
   sessionUsageTokens,
   summarizeChecks,
+  visiblePullRequest,
   visibleSkills,
 } from "../src/logic";
 
@@ -392,5 +393,21 @@ describe("branch helpers", () => {
     );
     expect(refreshDirectoriesForVisibleSidebar(null, true, ["/repo"])).toEqual([]);
     expect(refreshDirectoriesForVisibleSidebar({}, true, ["/repo", ""])).toEqual(["/repo"]);
+  });
+
+  it("hides merged pull requests from the GitHub panel", () => {
+    const open = parsePullRequest(
+      JSON.stringify([{ url: "https://github.com/owner/repo/pull/1", state: "OPEN" }]),
+    );
+    const closed = parsePullRequest(
+      JSON.stringify([{ url: "https://github.com/owner/repo/pull/1", state: "CLOSED" }]),
+    );
+    const merged = parsePullRequest(
+      JSON.stringify([{ url: "https://github.com/owner/repo/pull/1", state: "MERGED" }]),
+    );
+    expect(visiblePullRequest(open)).toEqual(open);
+    expect(visiblePullRequest(closed)).toEqual(closed);
+    expect(visiblePullRequest(merged)).toBeNull();
+    expect(visiblePullRequest(null)).toBeNull();
   });
 });
