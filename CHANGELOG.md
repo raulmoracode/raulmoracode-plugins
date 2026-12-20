@@ -83,6 +83,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   refresh. It shows loading/unknown issue states and unavailable failed queries instead of
   `open`/`detached`/`None`, validates GitHub action links before opening them, and does
   not hide fork pull-request cards by branch name alone.
+- The `terminal` plugin restricts path validation to POSIX absolute paths and rejects
+  Windows drive and UNC paths, matching its macOS-only scope.
 - The `vscode` plugin rejects relative session directories instead of resolving them
   against the Desktop process cwd.
 - The `desktop-sidebar` shows `Unavailable` for Pull request, Merge, Checks and Commits

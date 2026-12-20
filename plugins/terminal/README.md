@@ -19,7 +19,8 @@ back to Terminal, from the session sidebar header with one click.
   released.
 
 macOS with iTerm2 preferred and Terminal.app as fallback. There is no Linux or Windows
-support.
+support. Only absolute POSIX paths starting with `/` are accepted; Windows drive paths and
+UNC paths are rejected.
 
 ## Requirements
 
