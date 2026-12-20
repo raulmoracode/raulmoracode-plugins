@@ -100,6 +100,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - Session-store reads no longer create entries or refresh idle expiry; pending skill
   reservations are released when a gate rejects or `execute.after` settles.
+- The `issues` Desktop plugin uses the local GitHub issue icon.
 - The `desktop-sidebar` plugin persists seeded skill state, resets it on a new user turn,
   and no longer overrides a user-selected panel on the first sidebar observation after a
   hot reload.
