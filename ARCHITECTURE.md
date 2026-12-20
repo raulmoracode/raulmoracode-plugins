@@ -220,7 +220,7 @@ entries; only absolute `http:` and `https:` URLs without credentials are accepte
 invalid entries and duplicate URLs are dropped, and at most ten links render. Without the
 option it keeps the three default buttons: the skills catalogue, the OpenCode console and
 the GitHub profile. An explicit empty array hides the buttons. The default links use the
-local `icons/book.svg`, `icons/opencode.svg` and `icons/github.svg` marks; other links
+local `icons/book.svg`, `icons/opencode.svg` and `icons/person.svg` marks; other links
 use `arrow-up-right`. It declares no capabilities. Normalization, defaults and URL
 validation are pure functions in `src/logic.ts`, unit tested in `test/logic.test.ts`.
 

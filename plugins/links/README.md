@@ -19,7 +19,7 @@ Without a `links` option the plugin renders three default links:
 | ------------------ | -------------------- | ----------------------------------------------------------------- |
 | `Skills catalogue` | `icons/book.svg`     | https://raulmoracode.github.io/raulmoracode-skills/catalogue.html |
 | `OpenCode console` | `icons/opencode.svg` | https://opencode.ai/console                                       |
-| `GitHub profile`   | `icons/github.svg`   | https://github.com/raulmoracode                                   |
+| `GitHub profile`   | `icons/person.svg`   | https://github.com/raulmoracode                                   |
 
 Other links use the `arrow-up-right` icon.
 
@@ -55,7 +55,7 @@ Other links use the `arrow-up-right` icon.
 
 The package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`) with plugin
 id `raulmoracode-links`; `plugin.toml` declares no capabilities. Default links use the
-local `icons/book.svg`, `icons/opencode.svg` and `icons/github.svg` marks; other links
+local `icons/book.svg`, `icons/opencode.svg` and `icons/person.svg` marks; other links
 use `arrow-up-right`. The GUI code avoids Node built-ins and `Intl` and stays self-contained
 in the plugin folder. URL validation, `options.links` normalization and error formatting
 are pure functions in `src/logic.ts`, unit tested in `test/logic.test.ts`.

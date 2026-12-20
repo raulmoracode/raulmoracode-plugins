@@ -31,7 +31,7 @@ session sidebar header (`session.panel.end`). Each click opens its URL with
 - Use `System.OpenExternal` with the validated URL and show an error toast when opening
   fails; do not swallow failures. No process capability is needed.
 - Use semantic theme tokens and local SVG icons: `icons/book.svg`, `icons/opencode.svg`
-  and `icons/github.svg` for the default links and `arrow-up-right` for other URLs. Never
+  and `icons/person.svg` for the default links and `arrow-up-right` for other URLs. Never
   use icon fonts or hardcoded colors.
 - Do not log URLs, prompts, file content or credentials.
 

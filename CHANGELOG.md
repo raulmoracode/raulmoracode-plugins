@@ -12,7 +12,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - OpenCode Desktop GUI parts (`./gui-experimental`): `desktop-sidebar` combines Context
   usage, Session Tokens, Skills and GitHub in one session-sidebar panel that opens
   automatically with the sidebar; `vscode`, `links` and `repository` add direct action
-  buttons to the sidebar header, with local SVG icons for VS Code, book, OpenCode, GitHub,
+  buttons to the sidebar header, with local SVG icons for VS Code, book, OpenCode, person,
   issue and pull request;
   the GitHub panel also shows pull-request/issue titles, checks, merge/review status,
   change size, commits ahead/behind, the PR/issue number and separate PR/Issue tag rows
@@ -100,6 +100,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- The `links` GitHub profile button uses the provided local `icons/person.svg` profile icon.
 - Session-store reads no longer create entries or refresh idle expiry; pending skill
   reservations are released when a gate rejects or `execute.after` settles.
 - The `issues` Desktop plugin uses the local GitHub issue icon.
