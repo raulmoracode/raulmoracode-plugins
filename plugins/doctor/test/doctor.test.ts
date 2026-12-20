@@ -73,6 +73,16 @@ describe("doctor plugin", () => {
     expect(report).toContain("Skill broken has a malformed composition block.");
   });
 
+  it("reports a malformed composition block with a different heading case", async () => {
+    const report = await runDoctor(
+      createMock([
+        { id: "raulmoracode-mode", content: ORCHESTRATOR },
+        { id: "broken", content: "# Skill: broken\n\n## composition\n\nNo fence." },
+      ]),
+    );
+    expect(report).toContain("Skill broken has a malformed composition block.");
+  });
+
   it("reports duplicate skill ids", async () => {
     const report = await runDoctor(
       createMock([

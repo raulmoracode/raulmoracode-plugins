@@ -6,6 +6,7 @@ import {
 } from "../../../packages/core/src/index";
 
 const PLUGIN_ID = "raulmoracode.doctor";
+const COMPOSITION_HEADING = /##\s+Composition\b/i;
 
 interface DoctorOptions {
   requiredSkills?: string[];
@@ -51,7 +52,7 @@ export default Plugin.define({
           continue;
         }
 
-        if (skill.content.includes("## Composition") && !parseComposition(skill.content)) {
+        if (COMPOSITION_HEADING.test(skill.content) && !parseComposition(skill.content)) {
           issues.push({
             level: "error",
             message: `Skill ${skill.id} has a malformed composition block.`,
