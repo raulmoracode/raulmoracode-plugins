@@ -10,6 +10,7 @@ OpenCode plugin that requires a domain skill before editing matching files.
 - Warns by default; `mode: "block"` rejects the write until the skill is loaded.
 - Fails open when a rule references a skill that does not exist or the catalog fails.
 - Invalid rule entries are registered as diagnostics and reported by `doctor`.
+- Combines warnings for all matched rules of one tool call into one instruction.
 - Ignores `shell` commands and read-only tools.
 
 ## Configuration

@@ -29,7 +29,8 @@ This plugin maps file globs to skills and checks mutating file tools against the
 - `mode` defaults to `warn`. Blocking is opt-in.
 - Successful skill loads are recorded in the core `execute.after` hook.
 - Warnings use `ctx.session.instructions.entry.put`; a storage failure must not fail the
-  write.
+  write. Combine warnings for all rules matched by one tool call into one instruction so
+  they cannot overwrite each other.
 
 ## Testing
 
