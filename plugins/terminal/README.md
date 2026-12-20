@@ -1,7 +1,7 @@
 # terminal
 
-OpenCode Desktop GUI-only plugin that opens the current session folder in Terminal from
-the session sidebar header with one click.
+OpenCode Desktop GUI-only plugin that opens the current session folder in iTerm2, falling
+back to Terminal, from the session sidebar header with one click.
 
 ## What it does
 
@@ -29,8 +29,9 @@ support.
 ## Desktop behavior
 
 The package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`) with plugin
-id `raulmoracode-terminal` and the `process` capability. `plugin.toml` declares only
-`process`; the button uses the local `icons/terminal.svg` icon and semantic theme tokens.
+id `raulmoracode-terminal`, the `process` capability and `os = ["macos"]`. `plugin.toml`
+declares only `process` as a capability and restricts the plugin to macOS; the button uses
+the local `icons/terminal.svg` icon and semantic theme tokens.
 The GUI code avoids Node built-ins and `Intl` and stays self-contained in the plugin
 folder. Path resolution, launch arguments and error formatting are pure functions in
 `src/logic.ts`, unit tested in `test/logic.test.ts`.

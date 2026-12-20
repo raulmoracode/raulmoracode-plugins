@@ -114,6 +114,15 @@ describe("policy plugin", () => {
     ).rejects.toThrow(/max-depth is 1/);
   });
 
+  it("blocks a root subagent when maxDepth is 0", async () => {
+    const mock = createMock({ maxDepth: 0 });
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, { tool: "subagent", sessionID: "s1", input: { prompt: "review" } }),
+    ).rejects.toThrow(/max-depth is 0/);
+  });
+
   it("allows a subagent from a root session", async () => {
     const mock = createMock();
     await plugin.setup(mock.ctx);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkoutPullRequestArgs,
+  isCurrentPullRequestBranch,
   openPullRequestsArgs,
   otherOpenPullRequests,
   parseOpenPullRequests,
@@ -62,5 +63,25 @@ describe("open pull request helpers", () => {
     };
     expect(otherOpenPullRequests([...open, fork], 71, "feat/71-current")).toContainEqual(fork);
     expect(otherOpenPullRequests([fork], 74, "feat/71-current")).toEqual([]);
+    const sameRepo = {
+      headRefName: "feat/71-current",
+      isCrossRepository: false,
+    };
+    const forkPullRequest = {
+      headRefName: "feat/71-current",
+      isCrossRepository: true,
+    };
+    expect(isCurrentPullRequestBranch("feat/71-current", sameRepo)).toBe(true);
+    expect(isCurrentPullRequestBranch("  feat/71-current  ", sameRepo)).toBe(true);
+    expect(isCurrentPullRequestBranch("feat/71-current", forkPullRequest)).toBe(false);
+    expect(isCurrentPullRequestBranch("main", sameRepo)).toBe(false);
+    expect(isCurrentPullRequestBranch("", sameRepo)).toBe(false);
+    expect(isCurrentPullRequestBranch(null, sameRepo)).toBe(false);
+    expect(
+      isCurrentPullRequestBranch("feat/71-current", {
+        headRefName: "",
+        isCrossRepository: false,
+      }),
+    ).toBe(false);
   });
 });

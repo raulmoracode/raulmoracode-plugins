@@ -47,6 +47,8 @@ describe("parseRemoteUrl", () => {
     expect(parseRemoteUrl("/Users/me/repo")).toBeNull();
     expect(parseRemoteUrl("../repo")).toBeNull();
     expect(parseRemoteUrl("C:\\repo\\project")).toBeNull();
+    expect(parseRemoteUrl("C:/repo/project")).toBeNull();
+    expect(parseRemoteUrl("C:owner/repo")).toBeNull();
     expect(parseRemoteUrl("https://github.com/owner")).toBeNull();
     expect(parseRemoteUrl("not a url")).toBeNull();
     expect(parseRemoteUrl("")).toBeNull();
