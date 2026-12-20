@@ -97,6 +97,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `doctor` detects malformed `## Composition` blocks regardless of heading case.
 - `policy` now honors the orchestrator `max-depth` and supports a `maxDepth` override.
 - The release workflow runs the test suite before publishing.
+- The `desktop-sidebar` merge icon path now matches the provided GitHub merge mark.
 
 ### Changed
 
