@@ -56,6 +56,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- `doctor` detects malformed `## Composition` blocks regardless of heading case.
 - TUI plugins expose a no-op server entrypoint; without it OpenCode rejected the package
   and the sidebar stayed empty.
 - `skills` TUI plugin reads skill tool calls from assistant messages, scopes the list to
