@@ -13,9 +13,14 @@ clicking cards.
 - GitHub: branch, pull request number/state/title, checks summary, merge/review status,
   change size, commits ahead/behind the base branch, issue number/state/title and
   separate `PR tags` and `Issue tags` rows rendered in their GitHub label colors. Action
-  buttons open the pull request (or open GitHub's
-  compare page to create one when none exists) and the linked issue using the local
-  `icons/pull-request.svg` and `icons/issue.svg` icons.
+  buttons open the pull request (or open GitHub's compare page to create one when none
+  exists) and the linked issue using the local `icons/pull-request.svg` and
+  `icons/issue.svg` icons.
+- Pull requests: the repository's open pull requests listed as simple title cards below
+  the GitHub section, with loading, empty, error and refresh states. Clicking a card runs
+  `gh pr checkout <number>` to switch to that pull request's branch and refreshes the
+  branch and GitHub details so the GitHub section shows that branch's information; the
+  card for the current PR/branch is highlighted.
 
 The panel is selected automatically whenever the session side sidebar opens (the collapsible
 preview sidebar), and stays available as a tab. Direct VS Code, link and Repository action
@@ -27,7 +32,12 @@ buttons come from their own plugins in the sidebar header (`session.panel.end`).
   `Process.RunAsync` (git/gh); links open with `System.OpenExternal`.
 - Reads pull request metadata (title, draft, mergeability, review decision, checks,
   additions/deletions, files, commits, refs, labels), compares base...head with the GitHub
-  compare API for ahead/behind counts and reads issue state/title/labels.
+  compare API for ahead/behind counts and reads issue state/title/labels. For the
+  current branch it uses `gh pr list`; open pull requests for the cards come from
+  `gh pr list --state open --limit 100 --json number,title,headRefName`.
+- Clicking an open pull request card runs `gh pr checkout <number>` through
+  `Process.RunAsync` with an argument array, reports failures with a toast and refreshes
+  the branch, repository, PR, issue and card data on success.
 - Follows skill events (`session.skill.activated`, `session.execution.started`,
   `session.execution.succeeded`) and `vcs.branch.updated`.
 - A small loop watches `Layout.RegionOpen` so a closed→open transition selects this panel

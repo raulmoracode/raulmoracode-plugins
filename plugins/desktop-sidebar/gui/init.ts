@@ -3,6 +3,7 @@ import ui from "@opencode/ui";
 import {
   addSkill,
   aggregateUsage,
+  checkoutPullRequestArgs,
   checkStatusTone,
   compareArgs,
   compareUrl,
@@ -23,11 +24,13 @@ import {
   mergeStatusLabel,
   mergeStatusTone,
   messageTokens,
+  openPullRequestsArgs,
   parseActivation,
   parseCompare,
   parseIgnore,
   parseIssueInfo,
   parseIssueNumber,
+  parseOpenPullRequests,
   parsePullRequest,
   parseRemoteUrl,
   parseRepoJson,
@@ -71,10 +74,14 @@ export default plugin.defineWindow((ctx) => {
   const skillStates = new Map();
   const branches = new Map();
   const branchLoading = new Set();
+  const branchPending = new Set();
   const repos = new Map();
   const repoLoading = new Set();
   const pullRequests = new Map();
   const pullRequestLoading = new Set();
+  const openPullRequests = new Map();
+  const openPullRequestsLoading = new Set();
+  const switchingPullRequests = new Map();
   const issues = new Map();
   const issueLoading = new Set();
 
@@ -206,8 +213,58 @@ export default plugin.defineWindow((ctx) => {
     changed.Fire();
   }
 
+  async function loadOpenPullRequests(directory, force = false) {
+    if (openPullRequestsLoading.has(directory)) {
+      return;
+    }
+    if (!force && openPullRequests.has(directory)) {
+      return;
+    }
+    openPullRequestsLoading.add(directory);
+    changed.Fire();
+    const output = await run("gh", openPullRequestsArgs(), directory);
+    const items = output?.ok ? parseOpenPullRequests(output.stdout) : null;
+    openPullRequests.set(directory, items);
+    openPullRequestsLoading.delete(directory);
+    changed.Fire();
+  }
+
+  function refreshOpenPullRequests(directory) {
+    if (!directory || openPullRequestsLoading.has(directory)) {
+      return;
+    }
+    openPullRequests.delete(directory);
+    changed.Fire();
+    task.spawn(loadOpenPullRequests, directory, true);
+  }
+
+  async function switchPullRequest(directory, pullRequest) {
+    if (!directory || switchingPullRequests.has(directory)) {
+      return;
+    }
+    const currentBranch = branches.get(directory);
+    if (currentBranch && pullRequest.headRefName && currentBranch === pullRequest.headRefName) {
+      return;
+    }
+    switchingPullRequests.set(directory, pullRequest.number);
+    changed.Fire();
+    const output = await run("gh", checkoutPullRequestArgs(pullRequest.number), directory);
+    switchingPullRequests.delete(directory);
+    if (!output?.ok) {
+      changed.Fire();
+      Toast.Show({
+        title: "Pull request",
+        description: `Could not switch to pull request #${pullRequest.number}.`,
+        variant: "error",
+      });
+      return;
+    }
+    refreshDirectory(directory);
+  }
+
   async function loadBranch(directory) {
     if (branchLoading.has(directory)) {
+      branchPending.add(directory);
       return;
     }
     branchLoading.add(directory);
@@ -221,6 +278,9 @@ export default plugin.defineWindow((ctx) => {
       void loadRepo(directory);
       void loadPullRequest(directory, branch);
     }
+    if (branchPending.delete(directory)) {
+      void loadBranch(directory);
+    }
   }
 
   function refreshDirectory(directory) {
@@ -231,8 +291,10 @@ export default plugin.defineWindow((ctx) => {
         pullRequests.delete(key);
       }
     }
+    openPullRequests.delete(directory);
     changed.Fire();
     task.spawn(loadBranch, directory);
+    task.spawn(loadOpenPullRequests, directory, true);
   }
 
   Server.OnEvent("vcs.branch.updated", { allServers: true }).Connect((event) => {
@@ -386,6 +448,7 @@ export default plugin.defineWindow((ctx) => {
           const pullRequestTags = pullRequest?.labels ?? [];
           const branchLabel = branch === undefined ? "…" : formatBranchLabel(branch);
           const pullRequestText = pullRequestLabel(pullRequest);
+          const pullRequestTitle = pullRequest?.title ?? "";
           const mergeText = mergeStatusLabel(pullRequest);
           const mergeColor = TONE_COLOR[mergeStatusTone(pullRequest)];
           const checksText = pullRequest ? formatCheckSummary(pullRequest.checks) : "None";
@@ -399,6 +462,71 @@ export default plugin.defineWindow((ctx) => {
             issueNumber === null
               ? "None"
               : `#${issueNumber}${issueClosed ? " (closed)" : " (open)"}`;
+          const openItems =
+            directory && openPullRequests.has(directory)
+              ? openPullRequests.get(directory)
+              : undefined;
+          const openLoading = Boolean(directory && openPullRequestsLoading.has(directory));
+          if (
+            directory &&
+            !openPullRequests.has(directory) &&
+            !openPullRequestsLoading.has(directory) &&
+            !disposed
+          ) {
+            task.spawn(loadOpenPullRequests, directory);
+          }
+          const switchingNumber = directory ? (switchingPullRequests.get(directory) ?? null) : null;
+          let pullRequestCards: ReturnType<typeof ui.frame>[] = [];
+          if (openLoading && openItems === undefined) {
+            pullRequestCards = [
+              ui.text("Loading pull requests…", { size: 12, color: "text-weak" }),
+            ];
+          } else if (openItems === null) {
+            pullRequestCards = [
+              ui.text("Could not load pull requests.", { size: 12, color: "text-weak" }),
+            ];
+          } else if (!openItems) {
+            pullRequestCards = [];
+          } else if (openItems.length === 0) {
+            pullRequestCards = [
+              ui.text("No open pull requests.", { size: 12, color: "text-weak" }),
+            ];
+          } else {
+            pullRequestCards = openItems.map((item) => {
+              const active = Boolean(
+                (pullRequest && pullRequest.number === item.number) ||
+                  (branch && item.headRefName && item.headRefName === branch),
+              );
+              return ui.frame(
+                {
+                  key: `pr-card:${item.number}`,
+                  role: "button",
+                  label: item.title,
+                  selected: active,
+                  disabled: switchingNumber !== null,
+                  w: "full",
+                  px: 10,
+                  py: 8,
+                  radius: 6,
+                  border: active ? "border-focus" : "border-weak",
+                  fill: active ? "surface-selected" : "surface-1",
+                  hover: "surface-hover",
+                  press: "surface-press",
+                  focusable: true,
+                  cursor: "pointer",
+                  onPress: () => switchPullRequest(directory, item),
+                },
+                [
+                  ui.text(item.title, {
+                    size: 12,
+                    weight: active ? "semibold" : "medium",
+                    color: "text-base",
+                    truncate: true,
+                  }),
+                ],
+              );
+            });
+          }
           const tagVariant = (tag) => {
             if (tag.startsWith("risk:")) {
               return "warning";
@@ -513,9 +641,9 @@ export default plugin.defineWindow((ctx) => {
               ]),
               ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
                 ui.text("Pull request", { size: 12, color: "text-weak" }),
-                ...(pullRequest?.title
+                ...(pullRequestTitle
                   ? [
-                      ui.text(pullRequest.title, {
+                      ui.text(pullRequestTitle, {
                         size: 11,
                         color: "text-muted",
                         truncate: true,
@@ -600,6 +728,22 @@ export default plugin.defineWindow((ctx) => {
                 disabled: !issueLink,
                 onPress: () => openExternal(issueLink),
               }),
+            ]),
+            ui.divider({ w: "full" }),
+            ui.col({ w: "full", gap: 8 }, [
+              ui.row({ w: "full", gap: 8, align: "center", justify: "between" }, [
+                ui.text("Pull requests", { size: 13, weight: "semibold", grow: 1 }),
+                ui.iconButton({
+                  icon: "refresh",
+                  label: "Refresh pull requests",
+                  help: openLoading ? "Loading…" : "Refresh pull requests",
+                  variant: "ghost",
+                  size: "small",
+                  disabled: openLoading || !directory,
+                  onPress: () => refreshOpenPullRequests(directory),
+                }),
+              ]),
+              ...pullRequestCards,
             ]),
           ]);
         },

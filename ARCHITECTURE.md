@@ -50,7 +50,8 @@ This repository uses the explicit path in `.opencode/opencode.json`:
     "../plugins/links",
     "../plugins/repository",
     "../plugins/skills",
-    "../plugins/branch"
+    "../plugins/branch",
+    "../plugins/desktop-sidebar"
   ]
 }
 ```
@@ -58,10 +59,10 @@ This repository uses the explicit path in `.opencode/opencode.json`:
 The paths are relative to the config file, so `.opencode/opencode.json` resolves to the
 `plugins/*` directories at the repository root. Keep `require` first: it owns the
 prompt/context approval. Keep `doctor` after `policy` and `path` so it can read the
-options they register during setup. The seven TUI/GUI packages are listed in their
-sidebar order (context, tokens, vscode, links, repository, skills, branch). Each package
-can ship a server part, a TUI part, a GUI part or a combination; one config entry loads
-every part it declares.
+options they register during setup. The TUI/GUI packages are listed in their sidebar
+order (context, tokens, vscode, links, repository, skills, branch, desktop-sidebar). Each
+package can ship a server part, a TUI part, a GUI part or a combination; one config entry
+loads every part it declares.
 
 For each plugin, OpenCode:
 
@@ -98,14 +99,17 @@ project `opencode.json(c)` after approval, compiles the TypeScript entry directl
 reads no files outside the plugin folder. A GUI part therefore imports pure logic from
 `../src/logic.ts`, which must stay free of Node built-ins and `Intl` (the Desktop plugin
 runtime is not Node). Four packages export `"./gui-experimental"`: `vscode`, `links`,
-`repository` and `desktop-sidebar`. The pure logic lives in each package's `src/logic.ts`
-with unit tests next to it; the GUI copy in `desktop-sidebar` is kept self-contained
-because Desktop reads only the plugin folder.
+`repository` and `desktop-sidebar`. The pure logic lives in each
+package's `src/logic.ts` with unit tests next to it; the GUI copy in `desktop-sidebar`
+is kept self-contained because Desktop reads only the plugin folder.
 
 The Desktop parts live in the session side sidebar. `plugins/desktop-sidebar` contributes
-one `Sidebar` panel with Context usage, Session Tokens, Skills and Branch stacked together,
-and selects it automatically when the sidebar opens so the info is visible without extra
-clicks. VS Code, Links and Repository contribute direct action buttons in
+one `Sidebar` panel with Context usage, Session Tokens, Skills, GitHub details and open
+pull request title cards stacked together, and selects it automatically when the sidebar
+opens so the info is visible without extra clicks. Clicking a card runs `gh pr checkout`
+for that pull request so the current branch changes and the GitHub section refreshes for
+it. VS Code, Links and
+Repository contribute direct action buttons in
 `session.panel.end` (the sidebar header after the tabs), so one click launches the action
 instead of opening a nested panel or menu. Each `plugin.toml` declares only the
 capabilities it needs (`process` for VS Code, repository, branch and the sidebar; none for
@@ -256,13 +260,16 @@ to dimmed icons when the repository, the PR or the tools are unavailable.
 
 `plugins/desktop-sidebar` is a GUI-only package (`./gui-experimental`, contract `1.22`)
 that contributes one `Sidebar` panel to the Desktop session side sidebar. It stacks
-Context usage, Session Tokens, Skills and Branch info in one scrollable panel and selects
-it automatically on a closed→open transition of the side region. It uses `Sessions`,
-`Models`, `Server.Resource`, `Process.RunAsync` and `System.OpenExternal`, declares the
-`process` capability, and shares pure helpers in `src/logic.ts` covered by tests. Context,
-tokens, skills and branch stay as TUI-only packages; the four feature areas share the
-existing TUI pure-logic rules while the GUI copy is kept self-contained for the Desktop
-plugin folder.
+Context usage, Session Tokens, Skills and GitHub info in one scrollable panel and selects
+it automatically on a closed→open transition of the side region. Below the GitHub section
+it lists the repository's open pull requests as simple title cards; clicking a card runs
+`gh pr checkout <number>` to switch to that pull request's branch, then refreshes the
+branch and GitHub data so the existing GitHub section shows that branch's PR details. It
+uses `Sessions`, `Models`, `Server.Resource`, `Process.RunAsync` and `System.OpenExternal`,
+declares the `process` capability, and shares pure helpers in `src/logic.ts` covered by
+tests. Context, tokens, skills and branch stay as TUI-only packages; the feature areas
+share the existing TUI pure-logic rules while the GUI copy is kept self-contained for the
+Desktop plugin folder.
 
 ## Packages and dependencies
 

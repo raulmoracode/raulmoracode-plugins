@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addSkill,
   aggregateUsage,
+  checkoutPullRequestArgs,
   checkStatusTone,
   compareArgs,
   compareUrl,
@@ -17,11 +18,13 @@ import {
   mergeStatusLabel,
   mergeStatusTone,
   messageTokens,
+  openPullRequestsArgs,
   parseCompare,
   parseIssueInfo,
   parseIssueNumber,
   parseLabelColor,
   parseLabels,
+  parseOpenPullRequests,
   parsePullRequest,
   parseRemoteUrl,
   parseRepoJson,
@@ -228,6 +231,36 @@ describe("branch helpers", () => {
     expect(pullRequestArgs("feat/70-desktop-sidebar")).toContain(
       "number,url,state,labels,title,isDraft,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,commits,baseRefName,headRefName",
     );
+    expect(openPullRequestsArgs()).toEqual([
+      "pr",
+      "list",
+      "--state",
+      "open",
+      "--limit",
+      "100",
+      "--json",
+      "number,title,headRefName",
+    ]);
+    expect(checkoutPullRequestArgs(71)).toEqual(["pr", "checkout", "71"]);
+    expect(
+      parseOpenPullRequests(
+        JSON.stringify([
+          { number: 71, title: " Open PR ", headRefName: " feat/71-card " },
+          { number: 72, headRefName: "fix/72" },
+          { number: 71, title: "Duplicate" },
+          { number: 0, title: "Invalid" },
+          { number: "73", title: "Invalid" },
+          null,
+        ]),
+      ),
+    ).toEqual([
+      { number: 71, title: "Open PR", headRefName: "feat/71-card" },
+      { number: 72, title: "#72", headRefName: "fix/72" },
+    ]);
+    expect(parseOpenPullRequests("[]")).toEqual([]);
+    expect(parseOpenPullRequests("{}")).toBeNull();
+    expect(parseOpenPullRequests("not json")).toBeNull();
+    expect(parseOpenPullRequests(null)).toBeNull();
     expect(parseCompare('{"ahead_by":11,"behind_by":2}')).toEqual({ aheadBy: 11, behindBy: 2 });
     expect(parseCompare('{"ahead_by":"11"}')).toBeNull();
   });
