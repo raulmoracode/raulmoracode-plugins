@@ -104,9 +104,10 @@ package's `src/logic.ts` with unit tests next to it; the GUI copy in `desktop-si
 is kept self-contained because Desktop reads only the plugin folder.
 
 The Desktop parts live in the session side sidebar. `plugins/desktop-sidebar` contributes
-one `Sidebar` panel with Context usage, Session Tokens, Skills, GitHub details and open
-pull request title cards stacked together, and selects it automatically when the sidebar
-opens so the info is visible without extra clicks. Clicking a card runs `gh pr checkout`
+one `Sidebar` panel with Context usage, Session Tokens, Skills, GitHub details and cards
+for the other open pull requests stacked together, and selects it automatically when the
+sidebar opens so the info is visible without extra clicks. The current branch's PR is
+shown in GitHub and omitted from the cards; clicking another card runs `gh pr checkout`
 for that pull request so the current branch changes and the GitHub section refreshes for
 it. VS Code, Links and
 Repository contribute direct action buttons in
@@ -262,9 +263,10 @@ to dimmed icons when the repository, the PR or the tools are unavailable.
 that contributes one `Sidebar` panel to the Desktop session side sidebar. It stacks
 Context usage, Session Tokens, Skills and GitHub info in one scrollable panel and selects
 it automatically on a closed→open transition of the side region. Below the GitHub section
-it lists the repository's open pull requests as simple title cards; clicking a card runs
-`gh pr checkout <number>` to switch to that pull request's branch, then refreshes the
-branch and GitHub data so the existing GitHub section shows that branch's PR details. It
+it lists the repository's other open pull requests as simple title cards, hiding the
+current branch's PR; clicking a card runs `gh pr checkout <number>` to switch to that
+pull request's branch, then refreshes the branch and GitHub data so the existing GitHub
+section shows that branch's PR details. It
 uses `Sessions`, `Models`, `Server.Resource`, `Process.RunAsync` and `System.OpenExternal`,
 declares the `process` capability, and shares pure helpers in `src/logic.ts` covered by
 tests. Context, tokens, skills and branch stay as TUI-only packages; the feature areas

@@ -33,11 +33,11 @@ clicks.
   `… N pending`), merge/review status, change size and commits ahead/behind when a PR
   exists. When no PR exists, the pull request button opens GitHub's compare page for the
   current branch.
-- Show open pull requests as simple title cards below the GitHub section, read with
+- Show the other open pull requests as simple title cards below the GitHub section, hiding
+  the current branch's PR card, read with
   `gh pr list --state open --limit 100 --json number,title,headRefName`, with loading,
   empty, error and refresh states. Keep cards keyboard reachable with a button role and
-  accessible name, use semantic theme tokens, and highlight the card for the current
-  PR/branch.
+  accessible name and use semantic theme tokens.
 - Clicking a card must switch to that PR's branch with `gh pr checkout <number>` through
   `Process.RunAsync` and an argument array, show a toast on failure, and refresh the
   branch, repository, PR, issue and card data on success so the existing GitHub section

@@ -16,11 +16,11 @@ clicking cards.
   buttons open the pull request (or open GitHub's compare page to create one when none
   exists) and the linked issue using the local `icons/pull-request.svg` and
   `icons/issue.svg` icons.
-- Pull requests: the repository's open pull requests listed as simple title cards below
-  the GitHub section, with loading, empty, error and refresh states. Clicking a card runs
-  `gh pr checkout <number>` to switch to that pull request's branch and refreshes the
-  branch and GitHub details so the GitHub section shows that branch's information; the
-  card for the current PR/branch is highlighted.
+- Pull requests: the repository's other open pull requests listed as simple title cards
+  below the GitHub section, hiding the current branch's PR card, with loading, empty,
+  error and refresh states. Clicking a card runs `gh pr checkout <number>` to switch to
+  that pull request's branch and refreshes the branch and GitHub details so the GitHub
+  section shows that branch's information.
 
 The panel is selected automatically whenever the session side sidebar opens (the collapsible
 preview sidebar), and stays available as a tab. Direct VS Code, link and Repository action
