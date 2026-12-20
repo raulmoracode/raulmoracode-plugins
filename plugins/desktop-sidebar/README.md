@@ -13,8 +13,8 @@ clicking cards.
 - GitHub: branch, pull request number/state/title, checks summary, merge/review status,
   change size, commits ahead/behind the base branch, issue number/state/title and
   separate `PR tags` and `Issue tags` rows rendered in their GitHub label colors. Pull
-  request and issue titles are bold, and the branch name wraps in full within the row
-  instead of truncating. Issue
+  request and issue titles are bold in the primary text color, and the branch name wraps
+  in full within the row instead of truncating. Issue
   state shows `loading` or `unknown` until a state is known instead of assuming `open`,
   and failed branch or pull request queries show `Unavailable` instead of `detached` or
   `None`. The `Branch`, `Pull request`, `Issue` and `Merge` rows show the local
