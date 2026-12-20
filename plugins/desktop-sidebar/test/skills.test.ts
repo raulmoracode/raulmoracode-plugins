@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import {
+  addSkill,
+  emptyState,
+  hiddenSkills,
+  parseActivation,
+  parseIgnore,
+  parseSkill,
+  seedFromMessages,
+  visibleSkills,
+} from "../src/skills";
+
+describe("skills helpers", () => {
+  it("deduplicates and seeds skills from the latest turn", () => {
+    let state = addSkill({ skills: [] }, { id: "a", name: "alpha" });
+    state = addSkill(state, { id: "b", name: "alpha" });
+    expect(state.skills).toEqual([{ id: "a", name: "alpha" }]);
+
+    const seeded = seedFromMessages(state, [
+      { id: "u1", type: "user", skills: [{ id: "prompt-skill", name: "Prompt" }] },
+      {
+        id: "a1",
+        type: "assistant",
+        content: [
+          {
+            type: "tool",
+            name: "skill",
+            state: { status: "completed", input: { id: "tool-skill" } },
+          },
+        ],
+      },
+    ]);
+
+    expect(seeded.skills.map((skill) => skill.name)).toEqual(["alpha", "Prompt", "tool-skill"]);
+    expect(
+      visibleSkills(seeded, hiddenSkills([], false), true).map((skill) => skill.name),
+    ).toContain("alpha");
+    expect(visibleSkills(seeded, [], false)).toEqual([]);
+  });
+
+  it("parses skills, activations and ignore lists", () => {
+    expect(parseSkill({ name: "Alpha", skill: "alpha-id" })).toEqual({
+      id: "alpha-id",
+      name: "Alpha",
+    });
+    expect(parseSkill({ name: "  " })).toBeUndefined();
+    expect(parseSkill("alpha")).toBeUndefined();
+    expect(parseActivation({ sessionID: "s1", name: "Alpha", skill: "alpha-id" })).toEqual({
+      sessionID: "s1",
+      skill: { id: "alpha-id", name: "Alpha" },
+    });
+    expect(parseActivation({ sessionID: "s1", skill: "Alpha" })).toEqual({
+      sessionID: "s1",
+      skill: { id: "Alpha", name: "Alpha" },
+    });
+    expect(parseActivation({ sessionID: 1, name: "Alpha" })).toBeUndefined();
+    expect(parseActivation({ sessionID: "s1" })).toBeUndefined();
+    expect(parseIgnore(["alpha", " alpha ", "beta", 1, null, ""])).toEqual(["alpha", "beta"]);
+    expect(parseIgnore(undefined)).toEqual([]);
+  });
+
+  it("returns the state unchanged without a user message", () => {
+    const state = addSkill(emptyState(), { id: "a", name: "alpha" });
+    const messages = [{ type: "skill", id: "message-1", skill: "b", name: "Beta" }];
+    expect(seedFromMessages(state, messages)).toBe(state);
+    expect(seedFromMessages(state, undefined)).toBe(state);
+  });
+
+  it("resets skills when the user turn changes and keeps missing ids stable", () => {
+    const first = seedFromMessages(emptyState(), [
+      { id: "u1", type: "user", skills: [{ id: "a", name: "Alpha" }] },
+      { type: "skill", id: "s1", skill: "b", name: "Beta" },
+    ]);
+    expect(first.skills.map((skill) => skill.name)).toEqual(["Alpha", "Beta"]);
+
+    const second = seedFromMessages(first, [
+      { id: "u1", type: "user", skills: [{ id: "a", name: "Alpha" }] },
+      { type: "skill", id: "s1", skill: "b", name: "Beta" },
+      { id: "u2", type: "user", skills: [{ id: "c", name: "Gamma" }] },
+    ]);
+    expect(second.turnID).toBe("u2");
+    expect(second.skills.map((skill) => skill.name)).toEqual(["Gamma"]);
+
+    const noId = seedFromMessages(first, [{ type: "user", skills: [{ name: "No ID" }] }]);
+    expect(noId.turnID).toBe("u1");
+    expect(noId.skills.map((skill) => skill.name)).toEqual(["Alpha", "Beta", "No ID"]);
+  });
+});

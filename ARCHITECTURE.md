@@ -86,9 +86,11 @@ project `opencode.json(c)` after approval, compiles the TypeScript entry directl
 reads no files outside the plugin folder. A GUI part therefore imports pure logic from
 `../src/logic.ts`, which must stay free of Node built-ins and `Intl` (the Desktop plugin
 runtime is not Node). Six packages export `"./gui-experimental"`: `vscode`, `links`,
-`pull-requests`, `issues`, `repository` and `desktop-sidebar`. The pure logic lives in
-each package's `src/logic.ts` and is unit tested in `test/logic.test.ts`; the GUI code
-stays self-contained in its plugin folder because Desktop reads only that folder.
+`pull-requests`, `issues`, `repository` and `desktop-sidebar`. Pure logic lives in
+`src/logic.ts` (unit tested in `test/logic.test.ts`); `desktop-sidebar` splits its helpers
+into section modules under `src/` re-exported through `src/logic.ts` and tested per
+section. The GUI code stays self-contained in its plugin folder because Desktop reads
+only that folder.
 
 The Desktop parts live in the session side sidebar. `plugins/desktop-sidebar` contributes
 one `Sidebar` panel with Context usage, Session Tokens, Skills, GitHub details and cards
@@ -231,8 +233,11 @@ current branch's PR; clicking a card runs `gh pr checkout <number>` to switch to
 pull request's branch, then refreshes the branch and GitHub data so the existing GitHub
 section shows that branch's PR details. It
 uses `Sessions`, `Models`, `Server.Resource`, `Process.RunAsync` and `System.OpenExternal`,
-declares the `process` capability, and shares pure helpers in `src/logic.ts` covered by
-tests. Its GUI code stays self-contained for the Desktop plugin folder.
+declares the `process` capability, and shares pure helpers split by section under `src/`
+(barrel `src/logic.ts`) covered by tests. Its GUI code stays self-contained for the
+Desktop plugin folder. The package stays one plugin while organizing its internals into
+section modules (`usage`, `skills`, `github` and `pull-requests`) for both pure helpers
+and GUI code.
 
 ## Packages and dependencies
 

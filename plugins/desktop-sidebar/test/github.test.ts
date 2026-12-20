@@ -1,189 +1,32 @@
 import { describe, expect, it } from "vitest";
 import {
-  addSkill,
-  aggregateUsage,
-  checkoutPullRequestArgs,
   checkStatusTone,
   compareArgs,
-  contextPercent,
-  emptyState,
   formatBranchLabel,
   formatCheckSummary,
   formatCommitSummary,
   formatFileCount,
-  formatInt,
   formatIssueLabel,
-  formatModelTotals,
-  formatMoney,
   githubActionLinks,
-  hiddenSkills,
   isMergedPullRequest,
   labelTextColor,
   mergeStatusLabel,
   mergeStatusTone,
-  messageTokens,
-  openPullRequestsArgs,
-  otherOpenPullRequests,
-  parseActivation,
   parseCompare,
-  parseIgnore,
   parseIssueInfo,
   parseIssueNumber,
   parseLabelColor,
   parseLabels,
-  parseOpenPullRequests,
   parsePullRequest,
   parseRemoteUrl,
   parseRepoJson,
-  parseSkill,
   pullRequestArgs,
   pullRequestLabel,
   pullRequestRepo,
   refreshDirectoriesForVisibleSidebar,
-  seedFromMessages,
-  sessionContextTokens,
-  sessionUsageTokens,
-  shortModelLabel,
   summarizeChecks,
   visiblePullRequest,
-  visibleSkills,
-} from "../src/logic";
-
-describe("context helpers", () => {
-  it("computes context percentage and counts session usage", () => {
-    expect(contextPercent(500, 1000)).toBe(50);
-    expect(contextPercent(500, 0)).toBe(0);
-    expect(
-      sessionContextTokens({ input: 1, output: 2, reasoning: 3, cacheRead: 4, cacheWrite: 5 }),
-    ).toBe(15);
-    expect(sessionContextTokens(undefined)).toBe(0);
-  });
-
-  it("formats numbers and money", () => {
-    expect(formatInt(219242)).toBe("219,242");
-    expect(formatInt(-5)).toBe("0");
-    expect(formatInt(1.6)).toBe("2");
-    expect(formatMoney(0)).toBe("$0.00");
-    expect(formatMoney(0.004)).toBe("<$0.01");
-    expect(formatMoney(0.01)).toBe("$0.010");
-    expect(formatMoney(0.5)).toBe("$0.500");
-    expect(formatMoney(1)).toBe("$1.00");
-    expect(formatMoney(1.239)).toBe("$1.24");
-    expect(contextPercent(-10, 1000)).toBe(0);
-    expect(contextPercent(1500, 1000)).toBe(150);
-    expect(contextPercent(Number.NaN, 1000)).toBe(0);
-    expect(contextPercent(500, Number.NaN)).toBe(0);
-    expect(formatModelTotals(1200, 0.5, true)).toBe("1,200 ($0.500)");
-    expect(formatModelTotals(1200, 0, true)).toBe("1,200");
-    expect(formatModelTotals(1200, 0.5, false)).toBe("1,200");
-    expect(shortModelLabel("a".repeat(28))).toBe("a".repeat(28));
-    expect(shortModelLabel("a".repeat(29))).toBe(`${"a".repeat(25)}...`);
-    expect(formatFileCount(-2)).toBe("0 files");
-    expect(formatFileCount(1.4)).toBe("1 file");
-  });
-});
-
-describe("token usage", () => {
-  it("excludes cache reads and aggregates per model with deduplication", () => {
-    expect(
-      messageTokens({ input: 100, output: 50, reasoning: 10, cache: { read: 999, write: 5 } }),
-    ).toBe(165);
-
-    const summary = aggregateUsage(
-      [
-        { id: "a", model: { id: "m1" }, tokens: { input: 10, output: 5, cache: { write: 1 } } },
-        { id: "a", model: { id: "m1" }, tokens: { input: 999 } },
-        { id: "b", model: { id: "m2" }, cost: 0.25, tokens: { input: 2 } },
-      ],
-      {
-        tokens: sessionUsageTokens({ input: 100, output: 20, cacheRead: 500, cacheWrite: 3 }),
-        cost: 1,
-      },
-    );
-
-    expect(summary.totalTokens).toBe(18);
-    expect(summary.totalCost).toBe(0.25);
-    expect(summary.hasPerModelCost).toBe(true);
-    expect(summary.perModel.map((row) => row.model)).toEqual(["m1", "m2"]);
-  });
-});
-
-describe("skills helpers", () => {
-  it("deduplicates and seeds skills from the latest turn", () => {
-    let state = addSkill({ skills: [] }, { id: "a", name: "alpha" });
-    state = addSkill(state, { id: "b", name: "alpha" });
-    expect(state.skills).toEqual([{ id: "a", name: "alpha" }]);
-
-    const seeded = seedFromMessages(state, [
-      { id: "u1", type: "user", skills: [{ id: "prompt-skill", name: "Prompt" }] },
-      {
-        id: "a1",
-        type: "assistant",
-        content: [
-          {
-            type: "tool",
-            name: "skill",
-            state: { status: "completed", input: { id: "tool-skill" } },
-          },
-        ],
-      },
-    ]);
-
-    expect(seeded.skills.map((skill) => skill.name)).toEqual(["alpha", "Prompt", "tool-skill"]);
-    expect(
-      visibleSkills(seeded, hiddenSkills([], false), true).map((skill) => skill.name),
-    ).toContain("alpha");
-    expect(visibleSkills(seeded, [], false)).toEqual([]);
-  });
-
-  it("parses skills, activations and ignore lists", () => {
-    expect(parseSkill({ name: "Alpha", skill: "alpha-id" })).toEqual({
-      id: "alpha-id",
-      name: "Alpha",
-    });
-    expect(parseSkill({ name: "  " })).toBeUndefined();
-    expect(parseSkill("alpha")).toBeUndefined();
-    expect(parseActivation({ sessionID: "s1", name: "Alpha", skill: "alpha-id" })).toEqual({
-      sessionID: "s1",
-      skill: { id: "alpha-id", name: "Alpha" },
-    });
-    expect(parseActivation({ sessionID: "s1", skill: "Alpha" })).toEqual({
-      sessionID: "s1",
-      skill: { id: "Alpha", name: "Alpha" },
-    });
-    expect(parseActivation({ sessionID: 1, name: "Alpha" })).toBeUndefined();
-    expect(parseActivation({ sessionID: "s1" })).toBeUndefined();
-    expect(parseIgnore(["alpha", " alpha ", "beta", 1, null, ""])).toEqual(["alpha", "beta"]);
-    expect(parseIgnore(undefined)).toEqual([]);
-  });
-
-  it("returns the state unchanged without a user message", () => {
-    const state = addSkill(emptyState(), { id: "a", name: "alpha" });
-    const messages = [{ type: "skill", id: "message-1", skill: "b", name: "Beta" }];
-    expect(seedFromMessages(state, messages)).toBe(state);
-    expect(seedFromMessages(state, undefined)).toBe(state);
-  });
-
-  it("resets skills when the user turn changes and keeps missing ids stable", () => {
-    const first = seedFromMessages(emptyState(), [
-      { id: "u1", type: "user", skills: [{ id: "a", name: "Alpha" }] },
-      { type: "skill", id: "s1", skill: "b", name: "Beta" },
-    ]);
-    expect(first.skills.map((skill) => skill.name)).toEqual(["Alpha", "Beta"]);
-
-    const second = seedFromMessages(first, [
-      { id: "u1", type: "user", skills: [{ id: "a", name: "Alpha" }] },
-      { type: "skill", id: "s1", skill: "b", name: "Beta" },
-      { id: "u2", type: "user", skills: [{ id: "c", name: "Gamma" }] },
-    ]);
-    expect(second.turnID).toBe("u2");
-    expect(second.skills.map((skill) => skill.name)).toEqual(["Gamma"]);
-
-    const noId = seedFromMessages(first, [{ type: "user", skills: [{ name: "No ID" }] }]);
-    expect(noId.turnID).toBe("u1");
-    expect(noId.skills.map((skill) => skill.name)).toEqual(["Alpha", "Beta", "No ID"]);
-  });
-});
+} from "../src/github";
 
 describe("branch helpers", () => {
   it("parses issue branches, remotes, PRs and issues", () => {
@@ -366,60 +209,6 @@ describe("branch helpers", () => {
     expect(pullRequestArgs("feat/70-desktop-sidebar")).toContain(
       "number,url,state,labels,title,isDraft,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,commits,baseRefName,headRefName",
     );
-    expect(openPullRequestsArgs()).toEqual([
-      "pr",
-      "list",
-      "--state",
-      "open",
-      "--limit",
-      "100",
-      "--json",
-      "number,title,headRefName,isCrossRepository",
-    ]);
-    expect(checkoutPullRequestArgs(71)).toEqual(["pr", "checkout", "71"]);
-    expect(
-      parseOpenPullRequests(
-        JSON.stringify([
-          { number: 71, title: " Open PR ", headRefName: " feat/71-card " },
-          { number: 72, headRefName: "fix/72", isCrossRepository: true },
-          { number: 71, title: "Duplicate" },
-          { number: 0, title: "Invalid" },
-          { number: "73", title: "Invalid" },
-          null,
-        ]),
-      ),
-    ).toEqual([
-      { number: 71, title: "Open PR", headRefName: "feat/71-card", isCrossRepository: false },
-      { number: 72, title: "#72", headRefName: "fix/72", isCrossRepository: true },
-    ]);
-    expect(parseOpenPullRequests("[]")).toEqual([]);
-    expect(parseOpenPullRequests("{}")).toBeNull();
-    expect(parseOpenPullRequests("not json")).toBeNull();
-    expect(parseOpenPullRequests(null)).toBeNull();
-    const open = [
-      { number: 71, title: "Current", headRefName: "feat/71-current", isCrossRepository: false },
-      { number: 72, title: "Other number", headRefName: "feat/72-other", isCrossRepository: false },
-      { number: 73, title: "Other branch", headRefName: "fix/73-branch", isCrossRepository: false },
-    ];
-    expect(otherOpenPullRequests(open, 71, "feat/71-current")).toEqual([
-      { number: 72, title: "Other number", headRefName: "feat/72-other", isCrossRepository: false },
-      { number: 73, title: "Other branch", headRefName: "fix/73-branch", isCrossRepository: false },
-    ]);
-    expect(otherOpenPullRequests(open, null, "feat/72-other")).toEqual([
-      { number: 71, title: "Current", headRefName: "feat/71-current", isCrossRepository: false },
-      { number: 73, title: "Other branch", headRefName: "fix/73-branch", isCrossRepository: false },
-    ]);
-    expect(otherOpenPullRequests(open, null, null)).toEqual(open);
-    expect(otherOpenPullRequests(open, 71, "  ")).toHaveLength(2);
-    expect(otherOpenPullRequests([], 71, "feat/71-current")).toEqual([]);
-    const fork = {
-      number: 74,
-      title: "Fork PR",
-      headRefName: "feat/71-current",
-      isCrossRepository: true,
-    };
-    expect(otherOpenPullRequests([...open, fork], 71, "feat/71-current")).toContainEqual(fork);
-    expect(otherOpenPullRequests([fork], 74, "feat/71-current")).toEqual([]);
     expect(parseCompare('{"ahead_by":11,"behind_by":2}')).toEqual({ aheadBy: 11, behindBy: 2 });
     expect(parseCompare('{"ahead_by":"11"}')).toBeNull();
     expect(parseCompare('{"ahead_by":-2,"behind_by":2.6}')).toEqual({ aheadBy: 0, behindBy: 3 });

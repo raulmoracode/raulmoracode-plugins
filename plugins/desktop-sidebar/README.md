@@ -70,4 +70,6 @@ requests and Issues action buttons come from their own plugins in the sidebar he
 - Name: `@raulmoracode/opencode-desktop-sidebar`
 - Plugin ID: `raulmoracode-sidebar`
 - Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
-- Pure helpers live in `src/logic.ts` and are unit tested in `test/logic.test.ts`.
+- Pure helpers live in `src/` split by section (`shared.ts`, `usage.ts`, `skills.ts`,
+  `github.ts`, `pull-requests.ts`), with `src/logic.ts` as the barrel; they are unit
+  tested per section under `test/`.
