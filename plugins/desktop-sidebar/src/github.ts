@@ -111,12 +111,49 @@ export function labelTextColor(color: string | null): string {
 }
 
 const ISSUE_BRANCH = /^[a-z][a-z0-9-]*\/(\d+)-[a-z0-9][a-z0-9._-]*$/;
-const GITHUB_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-const GITHUB_PR_URL = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/pull\/(\d+)$/;
+const REPO_SEGMENT = /^[A-Za-z0-9_.-]+$/;
+const GITHUB_PR_URL = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)$/;
 const SCHEME_REMOTE = /^(?:git\+)?(https?|ssh|git):\/\/(?:[^@/]+@)?([^/]+)\/(.+)$/i;
 const SCP_REMOTE = /^(?:[^@/]+@)?github\.com:(.+)$/i;
-const GITHUB_PULL_PATH = /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/pull\/[1-9]\d*$/;
-const GITHUB_ISSUE_PATH = /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/issues\/[1-9]\d*$/;
+const GITHUB_PULL_PATH = /^\/([^/]+)\/([^/]+)\/pull\/[1-9]\d*$/;
+const GITHUB_ISSUE_PATH = /^\/([^/]+)\/([^/]+)\/issues\/[1-9]\d*$/;
+
+function normalizeGitHubRepo(repo: string): string | null {
+  const segments = repo.split("/");
+  if (segments.length !== 2) {
+    return null;
+  }
+  const [owner, name] = segments;
+  if (
+    !owner ||
+    !name ||
+    owner === "." ||
+    owner === ".." ||
+    name === "." ||
+    name === ".." ||
+    !REPO_SEGMENT.test(owner) ||
+    !REPO_SEGMENT.test(name)
+  ) {
+    return null;
+  }
+  return `${owner}/${name}`;
+}
+
+function parseGitHubPrUrl(url: unknown): { repo: string; number: number } | null {
+  if (typeof url !== "string") {
+    return null;
+  }
+  const match = GITHUB_PR_URL.exec(url);
+  if (!match) {
+    return null;
+  }
+  const repo = normalizeGitHubRepo(match[1]);
+  const number = Number(match[2]);
+  if (!repo || !Number.isSafeInteger(number) || number <= 0) {
+    return null;
+  }
+  return { repo, number };
+}
 
 export function parseIssueNumber(branch: unknown): number | null {
   if (typeof branch !== "string") {
@@ -132,8 +169,7 @@ export function parseIssueNumber(branch: unknown): number | null {
 
 function cleanRepo(owner: string, name: string): string | null {
   const repoName = name.endsWith(".git") ? name.slice(0, -4) : name;
-  const repo = `${owner}/${repoName}`;
-  return GITHUB_REPO.test(repo) ? repo : null;
+  return normalizeGitHubRepo(`${owner}/${repoName}`);
 }
 
 function normalizeRepoPath(rawPath: string): string | null {
@@ -227,7 +263,8 @@ function validGitHubLink(value: unknown, path: RegExp): string | null {
   if (url.hostname.toLowerCase() !== "github.com" || url.port || url.search || url.hash) {
     return null;
   }
-  return path.test(url.pathname) ? trimmed : null;
+  const match = path.exec(url.pathname);
+  return match && normalizeGitHubRepo(`${match[1]}/${match[2]}`) ? trimmed : null;
 }
 
 export function githubActionLinks(
@@ -249,11 +286,7 @@ export function compareArgs(repo: string, base: string, head: string): string[] 
 }
 
 export function pullRequestRepo(url: unknown): string | null {
-  if (typeof url !== "string") {
-    return null;
-  }
-  const match = GITHUB_PR_URL.exec(url);
-  return match ? match[1] : null;
+  return parseGitHubPrUrl(url)?.repo ?? null;
 }
 
 const PULL_REQUEST_FIELDS =
@@ -411,11 +444,11 @@ export function parsePullRequest(output: unknown): PullRequestInfo | null {
   if (typeof url !== "string") {
     return null;
   }
-  const match = GITHUB_PR_URL.exec(url);
-  const number = match ? Number(match[2]) : NaN;
-  if (!match || !Number.isSafeInteger(number) || number <= 0) {
+  const parsedUrl = parseGitHubPrUrl(url);
+  if (!parsedUrl) {
     return null;
   }
+  const number = parsedUrl.number;
   const mergeable: PullRequestMergeable =
     record.mergeable === "MERGEABLE" ||
     record.mergeable === "CONFLICTING" ||
@@ -621,5 +654,5 @@ export function parseRepoJson(output: unknown): string | null {
     return null;
   }
   const repo = (parsed as { nameWithOwner?: unknown }).nameWithOwner;
-  return typeof repo === "string" && GITHUB_REPO.test(repo) ? repo : null;
+  return typeof repo === "string" ? normalizeGitHubRepo(repo) : null;
 }
