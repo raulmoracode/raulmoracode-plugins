@@ -3,8 +3,9 @@
 ## What it does
 
 Contributes one `Sidebar` panel to the OpenCode Desktop session side sidebar combining
-Context usage, Session Tokens, Skills and GitHub info. It is selected automatically when
-the sidebar opens so the info is visible without extra clicks.
+Context usage, Session Tokens, Skills, GitHub info and open pull request title cards. It
+is selected automatically when the sidebar opens so the info is visible without extra
+clicks.
 
 ## Entrypoint
 
@@ -32,6 +33,15 @@ the sidebar opens so the info is visible without extra clicks.
   `… N pending`), merge/review status, change size and commits ahead/behind when a PR
   exists. When no PR exists, the pull request button opens GitHub's compare page for the
   current branch.
+- Show open pull requests as simple title cards below the GitHub section, read with
+  `gh pr list --state open --limit 100 --json number,title,headRefName`, with loading,
+  empty, error and refresh states. Keep cards keyboard reachable with a button role and
+  accessible name, use semantic theme tokens, and highlight the card for the current
+  PR/branch.
+- Clicking a card must switch to that PR's branch with `gh pr checkout <number>` through
+  `Process.RunAsync` and an argument array, show a toast on failure, and refresh the
+  branch, repository, PR, issue and card data on success so the existing GitHub section
+  shows that branch's PR details.
 - Show pull-request labels and issue labels in separate `PR tags` and `Issue tags` rows
   using each label's GitHub hex color and a contrasting text color.
 - Refresh cached GitHub data on a closed→open transition of the session side region.
