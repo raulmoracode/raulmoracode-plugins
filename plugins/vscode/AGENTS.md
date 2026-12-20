@@ -10,7 +10,8 @@ on macOS.
 
 - Package: `@raulmoracode/opencode-vscode`
 - Plugin ID: `raulmoracode-vscode`
-- Desktop GUI: `plugin.toml` -> `gui/init.ts`, contract `1.22`, capability `process`.
+- Desktop GUI: `plugin.toml` -> `gui/init.ts`, contract `1.22`, capability `process`,
+  `os = ["macos"]`.
 - Package entrypoint: `plugin.toml` (`./gui-experimental`)
 - Pure helpers: `src/logic.ts`, tested in `test/logic.test.ts`.
 

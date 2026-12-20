@@ -56,6 +56,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- `terminal` and `vscode` declare `os = ["macos"]` in their manifests so Desktop does
+  not load them on unsupported platforms.
 - Server plugins now share one core runtime (session store and plugin option registry)
   across bundles, so `doctor` sees `policy`/`path` options and session state is consistent.
 - `policy` reserves pending skill admissions, validates prompt-selected skills, excludes

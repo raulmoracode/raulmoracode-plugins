@@ -26,8 +26,9 @@ macOS and Visual Studio Code only. There is no Zed, Cursor, Linux or WSL support
 ## Desktop behavior
 
 The package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`) with plugin
-id `raulmoracode-vscode` and the `process` capability. `plugin.toml` declares only
-`process`; the button uses the local `icons/vscode.svg` icon and semantic theme tokens. The
+id `raulmoracode-vscode`, the `process` capability and `os = ["macos"]`. `plugin.toml`
+declares only `process` as a capability and restricts the plugin to macOS; the button uses
+the local `icons/vscode.svg` icon and semantic theme tokens. The
 GUI code avoids Node built-ins and `Intl` and stays self-contained in the plugin folder.
 Path resolution and error formatting are pure functions in `src/logic.ts`, unit tested in
 `test/logic.test.ts`.

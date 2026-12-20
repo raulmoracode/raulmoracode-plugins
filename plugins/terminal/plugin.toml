@@ -5,3 +5,4 @@ contract = "1.22"
 description = "Opens the session folder in iTerm2, falling back to Terminal, directly from the OpenCode Desktop sidebar header"
 entry = "gui/init.ts"
 capabilities = ["process"]
+os = ["macos"]
