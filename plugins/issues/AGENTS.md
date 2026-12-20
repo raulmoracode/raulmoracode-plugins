@@ -24,7 +24,7 @@ and opens the project's issues page.
 - Resolve the repository from the session directory, never from the process cwd; fall back
   from `git remote get-url origin` to `gh repo view --json url`.
 - Open the project issues page by appending `/issues` to the normalized repository URL;
-  reject missing or invalid URLs and show a toast.
+  reject missing, credential-bearing or invalid URLs and show a toast.
 - Keep a per-session/per-directory busy guard so a double click cannot start two launches.
 - Use semantic theme tokens and the local `icons/issue.svg` icon.
 - Never log URLs, prompts, file content or credentials.

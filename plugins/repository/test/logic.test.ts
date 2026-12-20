@@ -29,6 +29,15 @@ describe("parseRemoteUrl", () => {
     expect(parseRemoteUrl("https://user:token@github.com/owner/repo.git")).toBe(
       "https://github.com/owner/repo",
     );
+    expect(parseRemoteUrl("https://user:token@github.com/owner/repo.GIT")).toBe(
+      "https://github.com/owner/repo",
+    );
+    expect(parseRemoteUrl("git+https://github.com/owner/repo.git")).toBe(
+      "https://github.com/owner/repo",
+    );
+    expect(parseRemoteUrl("https://github.com/owner/repo.git?tab=readme#top")).toBe(
+      "https://github.com/owner/repo",
+    );
   });
 
   it("keeps nested GitLab groups and a web port", () => {
@@ -68,6 +77,9 @@ describe("parseGhRepoUrl", () => {
 
   it("rejects malformed or missing fields", () => {
     expect(parseGhRepoUrl("not json")).toBeNull();
+    expect(parseGhRepoUrl("[]")).toBeNull();
+    expect(parseGhRepoUrl("null")).toBeNull();
+    expect(parseGhRepoUrl("")).toBeNull();
     expect(parseGhRepoUrl('{"nameWithOwner":"owner/repo"}')).toBeNull();
     expect(parseGhRepoUrl('{"url":42}')).toBeNull();
     expect(parseGhRepoUrl(undefined)).toBeNull();

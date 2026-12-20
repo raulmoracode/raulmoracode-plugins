@@ -8,7 +8,8 @@ session folder and opens the project's issues page in the system browser.
 
 - Resolves the repository from `git remote get-url origin`, falling back to
   `gh repo view --json url`.
-- Opens `<repository-url>/issues` with `System.OpenExternal`.
+- Opens `<repository-url>/issues` with `System.OpenExternal`; rejects missing, invalid or
+  credential-bearing repository URLs.
 - Uses `Process.RunAsync` with argument arrays and an 8-second timeout.
 - Shows a toast when no web remote is found or the launch fails.
 - Declares only the `process` capability; GUI code avoids Node built-ins and `Intl`.
