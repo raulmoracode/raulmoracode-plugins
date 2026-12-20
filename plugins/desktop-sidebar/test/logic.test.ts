@@ -19,6 +19,7 @@ import {
   mergeStatusTone,
   messageTokens,
   openPullRequestsArgs,
+  otherOpenPullRequests,
   parseCompare,
   parseIssueInfo,
   parseIssueNumber,
@@ -261,6 +262,22 @@ describe("branch helpers", () => {
     expect(parseOpenPullRequests("{}")).toBeNull();
     expect(parseOpenPullRequests("not json")).toBeNull();
     expect(parseOpenPullRequests(null)).toBeNull();
+    const open = [
+      { number: 71, title: "Current", headRefName: "feat/71-current" },
+      { number: 72, title: "Other number", headRefName: "feat/72-other" },
+      { number: 73, title: "Other branch", headRefName: "fix/73-branch" },
+    ];
+    expect(otherOpenPullRequests(open, 71, "feat/71-current")).toEqual([
+      { number: 72, title: "Other number", headRefName: "feat/72-other" },
+      { number: 73, title: "Other branch", headRefName: "fix/73-branch" },
+    ]);
+    expect(otherOpenPullRequests(open, null, "feat/72-other")).toEqual([
+      { number: 71, title: "Current", headRefName: "feat/71-current" },
+      { number: 73, title: "Other branch", headRefName: "fix/73-branch" },
+    ]);
+    expect(otherOpenPullRequests(open, null, null)).toEqual(open);
+    expect(otherOpenPullRequests(open, 71, "  ")).toHaveLength(2);
+    expect(otherOpenPullRequests([], 71, "feat/71-current")).toEqual([]);
     expect(parseCompare('{"ahead_by":11,"behind_by":2}')).toEqual({ aheadBy: 11, behindBy: 2 });
     expect(parseCompare('{"ahead_by":"11"}')).toBeNull();
   });

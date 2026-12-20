@@ -58,10 +58,10 @@ entry.
 | [`desktop-sidebar`](plugins/desktop-sidebar/) | `raulmoracode-sidebar`    | Shows context, tokens, skills, GitHub PR/issue details and open PR cards in the Desktop sidebar. |
 
 Desktop GUI parts live in the session side sidebar: [`desktop-sidebar`](plugins/desktop-sidebar/)
-shows context, tokens, skills, GitHub details and open pull request title cards together in
-one panel that opens automatically; clicking a card switches to that pull request's branch
-and updates the GitHub section. `vscode`, `links` and `repository` add direct action buttons
-to the sidebar header. See each package's `README.md`.
+shows context, tokens, skills, GitHub details and cards for the other open pull requests
+together in one panel that opens automatically; clicking a card switches to that pull
+request's branch and updates the GitHub section. `vscode`, `links` and `repository` add
+direct action buttons to the sidebar header. See each package's `README.md`.
 
 ## Adding a plugin
 

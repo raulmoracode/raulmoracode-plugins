@@ -25,6 +25,7 @@ import {
   mergeStatusTone,
   messageTokens,
   openPullRequestsArgs,
+  otherOpenPullRequests,
   parseActivation,
   parseCompare,
   parseIgnore,
@@ -475,6 +476,10 @@ export default plugin.defineWindow((ctx) => {
           ) {
             task.spawn(loadOpenPullRequests, directory);
           }
+          const otherItems =
+            openItems && openItems.length > 0
+              ? otherOpenPullRequests(openItems, pullRequest?.number ?? null, branch)
+              : openItems;
           const switchingNumber = directory ? (switchingPullRequests.get(directory) ?? null) : null;
           let pullRequestCards: ReturnType<typeof ui.frame>[] = [];
           if (openLoading && openItems === undefined) {
@@ -491,25 +496,24 @@ export default plugin.defineWindow((ctx) => {
             pullRequestCards = [
               ui.text("No open pull requests.", { size: 12, color: "text-weak" }),
             ];
+          } else if (!otherItems || otherItems.length === 0) {
+            pullRequestCards = [
+              ui.text("No other open pull requests.", { size: 12, color: "text-weak" }),
+            ];
           } else {
-            pullRequestCards = openItems.map((item) => {
-              const active = Boolean(
-                (pullRequest && pullRequest.number === item.number) ||
-                  (branch && item.headRefName && item.headRefName === branch),
-              );
-              return ui.frame(
+            pullRequestCards = otherItems.map((item) =>
+              ui.frame(
                 {
                   key: `pr-card:${item.number}`,
                   role: "button",
                   label: item.title,
-                  selected: active,
                   disabled: switchingNumber !== null,
                   w: "full",
                   px: 10,
                   py: 8,
                   radius: 6,
-                  border: active ? "border-focus" : "border-weak",
-                  fill: active ? "surface-selected" : "surface-1",
+                  border: "border-weak",
+                  fill: "surface-1",
                   hover: "surface-hover",
                   press: "surface-press",
                   focusable: true,
@@ -519,13 +523,13 @@ export default plugin.defineWindow((ctx) => {
                 [
                   ui.text(item.title, {
                     size: 12,
-                    weight: active ? "semibold" : "medium",
+                    weight: "medium",
                     color: "text-base",
                     truncate: true,
                   }),
                 ],
-              );
-            });
+              ),
+            );
           }
           const tagVariant = (tag) => {
             if (tag.startsWith("risk:")) {

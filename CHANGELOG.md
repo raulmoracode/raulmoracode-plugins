@@ -17,10 +17,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   change size, commits ahead/behind, the PR/issue number and separate PR/Issue tag rows
   using their GitHub colors; when no PR exists, the pull request button opens GitHub's
   compare page to create one.
-  A `Pull requests` section below GitHub lists the repository's open pull requests as
-  simple title cards; selecting a card runs `gh pr checkout <number>` to switch to that
-  pull request's branch and refreshes the sidebar's branch and GitHub details so the
-  existing GitHub section shows that branch's PR information.
+  A `Pull requests` section below GitHub hides the current branch's PR card and lists the
+  remaining open pull requests as simple title cards; selecting a card runs
+  `gh pr checkout <number>` to switch to that pull request's branch and refreshes the
+  sidebar's branch and GitHub details so the existing GitHub section shows that branch's
+  PR information.
   The parts declare only the `process` capability where git/gh/VS Code launches need it.
 - pnpm workspace for OpenCode plugins.
 - `require` plugin (formerly `require-orchestrator`), which requires the

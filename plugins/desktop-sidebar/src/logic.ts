@@ -641,6 +641,19 @@ export function parseOpenPullRequests(output: unknown): OpenPullRequest[] | null
   return pullRequests;
 }
 
+export function otherOpenPullRequests(
+  pullRequests: readonly OpenPullRequest[],
+  currentNumber: number | null,
+  branch: string | null | undefined,
+): OpenPullRequest[] {
+  const currentBranch = typeof branch === "string" ? branch.trim() : "";
+  return pullRequests.filter(
+    (pullRequest) =>
+      pullRequest.number !== currentNumber &&
+      !(currentBranch.length > 0 && pullRequest.headRefName === currentBranch),
+  );
+}
+
 export function issueViewArgs(repo: string, number: number): string[] {
   return ["issue", "view", String(number), "--repo", repo, "--json", "state,labels,title"];
 }
