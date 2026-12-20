@@ -61,10 +61,13 @@ This repository uses the explicit path in `.opencode/opencode.json`:
 The paths are relative to the config file, so `.opencode/opencode.json` resolves to the
 `plugins/*` directories at the repository root. Keep `require` first: it owns the
 prompt/context approval. Keep `doctor` after `policy` and `path` so it can read the
-options they register during setup. The TUI/GUI packages are listed in their sidebar
-order (context, tokens, vscode, links, repository, pull-requests, issues, skills,
-branch, desktop-sidebar). Each package can ship a server part, a TUI part, a GUI part or a
-combination; one config entry loads every part it declares.
+options they register during setup. The remaining server, TUI and GUI packages follow
+`doctor` in this order: `usage`, `git`, `context`, `tokens`, `vscode`, `links`,
+`repository`, `pull-requests`, `issues`, `skills`, `branch`, `desktop-sidebar`. TUI
+sidebar blocks render in that package order; Desktop sidebar-header buttons sort by their
+GUI slot `order` values (VS Code 30, Links 40, Pull requests 48, Issues 49, Repository
+50). Each package can ship a server part, a TUI part, a GUI part or a combination; one
+config entry loads every part it declares.
 
 For each plugin with a server entrypoint, OpenCode:
 
@@ -111,11 +114,12 @@ for the other open pull requests stacked together, and selects it automatically 
 sidebar opens so the info is visible without extra clicks. The current branch's PR is
 shown in GitHub and omitted from the cards; clicking another card runs `gh pr checkout`
 for that pull request so the current branch changes and the GitHub section refreshes for
-it. VS Code, Links, Repository, Pull requests and Issues contribute direct action buttons
-in `session.panel.end` (the sidebar header after the tabs), so one click launches the
-action instead of opening a nested panel or menu. Each `plugin.toml` declares only the
-capabilities it needs (`process` for VS Code, repository, pull requests, issues and the
-sidebar; none for links).
+it. VS Code, Links, Pull requests, Issues and Repository contribute direct action buttons
+in `session.panel.end` (the sidebar header after the tabs), sorted by their GUI slot
+`order` values (30, 40, 48, 49 and 50), so one click launches the action instead of
+opening a nested panel or menu. Each `plugin.toml` declares only the capabilities it
+needs (`process` for VS Code, repository, pull requests, issues and the sidebar; none for
+links).
 
 Editing a loaded plugin's source requires `pnpm build` and `opencode reload` for the
 server/TUI parts. Desktop reloads GUI source on save or from Settings › Extensions ›
@@ -285,8 +289,10 @@ Desktop plugin folder.
   safeguard.
 - TypeScript and Node types are root development dependencies. Server and TUI plugins
   declare the OpenCode plugin SDK because it is part of that package's public surface;
-  OpenCode provides the runtime copy. Desktop GUI-only packages rely on the Desktop
-  runtime and declare no SDK dependency.
+  OpenCode provides the runtime copy. TUI plugins also declare `@opentui/core`,
+  `@opentui/solid` and `solid-js` as catalog `peerDependencies` and `devDependencies`,
+  because OpenCode supplies them at runtime and the typecheck needs them locally.
+  Desktop GUI-only packages rely on the Desktop runtime and declare no SDK dependency.
 - The root package stays private. Plugin packages can be published independently.
 
 ## Shared core
@@ -323,7 +329,8 @@ characters.
 1. Create `plugins/<name>/` with the package layout described in the README.
 2. Add a `README.md` and an `AGENTS.md` that explain the plugin's behavior, entrypoint and
    invariants.
-3. Add the directory to `.opencode/opencode.json`, after `require` and before `doctor`.
+3. Add the directory to `.opencode/opencode.json`: keep `require` first, keep `doctor`
+   after `policy` and `path`, and place the new server, TUI or GUI package after `doctor`.
    The config entry loads the server, TUI and GUI parts of the package in that order. For
    a Desktop GUI part, add `plugin.toml` at the package root, `gui/init.ts` and the
    `./gui-experimental` export.
@@ -340,8 +347,9 @@ the public plugin packages to npm with provenance. The private `packages/core` i
 into each plugin and is not published. Publishing requires the `NPM_TOKEN` repository
 secret. The workflow is `.github/workflows/release.yml`.
 
-Dependabot checks npm dependencies and GitHub Actions weekly. It opens grouped minor and
-patch updates and keeps major updates separate.
+Dependabot checks npm dependencies and GitHub Actions weekly. It groups npm minor and
+patch updates into one pull request and keeps npm major updates separate; GitHub Actions
+updates are opened individually.
 
 ## Decisions
 
