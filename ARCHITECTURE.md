@@ -12,14 +12,14 @@ copying shared tooling into every project that uses it.
 .
 ├── .github/                       # CI, release and Dependabot configuration
 ├── .opencode/
-│   └── opencode.json              # loads every plugin part and the skills catalogue
+│   └── opencode.json              # loads every plugin and the skills catalogue
 ├── .editorconfig
 ├── .node-version
 ├── biome.json                     # formatter and linter
 ├── commitlint.config.mjs          # commit-msg validation
 ├── packages/
 │   └── core/                      # shared runtime for the plugin suite
-├── plugins/                       # one package per plugin (server, TUI and GUI)
+├── plugins/                       # one package per plugin (server and Desktop GUI)
 ├── scripts/
 │   ├── build.mjs                  # esbuild plugin bundles
 │   └── check-gui.mjs              # esbuild check for Desktop GUI entries
@@ -46,15 +46,11 @@ This repository uses the explicit path in `.opencode/opencode.json`:
     "../plugins/doctor",
     "../plugins/usage",
     "../plugins/git",
-    "../plugins/context",
-    "../plugins/tokens",
     "../plugins/vscode",
     "../plugins/links",
-    "../plugins/repository",
     "../plugins/pull-requests",
     "../plugins/issues",
-    "../plugins/skills",
-    "../plugins/branch",
+    "../plugins/repository",
     "../plugins/desktop-sidebar"
   ]
 }
@@ -63,15 +59,14 @@ This repository uses the explicit path in `.opencode/opencode.json`:
 The paths are relative to the config file, so `.opencode/opencode.json` resolves to the
 `plugins/*` directories at the repository root. Keep `require` first: it owns the
 prompt/context approval. Keep `doctor` after `policy` and `path` so it can read the
-options they register during setup. The remaining server, TUI and GUI packages follow
-`doctor` in this order: `usage`, `git`, `context`, `tokens`, `vscode`, `links`,
-`repository`, `pull-requests`, `issues`, `skills`, `branch`, `desktop-sidebar`. TUI
-sidebar blocks render in that package order; Desktop sidebar-header buttons sort by their
-GUI slot `order` values (VS Code 30, Links 40, Pull requests 48, Issues 49, Repository
-50). Each package can ship a server part, a TUI part, a GUI part or a combination; one
-config entry loads every part it declares.
+options they register during setup. The remaining server and Desktop GUI packages follow
+`doctor` in this order: `usage`, `git`, `vscode`, `links`, `pull-requests`, `issues`,
+`repository`, `desktop-sidebar`. Desktop sidebar-header buttons sort by their GUI slot
+`order` values (VS Code 30, Links 40, Pull requests 48, Issues 49, Repository 50). Each
+package ships either a server part or a Desktop GUI part; one config entry loads the part
+it declares.
 
-For each plugin with a server entrypoint, OpenCode:
+For each server plugin, OpenCode:
 
 1. Reads the package `exports` map and imports the `.` server entrypoint.
 2. Imports the default export created by `Plugin.define`.
@@ -85,30 +80,15 @@ external. OpenCode's local loader resolves relative source imports but not arbit
 workspace packages, so the build step is what makes the shared core available at
 runtime.
 
-TUI plugins export `dist/tui.tsx` instead. They are TypeScript and Solid JSX copied from
-`src/index.tsx` without bundling, because OpenCode supplies `solid-js`, `@opentui/core`
-and `@opentui/solid` at runtime. A TUI plugin must be self-contained: a `packages/core`
-import would reach the loader raw. `scripts/build.mjs` copies `src/index.tsx` to
-`dist/tui.tsx` and the other source files beside it.
-
-A TUI package also exports `"."` as a no-op server entrypoint (`src/index.ts`, bundled to
-`dist/index.js`). OpenCode's plugin loader rejects a package with no server or GUI
-entrypoint before it reads `./tui`, so a TUI-only manifest never loads.
-
-The TUI loads the TUI parts of the plugins its server loads, so the same project config
-entries serve both the server and the terminal sidebar. No per-project wrappers are
-needed. The TUI part of a plugin must be self-contained because the build copies it
-without bundling.
-
 Desktop plugins export `"./gui-experimental"` pointing at `./plugin.toml` at the package
 root, with `entry = "gui/init.ts"`. Desktop loads GUI plugins from the active local
 project `opencode.json(c)` after approval, compiles the TypeScript entry directly and
 reads no files outside the plugin folder. A GUI part therefore imports pure logic from
 `../src/logic.ts`, which must stay free of Node built-ins and `Intl` (the Desktop plugin
 runtime is not Node). Six packages export `"./gui-experimental"`: `vscode`, `links`,
-`repository`, `pull-requests`, `issues` and `desktop-sidebar`. The pure logic lives in
-each package's `src/logic.ts` and is unit tested in `test/logic.test.ts`; the GUI copy in
-`desktop-sidebar` is kept self-contained because Desktop reads only the plugin folder.
+`pull-requests`, `issues`, `repository` and `desktop-sidebar`. The pure logic lives in
+each package's `src/logic.ts` and is unit tested in `test/logic.test.ts`; the GUI code
+stays self-contained in its plugin folder because Desktop reads only that folder.
 
 The Desktop parts live in the session side sidebar. `plugins/desktop-sidebar` contributes
 one `Sidebar` panel with Context usage, Session Tokens, Skills, GitHub details and cards
@@ -123,13 +103,13 @@ opening a nested panel or menu. Each `plugin.toml` declares only the capabilitie
 needs (`process` for VS Code, repository, pull requests, issues and the sidebar; none for
 links).
 
-Editing a loaded plugin's source requires `pnpm build` and `opencode reload` for the
-server/TUI parts. Desktop reloads GUI source on save or from Settings › Extensions ›
-Plugins. Adding or removing a plugin directory requires a service restart.
+Editing a loaded plugin's source requires `pnpm build` and `opencode reload` for server
+parts. Desktop reloads GUI source on save or from Settings › Extensions › Plugins. Adding
+or removing a plugin directory requires a service restart.
 
-Plugins run inside the OpenCode server or the Desktop window, as the part dictates. They
-can use `ctx` to read skills, sessions, tools and configuration, but the server parts do
-not receive the HTTP server or the terminal UI; Desktop parts use the Rune UI API and
+Plugins run inside the OpenCode server or the Desktop window, according to their part.
+They can use `ctx` to read skills, sessions, tools and configuration, but server parts do
+not receive the HTTP server or the Desktop UI; Desktop parts use the Rune UI API and
 services instead.
 
 ## Plugin responsibilities
@@ -143,9 +123,6 @@ Each plugin owns one behavior and stays independent from the others:
   them and keep them out of logs, prompts and errors.
 - It must be cheap to load. Do network or filesystem work inside a hook or an explicit
   action, not in `setup`, unless the behavior needs it at startup.
-- A TUI plugin must scope its sidebar contribution to the project that loaded it. The TUI
-  keeps the registration for the lifetime of the process, so rendering without a location
-  check shows the widget in sessions from other projects.
 - A Desktop GUI part must stay self-contained in `gui/` (plus pure helpers in
   `src/logic.ts`), avoid Node built-ins and `Intl`, use semantic theme tokens, and declare
   every privileged capability in `plugin.toml`. It must not log prompts, paths,
@@ -206,65 +183,42 @@ git is allowed by default; mutating git and `gh` commands require `git-workflow`
 commands also require `git-safe`. The parser lives in `packages/core` and handles `git -C`,
 chained commands and common `gh` namespaces. It is a guardrail, not a security boundary.
 
-## context
-
-`plugins/context` is a TUI plugin. It appends a context-usage block to the sidebar:
-
-- a 24-cell bar and the percentage used;
-- consumed tokens, model context window and session cost.
-
-It reads the latest assistant message with token data and the active model metadata. The
-view lives in `src/index.tsx`; the calculations live in `src/logic.ts` and are unit
-tested. It does not use `packages/core`.
-
-## tokens
-
-`plugins/tokens` is a TUI plugin. It appends a collapsible session token summary to the
-sidebar: total tokens and cost, plus per-model rows when expanded. It uses the upstream
-session-tokens formula (`input + output + reasoning + cache.write`), deduplicates
-messages by id and persists the open state in `context.storage.store`.
-
 ## vscode
 
-`plugins/vscode` is a TUI plugin. It appends one clickable line to the sidebar that opens
-the session folder in Visual Studio Code on macOS. It prefers the `code` CLI and falls
-back to `open -a "Visual Studio Code"`. Path resolution and the launch plan are pure
-functions in `src/logic.ts`; the plugin never builds a shell string.
+`plugins/vscode` is a Desktop GUI-only plugin. It contributes a direct VS Code icon button
+(`icons/vscode.svg`) to the Desktop session sidebar header (`session.panel.end`), so one
+click opens the session folder in Visual Studio Code on macOS. It prefers the `code` CLI
+through `Process.RunAsync` and falls back to `open -a "Visual Studio Code" <path>` when
+the CLI is missing, rejects or fails; it shows an error toast when the folder cannot be
+resolved or both launches fail. It declares the `process` capability. Target path
+resolution and error formatting are pure functions in `src/logic.ts`, unit tested in
+`test/logic.test.ts`.
 
 ## links
 
-`plugins/links` is a TUI plugin. It renders a configurable column of external-link
-buttons. `options.links` is a list of `{ label, icon?, url }` entries; only absolute
-`http:` and `https:` URLs without credentials are accepted, invalid entries and duplicate
-URLs are dropped, and at most ten links render. Without the option it keeps the three
-default buttons: the skills catalogue, the OpenCode console and the GitHub profile. The
-whole column is one slot claim with a per-link busy guard. Its Desktop GUI part adds one
-direct action button per configured link to `session.panel.end`; it uses
-`System.OpenExternal` and needs no process capability.
+`plugins/links` is a Desktop GUI-only plugin. It contributes one direct icon button per
+configured link to the Desktop session sidebar header (`session.panel.end`) and opens
+each URL with `System.OpenExternal`. `options.links` is a list of `{ label, url }`
+entries; only absolute `http:` and `https:` URLs without credentials are accepted,
+invalid entries and duplicate URLs are dropped, and at most ten links render. Without the
+option it keeps the three default buttons: the skills catalogue, the OpenCode console and
+the GitHub profile. An explicit empty array hides the buttons. The default links use the
+local `icons/book.svg`, `icons/opencode.svg` and `icons/person.svg` marks; other links
+use `arrow-up-right`. It declares no capabilities. Normalization, defaults and URL
+validation are pure functions in `src/logic.ts`, unit tested in `test/logic.test.ts`.
 
 ## repository
 
-`plugins/repository` is a TUI plugin. It appends one clickable button that opens the
-repository of the project containing the current session. It resolves the session
-directory, reads `git remote get-url origin`, normalizes SSH, `git://` and HTTPS remotes to
-a web URL, and falls back to `gh repo view --json url`. The parser strips credentials,
-`.git` suffixes and trailing slashes, and is unit tested in `src/logic.ts`.
-
-## skills
-
-`plugins/skills` is a TUI plugin. It appends the skills activated for the current chat
-turn to the sidebar. It seeds from the latest user message and skill message entries
-(including completed `skill` tool calls), follows `session.skill.activated` live, rebuilds
-the list when the latest user message changes, shows it only while the session is running,
-and hides `raulmoracode-mode` unless `showOrchestrator` is set. It also supports an `ignore`
-option. The reducer lives in `src/logic.ts` and is unit tested.
-
-## branch
-
-`plugins/branch` is a TUI plugin. It appends the current branch plus PR and issue links
-to the sidebar. The branch comes from the VCS store; the issue number is parsed from
-`<prefix>/<number>-<slug>` and the PR is resolved with `gh pr list --head`. It degrades
-to dimmed icons when the repository, the PR or the tools are unavailable.
+`plugins/repository` is a Desktop GUI-only plugin. It contributes a direct repository
+icon button to the Desktop session sidebar header (`session.panel.end`). Clicking it
+resolves the session folder's repository from `git remote get-url origin`, falling back
+to `gh repo view --json url`, then opens the normalized web URL with
+`System.OpenExternal`. The remote parser converts SSH, `ssh://`, `git://` and HTTPS
+remotes to `https://host/owner/repo`, strips credentials, `.git` suffixes and trailing
+slashes, and rejects non-web and invalid remotes. It shows a toast when no web remote is
+found or the launch fails, and declares the `process` capability. Remote parsing, the
+`gh` fallback and error formatting are pure functions in `src/logic.ts`, unit tested in
+`test/logic.test.ts`.
 
 ## desktop-sidebar
 
@@ -278,9 +232,7 @@ pull request's branch, then refreshes the branch and GitHub data so the existing
 section shows that branch's PR details. It
 uses `Sessions`, `Models`, `Server.Resource`, `Process.RunAsync` and `System.OpenExternal`,
 declares the `process` capability, and shares pure helpers in `src/logic.ts` covered by
-tests. Context, tokens, skills and branch stay as TUI-only packages; the feature areas
-share the existing TUI pure-logic rules while the GUI copy is kept self-contained for the
-Desktop plugin folder.
+tests. Its GUI code stays self-contained for the Desktop plugin folder.
 
 ## Packages and dependencies
 
@@ -289,12 +241,10 @@ Desktop plugin folder.
   catalog with `catalog:` instead of repeating ranges.
 - `minimumReleaseAge: 1440` delays newly published versions by one day as a supply-chain
   safeguard.
-- TypeScript and Node types are root development dependencies. Server and TUI plugins
-  declare the OpenCode plugin SDK because it is part of that package's public surface;
-  OpenCode provides the runtime copy. TUI plugins also declare `@opentui/core`,
-  `@opentui/solid` and `solid-js` as catalog `peerDependencies` and `devDependencies`,
-  because OpenCode supplies them at runtime and the typecheck needs them locally.
-  Desktop GUI-only packages rely on the Desktop runtime and declare no SDK dependency.
+- TypeScript and Node types are root development dependencies. Server plugins declare
+  the OpenCode plugin SDK because it is part of that package's public surface; OpenCode
+  provides the runtime copy. Desktop GUI-only packages rely on the Desktop runtime and
+  declare no SDK dependency.
 - The root package stays private. Plugin packages can be published independently.
 
 ## Shared core
@@ -333,10 +283,9 @@ characters.
 2. Add a `README.md` and an `AGENTS.md` that explain the plugin's behavior, entrypoint and
    invariants.
 3. Add the directory to `.opencode/opencode.json`: keep `require` first, keep `doctor`
-   after `policy` and `path`, and place the new server, TUI or GUI package after `doctor`.
-   The config entry loads the server, TUI and GUI parts of the package in that order. For
-   a Desktop GUI part, add `plugin.toml` at the package root, `gui/init.ts` and the
-   `./gui-experimental` export.
+   after `policy` and `path`, and place the new server or Desktop GUI package after
+   `doctor`. For a Desktop GUI part, add `plugin.toml` at the package root,
+   `gui/init.ts` and the `./gui-experimental` export.
 4. Add a typecheck script, install, build and run `pnpm check`.
 5. Open an issue, branch and pull request through `git-workflow`.
 

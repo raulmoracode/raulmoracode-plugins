@@ -1,15 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  APP_NAME,
-  formatError,
-  ICON,
-  isWithinProject,
-  LABEL,
-  LABEL_BUSY,
-  launchPlan,
-  projectRootFrom,
-  resolveTargetPath,
-} from "../src/logic";
+import { formatError, isWithinProject, LABEL, resolveTargetPath } from "../src/logic";
 
 describe("resolveTargetPath", () => {
   it("keeps an absolute subpath", () => {
@@ -57,29 +47,6 @@ describe("resolveTargetPath", () => {
   });
 });
 
-describe("launchPlan", () => {
-  it("uses the code CLI when it is available", () => {
-    expect(launchPlan("/Users/me/project", "/opt/homebrew/bin/code")).toEqual({
-      command: "/opt/homebrew/bin/code",
-      args: ["/Users/me/project"],
-    });
-  });
-
-  it("falls back to the Visual Studio Code application", () => {
-    expect(launchPlan("/Users/me/project")).toEqual({
-      command: "open",
-      args: ["-a", APP_NAME, "/Users/me/project"],
-    });
-  });
-
-  it("ignores a blank code CLI path", () => {
-    expect(launchPlan("/Users/me/project", "  ")).toEqual({
-      command: "open",
-      args: ["-a", APP_NAME, "/Users/me/project"],
-    });
-  });
-});
-
 describe("formatError", () => {
   it("prefixes the error message", () => {
     expect(formatError(new Error("boom"))).toBe("VS Code: boom");
@@ -94,14 +61,8 @@ describe("formatError", () => {
 });
 
 describe("label", () => {
-  it("renders the action labels", () => {
+  it("renders the action label", () => {
     expect(LABEL).toBe("Open in VS Code");
-    expect(LABEL_BUSY).toBe("Opening VS Code…");
-  });
-
-  it("uses a single supplementary glyph for the icon", () => {
-    expect(ICON).toBe("\u{F0A1E}");
-    expect([...ICON]).toHaveLength(1);
   });
 });
 
@@ -135,19 +96,5 @@ describe("isWithinProject", () => {
     expect(isWithinProject(null, "/repo")).toBe(false);
     expect(isWithinProject("/repo/app", undefined)).toBe(false);
     expect(isWithinProject("/repo/app", null)).toBe(false);
-  });
-});
-
-describe("projectRootFrom", () => {
-  it("resolves the project root from a plugin module", () => {
-    expect(projectRootFrom("file:///repo/plugins/context/dist/tui.tsx")).toBe("/repo");
-    expect(projectRootFrom("file:///repo/plugins/context/src/index.tsx")).toBe("/repo");
-  });
-
-  it("returns null for node_modules and malformed URLs", () => {
-    expect(
-      projectRootFrom("file:///repo/node_modules/@raulmoracode/opencode-context/dist/tui.tsx"),
-    ).toBeNull();
-    expect(projectRootFrom("not a url")).toBeNull();
   });
 });

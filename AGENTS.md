@@ -4,8 +4,8 @@
 
 This repository is a pnpm workspace of OpenCode plugins. Each directory under `plugins/`
 is an independent package with its own `package.json`, `README.md`, `AGENTS.md` and its
-source entrypoints (`src/index.ts`, `src/index.tsx` and/or `gui/init.ts`). Shared runtime
-code lives in `packages/core`.
+source entrypoints (`src/index.ts` and/or `gui/init.ts`). Shared runtime code lives in
+`packages/core`.
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the workspace layout or the plugin
 loading model. Read [CONTRIBUTING.md](CONTRIBUTING.md) before preparing a change.
@@ -22,8 +22,6 @@ loading model. Read [CONTRIBUTING.md](CONTRIBUTING.md) before preparing a change
 - Run `pnpm check` before opening a pull request. If a check cannot run, say so.
 - Use pnpm. Do not run npm or yarn installs in this repository.
 - Keep plugin packages independent. Do not import one plugin from another.
-- TUI plugins are copied, not bundled. Keep them self-contained; they must not import
-  `packages/core`.
 - Put shared dependency versions in the `catalog` section of `pnpm-workspace.yaml`, not in
   individual package manifests.
 - Do not bypass `minimumReleaseAge`. Add an exclusion only with a concrete reason.
@@ -43,6 +41,7 @@ pnpm check
 ```
 
 `pnpm check` runs lint, typecheck, tests, the Desktop GUI bundle check and the plugin
-build. `opencode plugin list` should show all configured plugins. Editing a loaded plugin
-needs `pnpm build` and `opencode reload` (or `/reload`); adding a new plugin directory
-needs a service restart.
+build. `opencode plugin list` should show all configured plugins. Editing a loaded server
+plugin needs `pnpm build` and `opencode reload`; Desktop reloads GUI source on save or
+from Settings › Extensions › Plugins. Adding a new plugin directory needs a service
+restart.
