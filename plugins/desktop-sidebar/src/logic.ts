@@ -539,11 +539,15 @@ export function issueUrl(repo: string, number: number): string {
   return `https://github.com/${repo}/issues/${number}`;
 }
 
+export function isMergedPullRequest(pullRequest: PullRequestInfo | null | undefined): boolean {
+  return pullRequest?.state === "MERGED";
+}
+
 /** A merged pull request is no longer active on its branch in the GitHub panel. */
 export function visiblePullRequest(
   pullRequest: PullRequestInfo | null | undefined,
 ): PullRequestInfo | null {
-  if (!pullRequest || pullRequest.state === "MERGED") {
+  if (!pullRequest || isMergedPullRequest(pullRequest)) {
     return null;
   }
   return pullRequest;

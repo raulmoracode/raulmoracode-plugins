@@ -17,6 +17,7 @@ import {
   formatMoney,
   githubActionLinks,
   hiddenSkills,
+  isMergedPullRequest,
   isRecord,
   issueUrl,
   issueViewArgs,
@@ -512,10 +513,11 @@ export default plugin.defineWindow((ctx) => {
 
           const branch = directory && branches.has(directory) ? branches.get(directory) : undefined;
           const repo = directory && repos.has(directory) ? repos.get(directory) : undefined;
-          const pullRequest = visiblePullRequest(
-            directory && branch ? (pullRequests.get(`${directory}\0${branch}`) ?? null) : null,
-          );
-          const issueNumber = parseIssueNumber(branch);
+          const cachedPullRequest =
+            directory && branch ? (pullRequests.get(`${directory}\0${branch}`) ?? null) : null;
+          const mergedPullRequest = isMergedPullRequest(cachedPullRequest);
+          const pullRequest = visiblePullRequest(cachedPullRequest);
+          const issueNumber = mergedPullRequest ? null : parseIssueNumber(branch);
           const issueLink =
             issueNumber !== null && typeof repo === "string" ? issueUrl(repo, issueNumber) : null;
           const { pullRequestUrl: pullRequestAction, issueUrl: issueAction } = githubActionLinks(
@@ -723,34 +725,38 @@ export default plugin.defineWindow((ctx) => {
                   selectable: true,
                 }),
               ]),
-              ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
-                ui.text("Pull request", { size: 12, color: "text-weak" }),
-                ...(pullRequestTitle
-                  ? [
-                      ui.text(pullRequestTitle, {
-                        size: 11,
-                        color: "text-muted",
-                        truncate: true,
-                        grow: 1,
-                      }),
-                    ]
-                  : []),
-                ui.text(pullRequestText, { size: 12 }),
-              ]),
-              ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
-                ui.text("Issue", { size: 12, color: "text-weak" }),
-                ...(issueInfo?.title
-                  ? [
-                      ui.text(issueInfo.title, {
-                        size: 11,
-                        color: "text-muted",
-                        truncate: true,
-                        grow: 1,
-                      }),
-                    ]
-                  : []),
-                ui.text(issueLabel, { size: 12 }),
-              ]),
+              ...(mergedPullRequest
+                ? []
+                : [
+                    ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
+                      ui.text("Pull request", { size: 12, color: "text-weak" }),
+                      ...(pullRequestTitle
+                        ? [
+                            ui.text(pullRequestTitle, {
+                              size: 11,
+                              color: "text-muted",
+                              truncate: true,
+                              grow: 1,
+                            }),
+                          ]
+                        : []),
+                      ui.text(pullRequestText, { size: 12 }),
+                    ]),
+                    ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
+                      ui.text("Issue", { size: 12, color: "text-weak" }),
+                      ...(issueInfo?.title
+                        ? [
+                            ui.text(issueInfo.title, {
+                              size: 11,
+                              color: "text-muted",
+                              truncate: true,
+                              grow: 1,
+                            }),
+                          ]
+                        : []),
+                      ui.text(issueLabel, { size: 12 }),
+                    ]),
+                  ]),
               ...(pullRequest
                 ? [
                     ui.row({ w: "full", gap: 12, justify: "between" }, [
@@ -779,20 +785,24 @@ export default plugin.defineWindow((ctx) => {
                     ]),
                   ]
                 : []),
-              ui.row({ w: "full", gap: 12, justify: "between", align: "start", mt: 4 }, [
-                ui.text("PR tags", { size: 12, color: "text-weak" }),
-                ui.row(
-                  { gap: 4, wrap: true, justify: "end", grow: 1 },
-                  renderTags("pr", pullRequestTags),
-                ),
-              ]),
-              ui.row({ w: "full", gap: 12, justify: "between", align: "start" }, [
-                ui.text("Issue tags", { size: 12, color: "text-weak" }),
-                ui.row(
-                  { gap: 4, wrap: true, justify: "end", grow: 1 },
-                  renderTags("issue", issueTags),
-                ),
-              ]),
+              ...(mergedPullRequest
+                ? []
+                : [
+                    ui.row({ w: "full", gap: 12, justify: "between", align: "start", mt: 4 }, [
+                      ui.text("PR tags", { size: 12, color: "text-weak" }),
+                      ui.row(
+                        { gap: 4, wrap: true, justify: "end", grow: 1 },
+                        renderTags("pr", pullRequestTags),
+                      ),
+                    ]),
+                    ui.row({ w: "full", gap: 12, justify: "between", align: "start" }, [
+                      ui.text("Issue tags", { size: 12, color: "text-weak" }),
+                      ui.row(
+                        { gap: 4, wrap: true, justify: "end", grow: 1 },
+                        renderTags("issue", issueTags),
+                      ),
+                    ]),
+                  ]),
               ...(pullRequestAction
                 ? [
                     ui.button({

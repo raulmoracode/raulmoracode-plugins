@@ -14,6 +14,7 @@ import {
   formatMoney,
   githubActionLinks,
   hiddenSkills,
+  isMergedPullRequest,
   labelTextColor,
   mergeStatusLabel,
   mergeStatusTone,
@@ -405,6 +406,10 @@ describe("branch helpers", () => {
     const merged = parsePullRequest(
       JSON.stringify([{ url: "https://github.com/owner/repo/pull/1", state: "MERGED" }]),
     );
+    expect(isMergedPullRequest(open)).toBe(false);
+    expect(isMergedPullRequest(closed)).toBe(false);
+    expect(isMergedPullRequest(merged)).toBe(true);
+    expect(isMergedPullRequest(null)).toBe(false);
     expect(visiblePullRequest(open)).toEqual(open);
     expect(visiblePullRequest(closed)).toEqual(closed);
     expect(visiblePullRequest(merged)).toBeNull();

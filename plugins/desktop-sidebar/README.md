@@ -16,7 +16,8 @@ clicking cards.
   the current branch has a pull request or a linked issue, an `Open pull request` or
   `Open issue` button opens it in the browser using the local `icons/pull-request.svg`
   and `icons/issue.svg` icons. Buttons are hidden when there is no active branch or the
-  matching link does not exist. A merged pull request is treated as absent on its branch.
+  matching link does not exist. A merged pull request clears its PR and linked issue rows,
+  tags and action buttons, leaving only the branch row and the open pull request cards.
 - Pull requests: the repository's other open pull requests listed as simple title cards
   below the GitHub section, hiding the current branch's PR card, with loading, empty,
   error and refresh states. Clicking a card runs `gh pr checkout <number>` to switch to
