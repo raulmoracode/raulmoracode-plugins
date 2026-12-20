@@ -27,6 +27,8 @@ copying shared tooling into every project that uses it.
 ├── package.json                   # workspace scripts and shared dev tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
 ├── tsconfig.base.json             # shared TypeScript compiler options
+├── types/
+│   └── desktop-gui.d.ts           # ambient Desktop GUI runtime declarations
 ├── ARCHITECTURE.md
 ├── CONTRIBUTING.md
 └── README.md
@@ -320,9 +322,10 @@ sessions outside its own location.
 
 Biome is the formatter and linter. `pnpm lint` checks the repository, `pnpm lint:fix`
 applies safe fixes and `pnpm format` rewrites formatting. `pnpm typecheck` checks the
-workspace, `pnpm test` runs the Vitest suite, `pnpm check:gui` bundles every
-`plugins/*/gui/init.ts` with esbuild for the browser without writing output, and
-`pnpm build` bundles the plugins. `pnpm check` runs all five.
+workspace including `plugins/*/gui` against `types/desktop-gui.d.ts`, `pnpm test` runs
+the Vitest suite, `pnpm check:gui` bundles every `plugins/*/gui/init.ts` with esbuild
+for the browser without writing output, and `pnpm build` bundles the plugins.
+`pnpm check` runs all five.
 
 `.node-version` pins the Node version used locally and in CI. `.editorconfig` and
 `.vscode/settings.json` keep editors aligned with the same rules.

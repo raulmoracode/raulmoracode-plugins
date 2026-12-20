@@ -9,9 +9,9 @@ export default plugin.defineWindow((ctx) => {
   const System = ctx.GetService("System");
   const Toast = ctx.GetService("Toast");
   const changed = ctx.CreateSignal();
-  const busy = new Set();
+  const busy = new Set<string>();
 
-  async function run(program, args, cwd) {
+  async function run(program: string, args: readonly string[], cwd: string) {
     try {
       return await Process.RunAsync({
         program,
@@ -24,7 +24,7 @@ export default plugin.defineWindow((ctx) => {
     }
   }
 
-  async function resolveRepositoryUrl(directory) {
+  async function resolveRepositoryUrl(directory: string): Promise<string | null> {
     const remote = await run("git", ["remote", "get-url", "origin"], directory);
     if (remote?.ok) {
       const url = parseRemoteUrl(remote.stdout);
@@ -40,7 +40,7 @@ export default plugin.defineWindow((ctx) => {
     return null;
   }
 
-  async function openRepository(targetKey, directory) {
+  async function openRepository(targetKey: string, directory: string) {
     if (busy.has(targetKey)) {
       return;
     }

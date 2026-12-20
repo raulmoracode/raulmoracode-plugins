@@ -2,13 +2,13 @@ import plugin from "@opencode/plugin";
 import ui from "@opencode/ui";
 import { formatError, inspectLinks } from "../src/logic.ts";
 
-const ICONS_BY_URL = {
+const ICONS_BY_URL: Readonly<Record<string, string>> = {
   "https://raulmoracode.github.io/raulmoracode-skills/catalogue.html": "book",
   "https://opencode.ai/console": "opencode",
   "https://github.com/raulmoracode": "person",
 };
 
-function iconFor(url) {
+function iconFor(url: string): string {
   return ICONS_BY_URL[url] ?? "arrow-up-right";
 }
 

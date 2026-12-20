@@ -142,6 +142,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- Desktop GUI entries (`plugins/*/gui`) are included in each GUI package's strict
+  TypeScript check through the shared ambient Desktop runtime declarations in
+  `types/desktop-gui.d.ts`, so `pnpm typecheck` covers GUI code and `pnpm check:gui`
+  still validates the bundles.
 - The `repository` Desktop button uses the provided repository icon in `icons/github.svg`.
 - The `desktop-sidebar` README documents the `ignore` and `showOrchestrator` options.
 - `usage` redacts underscore-prefixed token/secret keys and Basic/Bearer authorization
