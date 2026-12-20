@@ -12,13 +12,15 @@ clicking cards.
   turn stops until a new turn starts; `ignore` and `showOrchestrator` options apply.
 - GitHub: branch, pull request number/state/title, checks summary, merge/review status,
   change size, commits ahead/behind the base branch, issue number/state/title and
-  separate `PR tags` and `Issue tags` rows rendered in their GitHub label colors. When a
-  pull request is selected from the `Pull requests` panel, the GitHub section loads that
-  pull request's details instead of the current branch's PR and shows its head/base
-  branch (`PR branch`). Action
-  buttons open the pull request (or open GitHub's
-  compare page to create one when no PR is selected or exists) and the linked issue using
-  the local `icons/pull-request.svg` and `icons/issue.svg` icons.
+  separate `PR tags` and `Issue tags` rows rendered in their GitHub label colors. Action
+  buttons open the pull request (or open GitHub's compare page to create one when none
+  exists) and the linked issue using the local `icons/pull-request.svg` and
+  `icons/issue.svg` icons.
+- Pull requests: the repository's open pull requests listed as simple title cards below
+  the GitHub section, with loading, empty, error and refresh states. Clicking a card runs
+  `gh pr checkout <number>` to switch to that pull request's branch and refreshes the
+  branch and GitHub details so the GitHub section shows that branch's information; the
+  card for the current PR/branch is highlighted.
 
 The panel is selected automatically whenever the session side sidebar opens (the collapsible
 preview sidebar), and stays available as a tab. Direct VS Code, link and Repository action
@@ -31,13 +33,11 @@ buttons come from their own plugins in the sidebar header (`session.panel.end`).
 - Reads pull request metadata (title, draft, mergeability, review decision, checks,
   additions/deletions, files, commits, refs, labels), compares base...head with the GitHub
   compare API for ahead/behind counts and reads issue state/title/labels. For the
-  current branch it uses `gh pr list`; when a pull request is selected from the `Pull
-  requests` panel it reads it with `gh pr view` for the matching repository.
-- Follows the host `Live.Changed` signal from `Contracts.Use` for the
-  `raulmoracode-pull-requests.selection` contract (`Get()`, `Current()` and
-  `Changed.Connect`) to switch the displayed pull request and its linked issue; the
-  provider re-publishes the contract on each selection change. Ignores a selection from
-  another repository and disconnects contract listeners on disposal.
+  current branch it uses `gh pr list`; open pull requests for the cards come from
+  `gh pr list --state open --limit 100 --json number,title,headRefName`.
+- Clicking an open pull request card runs `gh pr checkout <number>` through
+  `Process.RunAsync` with an argument array, reports failures with a toast and refreshes
+  the branch, repository, PR, issue and card data on success.
 - Follows skill events (`session.skill.activated`, `session.execution.started`,
   `session.execution.succeeded`) and `vcs.branch.updated`.
 - A small loop watches `Layout.RegionOpen` so a closed→open transition selects this panel

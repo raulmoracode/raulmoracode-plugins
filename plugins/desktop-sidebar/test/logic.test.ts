@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addSkill,
   aggregateUsage,
+  checkoutPullRequestArgs,
   checkStatusTone,
   compareArgs,
   compareUrl,
@@ -17,21 +18,20 @@ import {
   mergeStatusLabel,
   mergeStatusTone,
   messageTokens,
+  openPullRequestsArgs,
   parseCompare,
   parseIssueInfo,
   parseIssueNumber,
   parseLabelColor,
   parseLabels,
+  parseOpenPullRequests,
   parsePullRequest,
-  parsePullRequestView,
   parseRemoteUrl,
   parseRepoJson,
-  parseSelectedPullRequest,
   pullRequestArgs,
   pullRequestLabel,
   pullRequestRepo,
   seedFromMessages,
-  selectedPullRequestArgs,
   sessionContextTokens,
   sessionUsageTokens,
   summarizeChecks,
@@ -231,51 +231,36 @@ describe("branch helpers", () => {
     expect(pullRequestArgs("feat/70-desktop-sidebar")).toContain(
       "number,url,state,labels,title,isDraft,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,commits,baseRefName,headRefName",
     );
-    expect(selectedPullRequestArgs("owner/repo", 71)).toEqual([
+    expect(openPullRequestsArgs()).toEqual([
       "pr",
-      "view",
-      "71",
-      "--repo",
-      "owner/repo",
+      "list",
+      "--state",
+      "open",
+      "--limit",
+      "100",
       "--json",
-      "number,url,state,labels,title,isDraft,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,commits,baseRefName,headRefName",
+      "number,title,headRefName",
     ]);
+    expect(checkoutPullRequestArgs(71)).toEqual(["pr", "checkout", "71"]);
     expect(
-      parsePullRequestView(
-        JSON.stringify({
-          url: "https://github.com/owner/repo/pull/71",
-          state: "OPEN",
-          title: "Selected PR",
-          labels: [{ name: "type:feat", color: "a2eeef" }],
-        }),
+      parseOpenPullRequests(
+        JSON.stringify([
+          { number: 71, title: " Open PR ", headRefName: " feat/71-card " },
+          { number: 72, headRefName: "fix/72" },
+          { number: 71, title: "Duplicate" },
+          { number: 0, title: "Invalid" },
+          { number: "73", title: "Invalid" },
+          null,
+        ]),
       ),
-    ).toEqual({
-      number: 71,
-      url: "https://github.com/owner/repo/pull/71",
-      state: "OPEN",
-      title: "Selected PR",
-      isDraft: false,
-      mergeable: "UNKNOWN",
-      reviewDecision: "",
-      checks: { total: 0, passed: 0, failed: 0, pending: 0 },
-      additions: 0,
-      deletions: 0,
-      changedFiles: 0,
-      commitCount: 0,
-      baseRefName: "",
-      headRefName: "",
-      aheadBy: null,
-      behindBy: null,
-      labels: [{ name: "type:feat", color: "#a2eeef" }],
-    });
-    expect(parsePullRequestView("[]")).toBeNull();
-    expect(parsePullRequestView("not json")).toBeNull();
-    expect(
-      parseSelectedPullRequest({ repo: "owner/repo", number: 71, title: " Selected PR " }),
-    ).toEqual({ repo: "owner/repo", number: 71, title: "Selected PR" });
-    expect(parseSelectedPullRequest({ repo: "not-a-repo", number: 71 })).toBeNull();
-    expect(parseSelectedPullRequest({ repo: "owner/repo", number: 0 })).toBeNull();
-    expect(parseSelectedPullRequest(null)).toBeNull();
+    ).toEqual([
+      { number: 71, title: "Open PR", headRefName: "feat/71-card" },
+      { number: 72, title: "#72", headRefName: "fix/72" },
+    ]);
+    expect(parseOpenPullRequests("[]")).toEqual([]);
+    expect(parseOpenPullRequests("{}")).toBeNull();
+    expect(parseOpenPullRequests("not json")).toBeNull();
+    expect(parseOpenPullRequests(null)).toBeNull();
     expect(parseCompare('{"ahead_by":11,"behind_by":2}')).toEqual({ aheadBy: 11, behindBy: 2 });
     expect(parseCompare('{"ahead_by":"11"}')).toBeNull();
   });

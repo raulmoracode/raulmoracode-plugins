@@ -1,7 +1,0 @@
-id = "raulmoracode-pull-requests"
-name = "Pull requests"
-version = "0.1.0"
-contract = "1.22"
-description = "Lists open pull requests as cards and shows the selected one in the Desktop sidebar"
-entry = "gui/init.ts"
-capabilities = ["process"]
