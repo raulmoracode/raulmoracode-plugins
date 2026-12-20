@@ -1,8 +1,10 @@
 import { Plugin } from "@opencode/plugin";
 import {
   hasLoadedSkill,
+  locationScope,
   MUTATING_TOOLS,
   matchGlob,
+  recordDiagnostic,
   registerPluginOptions,
   relativeToolPaths,
   SkillCatalog,
@@ -65,11 +67,20 @@ export default Plugin.define({
   id: PLUGIN_ID,
   async setup(ctx) {
     const options = (ctx.options ?? {}) as PathOptions;
+    const scope = locationScope(ctx);
     const mode = options.mode === "block" ? "block" : "warn";
+    if (options.mode !== undefined && options.mode !== "warn" && options.mode !== "block") {
+      recordDiagnostic(
+        PLUGIN_ID,
+        'Discarded invalid option "mode" (expected "warn" or "block"); using "warn".',
+        undefined,
+        scope,
+      );
+    }
     const { rules, invalidRules } = normalizeRules(options.rules);
-    const catalog = new SkillCatalog(ctx);
+    const catalog = new SkillCatalog(ctx, PLUGIN_ID);
 
-    registerPluginOptions(PLUGIN_ID, { mode, rules, invalidRules });
+    registerPluginOptions(PLUGIN_ID, { mode, rules, invalidRules }, scope);
 
     async function warn(sessionID: string, message: string): Promise<void> {
       try {
@@ -78,8 +89,9 @@ export default Plugin.define({
           key: "plugin.path.warning",
           value: message,
         });
-      } catch {
+      } catch (error) {
         // A warning must never block a write by itself.
+        recordDiagnostic(PLUGIN_ID, "Could not store path warning instruction", error, scope);
       }
     }
 

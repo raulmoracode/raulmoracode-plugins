@@ -13,7 +13,8 @@ Code from the session sidebar header with one click.
   `open -a "Visual Studio Code" <path>` when the CLI is missing, rejects or fails,
   passing arguments in an array.
 - Shows an error toast when the folder cannot be resolved, including a relative session
-  directory, or the launch fails.
+  directory or a non-POSIX path, or the launch fails. Only absolute POSIX paths starting
+  with `/` are accepted; Windows drive paths and UNC paths are rejected.
 - Holds a per-session busy guard so repeated clicks do not launch several windows; the
   button is disabled while a launch is in flight and the guard is always released.
 

@@ -1,4 +1,10 @@
-import { registerPluginOptions, resetPluginOptions } from "@raulmoracode/opencode-core";
+import {
+  locationScope,
+  recordDiagnostic,
+  registerPluginOptions,
+  resetDiagnostics,
+  resetPluginOptions,
+} from "@raulmoracode/opencode-core";
 import { createMockContext } from "@raulmoracode/opencode-core/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 import plugin from "../src/index";
@@ -41,6 +47,7 @@ async function runDoctor(mock: ReturnType<typeof createMock>): Promise<string> {
 describe("doctor plugin", () => {
   beforeEach(() => {
     resetPluginOptions();
+    resetDiagnostics();
   });
 
   it("reports a healthy catalog", async () => {
@@ -55,11 +62,14 @@ describe("doctor plugin", () => {
   });
 
   it("reports a path rule with an unknown skill", async () => {
-    registerPluginOptions("raulmoracode.path", {
-      rules: [{ glob: "**/*.kicad_pcb", skill: "missing" }],
-    });
+    const mock = createMock();
+    registerPluginOptions(
+      "raulmoracode.path",
+      { rules: [{ glob: "**/*.kicad_pcb", skill: "missing" }] },
+      locationScope(mock.ctx),
+    );
 
-    const report = await runDoctor(createMock());
+    const report = await runDoctor(mock);
     expect(report).toContain("references unknown skill missing");
   });
 
@@ -108,20 +118,82 @@ describe("doctor plugin", () => {
   });
 
   it("reports invalid path rules registered by the path plugin", async () => {
-    registerPluginOptions("raulmoracode.path", {
-      rules: [],
-      invalidRules: ["Path rule #1 is invalid: expected an object."],
-    });
+    const mock = createMock();
+    registerPluginOptions(
+      "raulmoracode.path",
+      {
+        rules: [],
+        invalidRules: ["Path rule #1 is invalid: expected an object."],
+      },
+      locationScope(mock.ctx),
+    );
 
-    const report = await runDoctor(createMock());
+    const report = await runDoctor(mock);
     expect(report).toContain("Path rule #1 is invalid: expected an object.");
   });
 
   it("reports the normalized policy mode", async () => {
-    registerPluginOptions("raulmoracode.policy", { mode: "block" });
+    const mock = createMock();
+    registerPluginOptions("raulmoracode.policy", { mode: "block" }, locationScope(mock.ctx));
+
+    const report = await runDoctor(mock);
+    expect(report).toContain("Policy mode: block.");
+  });
+
+  it("reports discarded option diagnostics from other plugins", async () => {
+    const mock = createMock();
+    recordDiagnostic(
+      "raulmoracode.policy",
+      'Discarded invalid option "mode" (expected "warn" or "block"); using "warn".',
+      undefined,
+      locationScope(mock.ctx),
+    );
+
+    const report = await runDoctor(mock);
+    expect(report).toContain(
+      '[warn] raulmoracode.policy: Discarded invalid option "mode" (expected "warn" or "block"); using "warn".',
+    );
+  });
+
+  it("reports discarded requiredSkills entries from its own options", async () => {
+    const report = await runDoctor(
+      createMock(undefined, { requiredSkills: ["raulmoracode-mode", 42] }),
+    );
+    expect(report).toContain("[warn] raulmoracode.doctor: Discarded 1 non-string");
+  });
+
+  it("reports recorded advisory diagnostics with their count", async () => {
+    const mock = createMock();
+    const scope = locationScope(mock.ctx);
+    recordDiagnostic("raulmoracode.git", "Could not store the git reminder", undefined, scope);
+    recordDiagnostic("raulmoracode.git", "Could not store the git reminder", undefined, scope);
+
+    const report = await runDoctor(mock);
+    expect(report).toContain("[warn] raulmoracode.git: Could not store the git reminder (2 times)");
+  });
+
+  it("does not report diagnostics recorded for a different location", async () => {
+    recordDiagnostic(
+      "raulmoracode.git",
+      "from another location",
+      undefined,
+      locationScope({ location: { directory: "/other" } }),
+    );
 
     const report = await runDoctor(createMock());
-    expect(report).toContain("Policy mode: block.");
+    expect(report).not.toContain("from another location");
+  });
+
+  it("ignores options registered for a different location", async () => {
+    const mock = createMock();
+    registerPluginOptions(
+      "raulmoracode.policy",
+      { mode: "block" },
+      locationScope({ location: { directory: "/other" } }),
+    );
+
+    const report = await runDoctor(mock);
+    expect(report).not.toContain("Policy mode: block.");
   });
 
   it("never throws when sending the report fails", async () => {

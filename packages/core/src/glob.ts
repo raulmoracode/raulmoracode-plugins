@@ -46,7 +46,3 @@ export function globToRegExp(pattern: string): RegExp {
 export function matchGlob(filePath: string, pattern: string): boolean {
   return globToRegExp(pattern).test(normalizeGlobPath(filePath));
 }
-
-export function matchAnyGlob(filePath: string, patterns: readonly string[]): boolean {
-  return patterns.some((pattern) => matchGlob(filePath, pattern));
-}

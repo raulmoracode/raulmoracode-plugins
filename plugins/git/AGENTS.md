@@ -24,7 +24,9 @@ This plugin adds a persistent git policy reminder and gates shell commands:
 - Read-only means the parser says read-only. Do not guess from the subcommand string.
 - A destructive command requires both `git-workflow` and `git-safe`.
 - The reminder uses `ctx.session.instructions.entry.put` once per session; mark it as
-  reminded only after the write succeeds so a transient failure retries.
+  reminded only after the write succeeds so a transient failure retries. Record failed
+  reminder writes and discarded non-boolean option values with `recordDiagnostic` using
+  `locationScope(ctx)`; keep the fallback behavior.
 - Errors must name the command kind and subcommand (for example `git commit`), the missing
   skill and the next action; never interpolate raw command arguments that may contain
   credentials.

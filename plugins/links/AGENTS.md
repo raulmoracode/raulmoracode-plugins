@@ -25,7 +25,9 @@ session sidebar header (`session.panel.end`). Each click opens its URL with
 - Accept only absolute `http:` and `https:` URLs. Reject credentials, other schemes and
   malformed values; never open a `javascript:` or `file:` URL.
 - Keep `options.links` normalization in `src/logic.ts` and unit tested: invalid entries
-  dropped, duplicate URLs dropped, label limit 60, at most 10 links.
+  dropped, duplicate URLs dropped, label limit 60, at most 10 links. `inspectLinks` must
+  describe every discarded entry and the GUI must show a warning toast rather than dropping
+  invalid options silently; Desktop-only options are outside the server `/doctor` process.
 - An absent `links` option keeps the three defaults (Skills catalogue, OpenCode console,
   GitHub profile); an explicit empty array hides the buttons.
 - Use `System.OpenExternal` with the validated URL and show an error toast when opening

@@ -4,7 +4,6 @@ import {
   getSkillID,
   mentionsSkill,
   prefixTextFields,
-  relativeToolPath,
   relativeToolPaths,
 } from "../src/tool-input";
 
@@ -17,8 +16,8 @@ describe("tool input", () => {
   });
 
   it("resolves relative paths against the project directory", () => {
-    expect(relativeToolPath({ path: "src/index.ts" }, "/repo")).toBe("src/index.ts");
-    expect(relativeToolPath({ path: "/repo/src/index.ts" }, "/repo")).toBe("src/index.ts");
+    expect(relativeToolPaths({ path: "src/index.ts" }, "/repo")).toEqual(["src/index.ts"]);
+    expect(relativeToolPaths({ path: "/repo/src/index.ts" }, "/repo")).toEqual(["src/index.ts"]);
   });
 
   it("reads skill ids", () => {

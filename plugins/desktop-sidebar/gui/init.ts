@@ -2,8 +2,9 @@ import plugin from "@opencode/plugin";
 import ui from "@opencode/ui";
 import {
   hiddenSkills,
+  inspectIgnore,
+  inspectShowOrchestrator,
   isRecord,
-  parseIgnore,
   refreshDirectoriesForVisibleSidebar,
 } from "../src/logic.ts";
 import type { GitHubController } from "./github";
@@ -24,7 +25,19 @@ export default plugin.defineWindow((ctx) => {
   const System = ctx.GetService("System");
   const Toast = ctx.GetService("Toast");
   const options = isRecord(ctx.options) ? ctx.options : {};
-  const ignore = hiddenSkills(parseIgnore(options.ignore), options.showOrchestrator === true);
+  const ignoreInspection = inspectIgnore(options.ignore);
+  const showInspection = inspectShowOrchestrator(options.showOrchestrator);
+  const ignore = hiddenSkills(ignoreInspection.ignore, showInspection.showOrchestrator);
+  const optionDiagnostics = [...ignoreInspection.diagnostics, ...showInspection.diagnostics];
+  if (optionDiagnostics.length > 0) {
+    const shown = optionDiagnostics.slice(0, 3).join(" ");
+    const extra = optionDiagnostics.length > 3 ? ` (+${optionDiagnostics.length - 3} more)` : "";
+    Toast.Show({
+      title: "Sidebar",
+      description: `${shown}${extra}`,
+      variant: "default",
+    });
+  }
   const changed = ctx.CreateSignal();
 
   let disposed = false;
