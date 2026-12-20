@@ -117,5 +117,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   restart needed for a new plugin directory, and the CI/release check set.
 - Documentation now matches the current plugin configuration schema, package entrypoints
   and shipped plugin behavior.
+- The `vscode` Desktop plugin uses the provided local Visual Studio Code logo in
+  `icons/vscode.svg`.
 
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main
