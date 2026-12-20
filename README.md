@@ -81,8 +81,12 @@ each package's `README.md`.
      "files": ["dist"],
      "license": "MIT",
      "scripts": { "typecheck": "tsc --project tsconfig.json" },
-     "dependencies": { "@opencode/plugin": "catalog:" },
-     "devDependencies": { "@raulmoracode/opencode-core": "workspace:*" }
+     "peerDependencies": { "@opencode/plugin": "catalog:" },
+     "peerDependenciesMeta": { "@opencode/plugin": { "optional": true } },
+     "devDependencies": {
+       "@opencode/plugin": "catalog:",
+       "@raulmoracode/opencode-core": "workspace:*"
+     }
    }
    ```
 

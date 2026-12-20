@@ -281,9 +281,11 @@ and GUI code.
 - `minimumReleaseAge: 1440` delays newly published versions by one day as a supply-chain
   safeguard.
 - TypeScript and Node types are root development dependencies. Server plugins declare
-  the OpenCode plugin SDK because it is part of that package's public surface; OpenCode
-  provides the runtime copy. Desktop GUI-only packages rely on the Desktop runtime and
-  declare no SDK dependency.
+  the OpenCode plugin SDK (`@opencode/plugin`) as an optional peer dependency, with a
+  matching dev dependency for typecheck and build; OpenCode provides the runtime copy,
+  and the optional peer keeps npm/pnpm from installing the SDK tree for consumers.
+  `packages/core` declares the same shape because it imports SDK types. Desktop GUI-only
+  packages rely on the Desktop runtime and declare no SDK dependency.
 - The root package stays private. Plugin packages can be published independently.
 
 ## Shared core
