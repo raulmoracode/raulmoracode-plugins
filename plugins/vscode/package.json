@@ -1,36 +1,20 @@
 {
   "name": "@raulmoracode/opencode-vscode",
   "version": "0.1.0",
-  "description": "OpenCode TUI sidebar plugin that opens the session folder in VS Code",
+  "description": "OpenCode Desktop plugin that opens the session folder in Visual Studio Code",
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./dist/index.js",
-    "./tui": "./dist/tui.tsx",
     "./gui-experimental": "./plugin.toml"
   },
   "files": [
-    "dist",
+    "plugin.toml",
     "icons",
     "gui",
-    "plugin.toml",
     "src/logic.ts",
     "README.md"
   ],
   "scripts": {
     "typecheck": "tsc --project tsconfig.json"
-  },
-  "dependencies": {
-    "@opencode/plugin": "catalog:"
-  },
-  "peerDependencies": {
-    "@opentui/core": "catalog:",
-    "@opentui/solid": "catalog:",
-    "solid-js": "catalog:"
-  },
-  "devDependencies": {
-    "@opentui/core": "catalog:",
-    "@opentui/solid": "catalog:",
-    "solid-js": "catalog:"
   }
 }

@@ -65,11 +65,10 @@ without extra clicks.
   refreshes, ignores stale results from older refreshes, and does not overwrite known-good
   values with transient failures. Clicking a card whose branch is already current still
   refreshes its data.
-- Follow the same skills rules as the TUI plugin: per-session state, reset by turn/user
-  message (return unchanged when there is no user message), seed from completed skill tool
-  parts, persist the seeded state, and respect `ignore`/`showOrchestrator`. Unlike the
-  TUI, keep the latest turn's list visible after the turn stops so the sidebar does not go
-  blank while idle.
+- Keep skills state per session, reset by turn/user message (return unchanged when there
+  is no user message), seed from completed skill tool parts, persist the seeded state,
+  and respect `ignore`/`showOrchestrator`. Keep the latest turn's list visible after the
+  turn stops so the sidebar does not go blank while idle.
 - Never log prompts, file content, URLs or credentials.
 
 ## Testing
@@ -77,6 +76,7 @@ without extra clicks.
 ```sh
 pnpm --filter @raulmoracode/opencode-desktop-sidebar typecheck
 pnpm test
+pnpm check:gui
 pnpm build
 opencode plugin list
 ```

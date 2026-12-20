@@ -44,20 +44,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `usage` plugin with a local skill/error log and a `/usage` summary.
 - `git` plugin requiring `git-workflow` for git changes and `git-safe` for destructive
   operations.
-- `context` TUI plugin showing the context bar, window and session cost in the sidebar.
-- `tokens` TUI plugin with session token totals, cost and a per-model breakdown.
-- `vscode` TUI plugin that opens the session folder in Visual Studio Code.
-- `links` TUI plugin with a configurable column of external-link buttons.
-- `repository` TUI plugin that opens the current project repository in the browser.
-- `skills` TUI plugin listing the skills activated for the current chat turn.
-- `branch` TUI plugin showing the current branch with PR and issue links.
-- TUI plugin support in the build: `exports["./tui"]` is copied to `dist/tui.tsx` without
-  bundling, with catalog entries for `solid-js`, `@opentui/core` and `@opentui/solid`.
-- `branch` TUI plugin shows a merge glyph for a merged pull request, a closed glyph for a
-  closed one, and a check glyph for a closed issue.
-- `vscode` TUI plugin renders a bordered accent button with the Visual Studio Code icon,
-  a hover state and an opening label, and is listed below the context and tokens blocks
-  and above the branch block.
+
+### Removed
+
+- The terminal-sidebar plugins (`context`, `tokens`, `skills`, `branch`) and
+  terminal-sidebar entrypoints were removed; all plugins now target OpenCode Desktop only.
 
 ### Fixed
 
@@ -78,23 +69,6 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `doctor` reports invalid path rules and never throws if sending the report fails.
 - Composition parsing now rejects malformed syntax/values and ignores YAML outside
   `## Composition`; catalog reads deduplicate, validate responses and fail open.
-- TUI sidebar plugins fail closed when the session directory or loaded project root is
-  unknown, normalize `.` and `..` before project scoping, and make their clickable
-  controls focusable with `Return`/`Space` activation.
-- `tokens` TUI plugin stores its open state per session under `view:<sessionID>`.
-- `branch` TUI plugin caches only successful results, refreshes on `vcs.branch.updated`
-  and `session.execution.succeeded`, clears stale state before loading and ignores stale
-  responses.
-- `repository` TUI plugin rejects Windows drive paths before SCP remote parsing, so
-  `C:/...` paths are not misread as a host named `c`.
-- `vscode`, `links` and `repository` TUI launchers time out and kill stuck child
-  processes, clear busy state in `finally`, show generic launch errors, and `vscode`
-  rejects relative subpaths that escape the session directory.
-- `skills` TUI plugin resets its list on `session.execution.started` and resets turns
-  when the latest user message has no string `id`.
-- `context` TUI plugin clamps negative money formatting to `$0.00`.
-- `repository` README now documents the error toast for a missing session folder and the
-  warning toasts for a missing remote or platform opener.
 - The `vscode` Desktop button falls back to `open -a "Visual Studio Code"` when the `code`
   CLI rejects or fails, and tolerates missing process output fields instead of throwing.
 - The `desktop-sidebar` plugin retries missing branch/repository data, queues refreshes
@@ -119,15 +93,6 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   commands.
 - `policy` blocks a second orchestrator regardless of which orchestrator loaded first.
 - `doctor` detects malformed `## Composition` blocks regardless of heading case.
-- TUI plugins expose a no-op server entrypoint; without it OpenCode rejected the package
-  and the sidebar stayed empty.
-- `skills` TUI plugin reads skill tool calls from assistant messages, scopes the list to
-  the current turn and shows it only while the session is running, so it reflects the
-  skills in use instead of accumulating a history.
-- `skills` TUI plugin hides the `raulmoracode-mode` orchestrator by default; set
-  `showOrchestrator: true` to show it.
-- TUI sidebar plugins render only in sessions from the project that loaded them, so
-  switching projects no longer shows another project's sidebar widgets.
 - `policy` now honors the orchestrator `max-depth` and supports a `maxDepth` override.
 - The release workflow runs the test suite before publishing.
 
@@ -135,9 +100,6 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - Session-store reads no longer create entries or refresh idle expiry; pending skill
   reservations are released when a gate rejects or `execute.after` settles.
-- `vscode` TUI plugin probes the `code` CLI asynchronously instead of blocking with
-  `spawnSync`, and `context` TUI plugin keeps threshold and usage-selection math in its
-  tested logic module.
 - The `desktop-sidebar` plugin persists seeded skill state, resets it on a new user turn,
   and no longer overrides a user-selected panel on the first sidebar observation after a
   hot reload.
@@ -146,17 +108,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The `desktop-sidebar` GitHub panel only shows the `Open pull request` and `Open issue`
   buttons when the active branch has the matching link; the `Create pull request` and
   `No linked issue` placeholders were removed.
-- TUI and Desktop sidebar skill lists show skill names without the leading `→` marker.
-- TUI plugins load from their package entries in `.opencode/opencode.json`; the
-  `.opencode/plugins/**` wrapper packages were removed so the same entry serves the
-  server, TUI and Desktop GUI parts without duplicate plugins.
-- The `links` column sits directly below the VS Code action, with no gap between the
-  sidebar blocks.
-- The fixed-link `catalogue`, `console` and `github` TUI plugins were consolidated into
-  the configurable `links` plugin.
-- `branch` TUI plugin uses distinct Nerd Font glyphs for the branch, pull request and
-  issue, with a `BR`/`PR`/`MG`/`CL`/`#`/`OK` text fallback.
-- Documentation now matches the 16-plugin suite, the esbuild bundle step, the service
+- The `desktop-sidebar` skill list shows skill names without the leading `→` marker.
+- Documentation now matches the 12-plugin suite, the esbuild bundle step, the service
   restart needed for a new plugin directory, and the CI/release check set.
 - Documentation now matches the current plugin configuration schema, package entrypoints
   and shipped plugin behavior.
