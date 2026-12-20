@@ -10,6 +10,8 @@ import {
   githubActionLinks,
   isMergedPullRequest,
   isPullRequestQueryUnavailable,
+  issueUrl,
+  issueViewArgs,
   labelTextColor,
   mergeStatusLabel,
   mergeStatusTone,
@@ -159,6 +161,16 @@ describe("branch helpers", () => {
     expect(pullRequestRepo("https://example.com/owner/repo/pull/71")).toBeNull();
     expect(pullRequestRepo("https://github.com/../repo/pull/71")).toBeNull();
     expect(pullRequestRepo("https://github.com/owner/../pull/71")).toBeNull();
+    expect(issueUrl("owner/repo", 12)).toBe("https://github.com/owner/repo/issues/12");
+    expect(issueViewArgs("owner/repo", 12)).toEqual([
+      "issue",
+      "view",
+      "12",
+      "--repo",
+      "owner/repo",
+      "--json",
+      "state,labels,title",
+    ]);
     expect(compareArgs("owner/repo", "main", "feat/70-desktop-sidebar")).toEqual([
       "api",
       "repos/owner/repo/compare/main...feat%2F70-desktop-sidebar",
