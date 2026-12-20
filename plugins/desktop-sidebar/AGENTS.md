@@ -39,7 +39,8 @@ without extra clicks.
   wrapping within the row instead of truncating; show checks (`✓ N/N`, `× N failing`,
   `… N pending`), merge/review status, change size and commits ahead/behind when a PR
   exists. Issue state must render as loading/unknown when not known, never as `open`;
-  failed branch/PR queries must not render as `detached`/`None` when avoidable.
+  failed branch/PR queries must not render as `detached`/`None` when avoidable. A failed
+  branch query marks the Pull request, Merge, Checks and Commits rows `Unavailable`.
 - Parse GitHub remotes with credentials stripped, SSH/git ports dropped, nested paths
   rejected, and `.git` matched case-insensitively; validate `githubActionLinks` as
   credential-free GitHub `http`/`https` PR/issue URLs before `System.OpenExternal`.

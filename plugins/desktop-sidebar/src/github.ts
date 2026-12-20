@@ -497,6 +497,13 @@ export function checkStatusTone(checks: CheckSummary): StatusTone {
   return "success";
 }
 
+export function isPullRequestQueryUnavailable(
+  branchFailed: boolean,
+  pullRequestFailed: boolean,
+): boolean {
+  return branchFailed || pullRequestFailed;
+}
+
 export function pullRequestLabel(pullRequest: PullRequestInfo | null, failed = false): string {
   if (!pullRequest) {
     return failed ? "Unavailable" : "None";
