@@ -1,0 +1,20 @@
+{
+  "name": "@raulmoracode/opencode-terminal",
+  "version": "0.1.0",
+  "description": "OpenCode Desktop plugin that opens the session folder in Terminal",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./gui-experimental": "./plugin.toml"
+  },
+  "files": [
+    "plugin.toml",
+    "icons",
+    "gui",
+    "src/logic.ts",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  }
+}

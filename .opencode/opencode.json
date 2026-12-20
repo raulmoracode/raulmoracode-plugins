@@ -7,6 +7,7 @@
     "../plugins/doctor",
     "../plugins/usage",
     "../plugins/git",
+    "../plugins/terminal",
     "../plugins/vscode",
     "../plugins/links",
     "../plugins/pull-requests",

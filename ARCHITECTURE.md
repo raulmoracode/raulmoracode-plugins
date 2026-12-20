@@ -47,6 +47,7 @@ This repository uses the explicit path in `.opencode/opencode.json`:
     "../plugins/doctor",
     "../plugins/usage",
     "../plugins/git",
+    "../plugins/terminal",
     "../plugins/vscode",
     "../plugins/links",
     "../plugins/pull-requests",
@@ -61,11 +62,11 @@ The paths are relative to the config file, so `.opencode/opencode.json` resolves
 `plugins/*` directories at the repository root. Keep `require` first: it owns the
 prompt/context approval. Keep `doctor` after `policy` and `path` so it can read the
 options they register during setup. The remaining server and Desktop GUI packages follow
-`doctor` in this order: `usage`, `git`, `vscode`, `links`, `pull-requests`, `issues`,
-`repository`, `desktop-sidebar`. Desktop sidebar-header buttons sort by their GUI slot
-`order` values (VS Code 30, Links 40, Pull requests 48, Issues 49, Repository 50). Each
-package ships either a server part or a Desktop GUI part; one config entry loads the part
-it declares.
+`doctor` in this order: `usage`, `git`, `terminal`, `vscode`, `links`, `pull-requests`,
+`issues`, `repository`, `desktop-sidebar`. Desktop sidebar-header buttons sort by their
+GUI slot `order` values (Terminal 20, VS Code 30, Links 40, Pull requests 48, Issues 49,
+Repository 50). Each package ships either a server part or a Desktop GUI part; one config
+entry loads the part it declares.
 
 For each server plugin, OpenCode:
 
@@ -86,8 +87,8 @@ root, with `entry = "gui/init.ts"`. Desktop loads GUI plugins from the active lo
 project `opencode.json(c)` after approval, compiles the TypeScript entry directly and
 reads no files outside the plugin folder. A GUI part therefore imports pure logic from
 `../src/logic.ts`, which must stay free of Node built-ins and `Intl` (the Desktop plugin
-runtime is not Node). Six packages export `"./gui-experimental"`: `vscode`, `links`,
-`pull-requests`, `issues`, `repository` and `desktop-sidebar`. Pure logic lives in
+runtime is not Node). Seven packages export `"./gui-experimental"`: `terminal`, `vscode`,
+`links`, `pull-requests`, `issues`, `repository` and `desktop-sidebar`. Pure logic lives in
 `src/logic.ts` (unit tested in `test/logic.test.ts`); `desktop-sidebar` splits its helpers
 into section modules under `src/` re-exported through `src/logic.ts` and tested per
 section. The GUI code stays self-contained in its plugin folder because Desktop reads
@@ -99,12 +100,12 @@ for the other open pull requests stacked together, and selects it automatically 
 sidebar opens so the info is visible without extra clicks. The current branch's PR is
 shown in GitHub and omitted from the cards; clicking another card runs `gh pr checkout`
 for that pull request so the current branch changes and the GitHub section refreshes for
-it. VS Code, Links, Pull requests, Issues and Repository contribute direct action buttons
-in `session.panel.end` (the sidebar header after the tabs), sorted by their GUI slot
-`order` values (30, 40, 48, 49 and 50), so one click launches the action instead of
-opening a nested panel or menu. Each `plugin.toml` declares only the capabilities it
-needs (`process` for VS Code, repository, pull requests, issues and the sidebar; none for
-links).
+it. Terminal, VS Code, Links, Pull requests, Issues and Repository contribute direct
+action buttons in `session.panel.end` (the sidebar header after the tabs), sorted by their
+GUI slot `order` values (20, 30, 40, 48, 49 and 50), so one click launches the action
+instead of opening a nested panel or menu. Each `plugin.toml` declares only the
+capabilities it needs (`process` for Terminal, VS Code, repository, pull requests, issues
+and the sidebar; none for links).
 
 Editing a loaded plugin's source requires `pnpm build` and `opencode reload` for server
 parts. Desktop reloads GUI source on save or from Settings › Extensions › Plugins. Adding
@@ -199,6 +200,19 @@ file content or credentials.
 git is allowed by default; mutating git and `gh` commands require `git-workflow`; destructive
 commands also require `git-safe`. The parser lives in `packages/core` and handles `git -C`,
 chained commands and common `gh` namespaces. It is a guardrail, not a security boundary.
+
+## terminal
+
+`plugins/terminal` is a Desktop GUI-only plugin. It contributes a direct terminal icon
+button (`icons/terminal.svg`) to the Desktop session sidebar header (`session.panel.end`),
+in slot order 20, immediately to the left of the VS Code button. Clicking it opens the
+session folder in a new iTerm2 window (default profile, then `cd <quoted path>`) with
+AppleScript via `osascript`, falling back to macOS Terminal with `open -a Terminal
+<path>`, through `Process.RunAsync` and a 10-second timeout; it shows an error toast when
+the folder is missing or both launches fail. It declares the `process` capability and
+holds a per-session
+busy guard while launching. Target path resolution, launch arguments and error formatting
+are pure functions in `src/logic.ts`, unit tested in `test/logic.test.ts`.
 
 ## vscode
 

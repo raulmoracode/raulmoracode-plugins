@@ -46,6 +46,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `git` plugin requiring `git-workflow` for git changes and `git-safe` for destructive
   operations.
 - The `repository` Desktop plugin ships its local GitHub icon in `icons/github.svg`.
+- The `terminal` Desktop plugin opens the session folder in a new iTerm2 window, falling
+  back to macOS Terminal, from a direct sidebar-header button placed before VS Code.
 
 ### Removed
 
@@ -118,7 +120,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The `desktop-sidebar` `PR tags` and `Issue tags` rows show the local `icons/tag.svg`
   icon beside their labels.
 - The `pull-requests` Desktop plugin uses the local GitHub pull-request icon.
-- Documentation now matches the 12-plugin suite, the esbuild bundle step, the service
+- Documentation now matches the 13-plugin suite, the esbuild bundle step, the service
   restart needed for a new plugin directory, and the CI/release check set.
 - Documentation now matches the current plugin configuration schema, package entrypoints
   and shipped plugin behavior.
