@@ -45,6 +45,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `usage` plugin with a local skill/error log and a `/usage` summary.
 - `git` plugin requiring `git-workflow` for git changes and `git-safe` for destructive
   operations.
+- The `repository` Desktop plugin ships its local GitHub icon in `icons/github.svg`.
 
 ### Removed
 
