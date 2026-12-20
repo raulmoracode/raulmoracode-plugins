@@ -42,6 +42,7 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-`pnpm check` runs lint, typecheck, tests and the plugin build. `opencode plugin list` should
-show all configured plugins. Editing a loaded plugin needs `pnpm build` and `opencode reload`
-(or `/reload`); adding a new plugin directory needs a service restart.
+`pnpm check` runs lint, typecheck, tests, the Desktop GUI bundle check and the plugin
+build. `opencode plugin list` should show all configured plugins. Editing a loaded plugin
+needs `pnpm build` and `opencode reload` (or `/reload`); adding a new plugin directory
+needs a service restart.

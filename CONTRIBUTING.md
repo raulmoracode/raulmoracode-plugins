@@ -42,10 +42,11 @@ Run the repository checks before opening a pull request:
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm check:gui
 pnpm build
 ```
 
-`pnpm check` runs all four. Biome uses the shared `biome.json`; run `pnpm lint:fix` to
+`pnpm check` runs all five. Biome uses the shared `biome.json`; run `pnpm lint:fix` to
 apply safe fixes.
 
 ## Adding a plugin
@@ -123,9 +124,9 @@ Releases are driven by a `v*` tag. Before tagging:
 1. Update `CHANGELOG.md` and the affected package versions.
 2. Run `pnpm check`.
 3. Tag the merge commit and push the tag.
-4. The release workflow runs the same lint, typecheck and test checks and publishes the
-   public plugin packages to npm using the `NPM_TOKEN` repository secret. The private
-   `packages/core` is bundled into each plugin and is not published.
+4. The release workflow runs `pnpm check` (lint, typecheck, tests, GUI check and build)
+   and publishes the public plugin packages to npm using the `NPM_TOKEN` repository
+   secret. The private `packages/core` is bundled into each plugin and is not published.
 
 Do not tag a commit that has not passed CI. A manual dispatch of the release workflow is
 available for a deliberate re-run, but it publishes the current package versions.

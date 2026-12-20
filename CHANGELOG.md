@@ -86,6 +86,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- `pnpm check` now includes the Desktop GUI bundle check (`pnpm check:gui`), CI runs the
+  GUI check and build, and the release workflow runs `pnpm check` before publishing.
 - The `desktop-sidebar` GitHub panel only shows the `Open pull request` and `Open issue`
   buttons when the active branch has the matching link; the `Create pull request` and
   `No linked issue` placeholders were removed.
