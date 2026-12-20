@@ -74,6 +74,27 @@ header (`session.panel.end`).
 - Declares the `process` capability for git/gh launches; GUI code avoids Node built-ins
   and `Intl`.
 
+## Options
+
+```json
+{
+  "plugins": [
+    {
+      "package": "../plugins/desktop-sidebar",
+      "options": {
+        "ignore": ["code"],
+        "showOrchestrator": true
+      }
+    }
+  ]
+}
+```
+
+- `ignore` (`string[]`, default `[]`): skill names to hide from the Skills section.
+  Entries are trimmed and deduplicated; non-string and empty entries are ignored.
+- `showOrchestrator` (`boolean`, default `false`): when `true`, includes the
+  `raulmoracode-mode` orchestrator in the Skills section; otherwise it is hidden.
+
 ## Package
 
 - Name: `@raulmoracode/opencode-desktop-sidebar`

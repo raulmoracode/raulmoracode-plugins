@@ -127,6 +127,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- The `desktop-sidebar` README documents the `ignore` and `showOrchestrator` options.
 - `usage` redacts underscore-prefixed token/secret keys and Basic/Bearer authorization
   values in recorded tool errors.
 - The `desktop-sidebar` GitHub details show pull request and issue titles in bold with
