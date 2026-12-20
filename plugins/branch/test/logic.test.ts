@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  type CacheOutcome,
+  createLoaderCache,
   formatBranchLabel,
   iconSet,
   issueUrl,
@@ -19,6 +21,7 @@ import {
   parseRepoJson,
   projectRootFrom,
   pullRequestArgs,
+  sameDirectory,
 } from "../src/logic";
 
 describe("parseIssueNumber", () => {
@@ -208,6 +211,125 @@ describe("command output parsing", () => {
   });
 });
 
+describe("createLoaderCache", () => {
+  it("caches successful results and deduplicates concurrent loads", async () => {
+    const cache = createLoaderCache<string | null>();
+    let calls = 0;
+    let release: (outcome: CacheOutcome<string | null>) => void = () => {};
+    const loader = () => {
+      calls += 1;
+      return new Promise<CacheOutcome<string | null>>((resolve) => {
+        release = resolve;
+      });
+    };
+
+    const first = cache.load("key", loader);
+    const second = cache.load("key", loader);
+    expect(calls).toBe(1);
+    release({ value: "owner/repo", cacheable: true });
+
+    await expect(first).resolves.toBe("owner/repo");
+    await expect(second).resolves.toBe("owner/repo");
+    await expect(cache.load("key", loader)).resolves.toBe("owner/repo");
+    expect(calls).toBe(1);
+  });
+
+  it("does not cache failures and retries on the next load", async () => {
+    const cache = createLoaderCache<string | null>();
+    let calls = 0;
+
+    await expect(
+      cache.load("key", async () => {
+        calls += 1;
+        return { value: null, cacheable: false };
+      }),
+    ).resolves.toBeNull();
+    await expect(
+      cache.load("key", async () => {
+        calls += 1;
+        return { value: "owner/repo", cacheable: true };
+      }),
+    ).resolves.toBe("owner/repo");
+    expect(calls).toBe(2);
+  });
+
+  it("caches a successful empty result separately from a failure", async () => {
+    const cache = createLoaderCache<string | null>();
+    let calls = 0;
+    const loader = async () => {
+      calls += 1;
+      return { value: null, cacheable: true };
+    };
+
+    await expect(cache.load("key", loader)).resolves.toBeNull();
+    await expect(cache.load("key", loader)).resolves.toBeNull();
+    expect(calls).toBe(1);
+  });
+
+  it("does not cache rejected loads", async () => {
+    const cache = createLoaderCache<string | null>();
+    let calls = 0;
+
+    await expect(
+      cache.load("key", async () => {
+        calls += 1;
+        throw new Error("boom");
+      }),
+    ).rejects.toThrow("boom");
+    await expect(
+      cache.load("key", async () => {
+        calls += 1;
+        return { value: "ok", cacheable: true };
+      }),
+    ).resolves.toBe("ok");
+    expect(calls).toBe(2);
+  });
+
+  it("clears cached values on invalidate", async () => {
+    const cache = createLoaderCache<string | null>();
+    let calls = 0;
+    const loader = async () => {
+      calls += 1;
+      return { value: `value-${calls}`, cacheable: true };
+    };
+
+    await expect(cache.load("key", loader)).resolves.toBe("value-1");
+    cache.invalidate();
+    await expect(cache.load("key", loader)).resolves.toBe("value-2");
+  });
+
+  it("discards stale pending results after invalidation", async () => {
+    const cache = createLoaderCache<string | null>();
+    const resolvers: Array<(outcome: CacheOutcome<string | null>) => void> = [];
+    const loader = () =>
+      new Promise<CacheOutcome<string | null>>((resolve) => {
+        resolvers.push(resolve);
+      });
+
+    const first = cache.load("key", loader);
+    cache.invalidate();
+    const second = cache.load("key", loader);
+    expect(resolvers).toHaveLength(2);
+
+    resolvers[0]?.({ value: "old", cacheable: true });
+    await expect(first).resolves.toBe("old");
+    resolvers[1]?.({ value: "new", cacheable: true });
+    await expect(second).resolves.toBe("new");
+
+    await expect(cache.load("key", loader)).resolves.toBe("new");
+    expect(resolvers).toHaveLength(2);
+  });
+});
+
+describe("sameDirectory", () => {
+  it("compares normalized directories", () => {
+    expect(sameDirectory("/repo/", "/repo")).toBe(true);
+    expect(sameDirectory("C:\\repo\\app", "C:/repo/app")).toBe(true);
+    expect(sameDirectory("/repo", "/repo/other")).toBe(false);
+    expect(sameDirectory("/repo", undefined)).toBe(false);
+  });
+});
+
 describe("isWithinProject", () => {
   it("accepts the project root and its descendants", () => {
     expect(isWithinProject("/repo", "/repo")).toBe(true);
@@ -227,6 +349,17 @@ describe("isWithinProject", () => {
     expect(isWithinProject(undefined, "/repo")).toBe(false);
     expect(isWithinProject("", "/repo")).toBe(false);
     expect(isWithinProject("/repo", "")).toBe(false);
+  });
+
+  it("rejects traversal outside the project and missing roots", () => {
+    expect(isWithinProject("/repo/../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../app", "/repo")).toBe(true);
+    expect(isWithinProject("C:\\repo\\..\\other", "C:\\repo")).toBe(false);
+    expect(isWithinProject("../repo", "/repo")).toBe(false);
+    expect(isWithinProject(null, "/repo")).toBe(false);
+    expect(isWithinProject("/repo/app", undefined)).toBe(false);
+    expect(isWithinProject("/repo/app", null)).toBe(false);
   });
 });
 

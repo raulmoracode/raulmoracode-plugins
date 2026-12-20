@@ -9,9 +9,12 @@ OpenCode TUI sidebar plugin that shows context usage for the current session.
 
 ## Scope
 
-The block only renders for sessions whose directory is the project that loaded the
-plugin. The TUI keeps plugin registrations for the process lifetime, so this check stops
-the widget leaking into sessions from another project.
+The block only renders when the session directory and the plugin's project root are both
+known and the session directory is the project or inside it. Paths are normalized first,
+so `.` and `..` cannot escape the project; unknown directories and roots (for example a
+`node_modules` install) render nothing. The TUI keeps plugin registrations for the
+process lifetime, so this check stops the widget leaking into sessions from another
+project.
 
 ## How it works
 
@@ -19,6 +22,7 @@ the widget leaking into sessions from another project.
 - Token count: `input + output + reasoning + cache.read + cache.write`.
 - Context window comes from the active provider and model metadata.
 - Bar color: theme accent below 70%, warning at 70%, error at 90%.
+- Session cost is clamped at zero, so a negative value formats as `$0.00`.
 
 ## Install
 

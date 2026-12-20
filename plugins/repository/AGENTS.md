@@ -19,8 +19,9 @@ the web page of the repository that contains the current session folder.
 - Keep the no-op server entrypoint. OpenCode rejects a package with no server or GUI
   entrypoint before it reads `./tui`.
 - Scope the sidebar contribution to the project that loaded the plugin: render nothing
-  when the session's `location.directory` is outside it. The TUI keeps the registration
-  for the process lifetime.
+  when the session's `location.directory` or the plugin's project root is unknown or
+  outside the project. Resolve `.` and `..` before comparing paths. The TUI keeps the
+  registration for the process lifetime.
 - Keep the plugin self-contained. Do not import `packages/core` or another plugin: the
   build copies `src/` to `dist/`, and a relative core import would reach the runtime
   loader raw.
@@ -38,16 +39,20 @@ the web page of the repository that contains the current session folder.
 - Keep `marginTop={-1}` on the root box. The sidebar content column uses a one-row gap;
   the negative margin cancels it so the button sits directly under the previous block,
   which is the GitHub profile action in this workspace.
-- Launch with `spawn` and an argument array. Never build a shell command or interpolate
-  the URL into a string.
+- Launch with `spawn` and an argument array under a bounded timeout; kill and reject a
+  launch that exceeds it and clear the busy guard in `finally`. Never build a shell
+  command or interpolate the URL into a string.
 - Keep the platform opener and error formatting in `src/logic.ts`; keep command probing
   and toasts in the view.
 - Use `context.theme` colors, never hardcoded colors.
 - Do not log URLs, prompts, file content or credentials.
-- Show `context.ui.toast.show(...)` when the folder or remote cannot be resolved, when the
-  platform has no opener, or when the launch fails; do not swallow the failure.
+- Show an error toast with generic text when the folder cannot be resolved or the launch
+  fails, and a warning toast when the remote or platform opener is unavailable. Do not
+  swallow failures or show a raw `error.message`.
 - Do not do filesystem or network work in `setup`; resolution happens only on click.
 - Keep the per-session busy guard so a double click cannot start two launches.
+- Keep the button focusable and activatable with `Return` or `Space` as well as mouse
+  clicks.
 
 - Desktop invariants:
   - In Desktop, contribute a direct repository icon button to `session.panel.end`; resolve the repository from the session directory with `git`/`gh` through `Process.RunAsync` and open it with `System.OpenExternal`. Never open a nested panel/menu and never log URLs or credentials.

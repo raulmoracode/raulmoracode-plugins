@@ -239,23 +239,125 @@ export function parseRepoJson(output: unknown): string | null {
   return typeof repo === "string" && GITHUB_REPO.test(repo) ? repo : null;
 }
 
+export interface CacheOutcome<T> {
+  readonly value: T;
+  readonly cacheable: boolean;
+}
+
+export interface LoaderCache<T> {
+  load(key: string, loader: () => Promise<CacheOutcome<T>>): Promise<T>;
+  invalidate(): void;
+}
+
+export function createLoaderCache<T>(): LoaderCache<T> {
+  const values = new Map<string, T>();
+  const pending = new Map<string, Promise<T>>();
+  let generation = 0;
+
+  return {
+    load(key, loader) {
+      if (values.has(key)) {
+        return Promise.resolve(values.get(key) as T);
+      }
+
+      const existing = pending.get(key);
+      if (existing) {
+        return existing;
+      }
+
+      const requestGeneration = generation;
+      let loaded: Promise<CacheOutcome<T>>;
+      try {
+        loaded = Promise.resolve(loader());
+      } catch (error) {
+        return Promise.reject(error);
+      }
+
+      let request: Promise<T>;
+      request = loaded
+        .then((result) => {
+          if (pending.get(key) === request) {
+            pending.delete(key);
+          }
+          if (requestGeneration === generation && result.cacheable) {
+            values.set(key, result.value);
+          }
+          return result.value;
+        })
+        .catch((error: unknown) => {
+          if (pending.get(key) === request) {
+            pending.delete(key);
+          }
+          throw error;
+        });
+
+      pending.set(key, request);
+      return request;
+    },
+
+    invalidate() {
+      generation += 1;
+      values.clear();
+      pending.clear();
+    },
+  };
+}
+
+export function sameDirectory(left: unknown, right: unknown): boolean {
+  const first = normalizeProjectPath(left);
+  const second = normalizeProjectPath(right);
+  return first !== null && second !== null && first === second;
+}
+
 /**
  * True when `directory` is the project root or a directory inside it.
  * The TUI keeps a plugin registered for the whole process, so every sidebar
  * contribution has to decide whether the current session belongs to its project.
  */
-export function isWithinProject(directory: unknown, projectDirectory: string): boolean {
-  if (typeof directory !== "string" || directory.length === 0) {
-    return false;
-  }
-
+export function isWithinProject(directory: unknown, projectDirectory: unknown): boolean {
   const path = normalizeProjectPath(directory);
   const root = normalizeProjectPath(projectDirectory);
-  return root.length > 0 && (path === root || path.startsWith(`${root}/`));
+  return path !== null && root !== null && (path === root || path.startsWith(`${root}/`));
 }
 
-function normalizeProjectPath(value: string): string {
-  return value.replace(/\\/g, "/").replace(/\/+$/, "");
+function normalizeProjectPath(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const trimmed = value.trim().replace(/\\/g, "/");
+  if (!trimmed) {
+    return null;
+  }
+
+  let prefix = "";
+  let rest = trimmed;
+  const drive = /^([A-Za-z]):(?:\/|$)/.exec(trimmed);
+  if (drive) {
+    prefix = `${drive[1].toLowerCase()}:/`;
+    rest = trimmed.slice(drive[0].length);
+  } else if (trimmed.startsWith("/")) {
+    prefix = "/";
+    rest = trimmed.replace(/^\/+/, "");
+  } else {
+    return null;
+  }
+
+  const stack: string[] = [];
+  for (const segment of rest.split("/")) {
+    if (!segment || segment === ".") {
+      continue;
+    }
+    if (segment === "..") {
+      if (stack.length > 0) {
+        stack.pop();
+      }
+      continue;
+    }
+    stack.push(segment);
+  }
+
+  return `${prefix}${stack.join("/")}`;
 }
 
 /**

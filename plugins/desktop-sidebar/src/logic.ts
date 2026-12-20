@@ -306,21 +306,23 @@ export function seedFromMessages(state: SkillsState, messages: unknown): SkillsS
     }
   }
 
+  if (userIndex < 0) {
+    return state;
+  }
+
   let next = state;
-  if (userIndex >= 0) {
-    const user = list[userIndex];
-    const turnID = isRecord(user) && typeof user.id === "string" ? user.id : undefined;
-    if (turnID !== undefined) {
-      if (next.turnID === undefined) {
-        next = { ...next, turnID };
-      } else if (next.turnID !== turnID) {
-        next = { ...emptyState(), turnID };
-      }
+  const user = list[userIndex];
+  const turnID = isRecord(user) && typeof user.id === "string" ? user.id : undefined;
+  if (turnID !== undefined) {
+    if (next.turnID === undefined) {
+      next = { ...next, turnID };
+    } else if (next.turnID !== turnID) {
+      next = { ...emptyState(), turnID };
     }
-    if (isRecord(user) && Array.isArray(user.skills)) {
-      for (const skill of user.skills) {
-        next = addSkill(next, skill);
-      }
+  }
+  if (isRecord(user) && Array.isArray(user.skills)) {
+    for (const skill of user.skills) {
+      next = addSkill(next, skill);
     }
   }
   for (let index = userIndex + 1; index < list.length; index++) {
@@ -493,9 +495,10 @@ export function labelTextColor(color: string | null): string {
 const ISSUE_BRANCH = /^[a-z][a-z0-9-]*\/(\d+)-[a-z0-9][a-z0-9._-]*$/;
 const GITHUB_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const GITHUB_PR_URL = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/pull\/(\d+)$/;
-const SSH_REMOTE = /^git@github\.com:([^/\s]+)\/([^/\s]+)$/;
-const SSH_URL_REMOTE = /^ssh:\/\/git@github\.com\/([^/\s]+)\/([^/\s]+)$/;
-const HTTPS_REMOTE = /^https?:\/\/github\.com\/([^/\s]+)\/([^/\s]+)$/;
+const SCHEME_REMOTE = /^(?:git\+)?(https?|ssh|git):\/\/(?:[^@/]+@)?([^/]+)\/(.+)$/i;
+const SCP_REMOTE = /^(?:[^@/]+@)?github\.com:(.+)$/i;
+const GITHUB_PULL_PATH = /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/pull\/[1-9]\d*$/;
+const GITHUB_ISSUE_PATH = /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/issues\/[1-9]\d*$/;
 
 export function parseIssueNumber(branch: unknown): number | null {
   if (typeof branch !== "string") {
@@ -515,24 +518,49 @@ function cleanRepo(owner: string, name: string): string | null {
   return GITHUB_REPO.test(repo) ? repo : null;
 }
 
+function normalizeRepoPath(rawPath: string): string | null {
+  const path = rawPath
+    .replace(/[?#].*$/, "")
+    .replace(/\/+$/, "")
+    .replace(/\.git$/i, "")
+    .replace(/^\/+/, "");
+  const segments = path.split("/").filter(Boolean);
+  if (segments.length !== 2) {
+    return null;
+  }
+  if (segments.some((segment) => segment === "." || segment === ".." || /\s|\\/.test(segment))) {
+    return null;
+  }
+  return cleanRepo(segments[0], segments[1]);
+}
+
 export function parseRemoteUrl(remote: unknown): string | null {
   if (typeof remote !== "string") {
     return null;
   }
-  const value = remote.trim().replace(/\/+$/, "");
-  const ssh = SSH_REMOTE.exec(value);
-  if (ssh) {
-    return cleanRepo(ssh[1], ssh[2]);
+  const value = remote.trim();
+  if (!value) {
+    return null;
   }
-  const sshUrl = SSH_URL_REMOTE.exec(value);
-  if (sshUrl) {
-    return cleanRepo(sshUrl[1], sshUrl[2]);
+  const scheme = SCHEME_REMOTE.exec(value);
+  if (scheme) {
+    const protocol = scheme[1]?.toLowerCase();
+    const rawHost = scheme[2]?.toLowerCase();
+    if (!protocol || !rawHost) {
+      return null;
+    }
+    const host =
+      protocol === "https" || protocol === "http" ? rawHost : rawHost.replace(/:\d+$/, "");
+    if (host !== "github.com") {
+      return null;
+    }
+    return normalizeRepoPath(scheme[3]);
   }
-  const https = HTTPS_REMOTE.exec(value);
-  if (https) {
-    return cleanRepo(https[1], https[2]);
+  const scp = SCP_REMOTE.exec(value);
+  if (!scp) {
+    return null;
   }
-  return null;
+  return normalizeRepoPath(scp[1]);
 }
 
 export function issueUrl(repo: string, number: number): string {
@@ -558,6 +586,32 @@ export interface GitHubActionLinks {
   readonly issueUrl: string | null;
 }
 
+function validGitHubLink(value: unknown, path: RegExp): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    return null;
+  }
+  if (url.username || url.password) {
+    return null;
+  }
+  if (url.hostname.toLowerCase() !== "github.com" || url.port || url.search || url.hash) {
+    return null;
+  }
+  return path.test(url.pathname) ? trimmed : null;
+}
+
 export function githubActionLinks(
   branch: string | null | undefined,
   pullRequestUrl: string | null | undefined,
@@ -567,10 +621,8 @@ export function githubActionLinks(
     return { pullRequestUrl: null, issueUrl: null };
   }
   return {
-    pullRequestUrl:
-      typeof pullRequestUrl === "string" && pullRequestUrl.length > 0 ? pullRequestUrl : null,
-    issueUrl:
-      typeof linkedIssueUrl === "string" && linkedIssueUrl.length > 0 ? linkedIssueUrl : null,
+    pullRequestUrl: validGitHubLink(pullRequestUrl, GITHUB_PULL_PATH),
+    issueUrl: validGitHubLink(linkedIssueUrl, GITHUB_ISSUE_PATH),
   };
 }
 
@@ -610,6 +662,7 @@ export interface OpenPullRequest {
   readonly number: number;
   readonly title: string;
   readonly headRefName: string;
+  readonly isCrossRepository: boolean;
 }
 
 export function openPullRequestsArgs(): string[] {
@@ -621,7 +674,7 @@ export function openPullRequestsArgs(): string[] {
     "--limit",
     String(MAX_OPEN_PULL_REQUESTS),
     "--json",
-    "number,title,headRefName",
+    "number,title,headRefName,isCrossRepository",
   ];
 }
 
@@ -663,6 +716,7 @@ export function parseOpenPullRequests(output: unknown): OpenPullRequest[] | null
       number,
       title: readString(item.title) ?? `#${number}`,
       headRefName: readString(item.headRefName) ?? "",
+      isCrossRepository: item.isCrossRepository === true,
     });
   }
   return pullRequests;
@@ -677,7 +731,11 @@ export function otherOpenPullRequests(
   return pullRequests.filter(
     (pullRequest) =>
       pullRequest.number !== currentNumber &&
-      !(currentBranch.length > 0 && pullRequest.headRefName === currentBranch),
+      !(
+        !pullRequest.isCrossRepository &&
+        currentBranch.length > 0 &&
+        pullRequest.headRefName === currentBranch
+      ),
   );
 }
 
@@ -904,17 +962,36 @@ export function checkStatusTone(checks: CheckSummary): StatusTone {
   return "success";
 }
 
-export function pullRequestLabel(pullRequest: PullRequestInfo | null): string {
+export function pullRequestLabel(pullRequest: PullRequestInfo | null, failed = false): string {
   if (!pullRequest) {
-    return "None";
+    return failed ? "Unavailable" : "None";
   }
   const draft = pullRequest.state === "OPEN" && pullRequest.isDraft ? " · draft" : "";
   return `#${pullRequest.number} (${pullRequest.state.toLowerCase()}${draft})`;
 }
 
-export function mergeStatusLabel(pullRequest: PullRequestInfo | null): string {
-  if (!pullRequest) {
+export function formatIssueLabel(
+  issueNumber: number | null,
+  issue: IssueInfo | null | undefined,
+): string {
+  if (issueNumber === null) {
     return "None";
+  }
+  if (!issue) {
+    return `#${issueNumber} (loading)`;
+  }
+  if (issue.closed === true) {
+    return `#${issueNumber} (closed)`;
+  }
+  if (issue.closed === false) {
+    return `#${issueNumber} (open)`;
+  }
+  return `#${issueNumber} (unknown)`;
+}
+
+export function mergeStatusLabel(pullRequest: PullRequestInfo | null, failed = false): string {
+  if (!pullRequest) {
+    return failed ? "Unavailable" : "None";
   }
   if (pullRequest.state === "MERGED") {
     return "Merged";

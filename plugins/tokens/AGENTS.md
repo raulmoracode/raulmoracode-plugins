@@ -19,13 +19,18 @@ cost rows (at most 10) when expanded.
 - Keep the no-op server entrypoint. OpenCode rejects a package with no server or GUI
   entrypoint before it reads `./tui`.
 - Scope the sidebar contribution to the project that loaded the plugin: render nothing
-  when the session's `location.directory` is outside it. The TUI keeps the registration
-  for the process lifetime.
+  when the session's `location.directory` or the plugin's project root is unknown or
+  outside the project. Resolve `.` and `..` before comparing paths. The TUI keeps the
+  registration for the process lifetime.
 - Keep the plugin self-contained. Do not import `packages/core` or another plugin: the
   build copies `src/` to `dist/`, and a relative core import would reach the runtime
   loader raw.
 - Pure aggregation, formatting and model-label logic lives in `src/logic.ts` and is
   covered by `test/logic.test.ts`.
+- Scope persisted open state per session with `view:<sessionID>`; never use a global
+  storage key.
+- Make the header focusable and toggle it with `Return` or `Space` as well as mouse
+  clicks.
 - Token totals use `input + output + reasoning + cache.write`; do not add `cache.read`.
 - Use `append: "sidebar.content"`; do not replace the slot.
 - Theme colors come from `context.theme`, never hardcoded.

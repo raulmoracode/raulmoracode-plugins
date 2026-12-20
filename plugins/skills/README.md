@@ -10,11 +10,13 @@ OpenCode TUI sidebar plugin that shows which skills were activated in the curren
 
 ## How it works
 
-- `session.skill.activated` adds a skill as it loads.
+- `session.skill.activated` adds a skill as it loads, and `session.execution.started`
+  resets that session's list for the new turn.
 - The block is visible only while the session is `running`; when the agent stops, it
   disappears instead of leaving a static list behind.
 - The list is scoped to the latest user message: when that message changes, the previous
-  turn's skills are dropped and the list is rebuilt for the new turn.
+  turn's skills are dropped and the list is rebuilt for the new turn. Messages without a
+  string `id` still reset at the next user message.
 - On mount and whenever messages change, it seeds the list from the latest user
   message's prompt-selected skills and every `type: "skill"` message after it.
 - It also reads completed `skill` tool calls from assistant messages, because OpenCode
@@ -26,9 +28,12 @@ OpenCode TUI sidebar plugin that shows which skills were activated in the curren
 
 ## Scope
 
-The block only renders for sessions whose directory is the project that loaded the
-plugin. The TUI keeps plugin registrations for the process lifetime, so this check stops
-the widget leaking into sessions from another project.
+The block only renders when the session directory and the plugin's project root are both
+known and the session directory is the project or inside it. Paths are normalized first,
+so `.` and `..` cannot escape the project; unknown directories and roots (for example a
+`node_modules` install) render nothing. The TUI keeps plugin registrations for the
+process lifetime, so this check stops the widget leaking into sessions from another
+project.
 
 ## Options
 

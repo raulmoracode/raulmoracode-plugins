@@ -29,6 +29,15 @@ describe("parseRemoteUrl", () => {
     expect(parseRemoteUrl("https://user:token@github.com/owner/repo.git")).toBe(
       "https://github.com/owner/repo",
     );
+    expect(parseRemoteUrl("https://user:token@github.com/owner/repo.GIT")).toBe(
+      "https://github.com/owner/repo",
+    );
+    expect(parseRemoteUrl("git+https://github.com/owner/repo.git")).toBe(
+      "https://github.com/owner/repo",
+    );
+    expect(parseRemoteUrl("https://github.com/owner/repo.git?tab=readme#top")).toBe(
+      "https://github.com/owner/repo",
+    );
   });
 
   it("keeps nested GitLab groups and a web port", () => {
@@ -51,6 +60,10 @@ describe("parseRemoteUrl", () => {
     expect(parseRemoteUrl("/Users/me/repo")).toBeNull();
     expect(parseRemoteUrl("../repo")).toBeNull();
     expect(parseRemoteUrl("C:\\repo\\project")).toBeNull();
+    expect(parseRemoteUrl("C:/repo/project")).toBeNull();
+    expect(parseRemoteUrl("c:/repo/project")).toBeNull();
+    expect(parseRemoteUrl("C:/owner/repo.git")).toBeNull();
+    expect(parseRemoteUrl("C:owner/repo")).toBeNull();
     expect(parseRemoteUrl("https://github.com/owner")).toBeNull();
     expect(parseRemoteUrl("not a url")).toBeNull();
     expect(parseRemoteUrl("")).toBeNull();
@@ -68,6 +81,9 @@ describe("parseGhRepoUrl", () => {
 
   it("rejects malformed or missing fields", () => {
     expect(parseGhRepoUrl("not json")).toBeNull();
+    expect(parseGhRepoUrl("[]")).toBeNull();
+    expect(parseGhRepoUrl("null")).toBeNull();
+    expect(parseGhRepoUrl("")).toBeNull();
     expect(parseGhRepoUrl('{"nameWithOwner":"owner/repo"}')).toBeNull();
     expect(parseGhRepoUrl('{"url":42}')).toBeNull();
     expect(parseGhRepoUrl(undefined)).toBeNull();
@@ -142,6 +158,17 @@ describe("isWithinProject", () => {
     expect(isWithinProject(undefined, "/repo")).toBe(false);
     expect(isWithinProject("", "/repo")).toBe(false);
     expect(isWithinProject("/repo", "")).toBe(false);
+  });
+
+  it("rejects traversal outside the project and missing roots", () => {
+    expect(isWithinProject("/repo/../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../app", "/repo")).toBe(true);
+    expect(isWithinProject("C:\\repo\\..\\other", "C:\\repo")).toBe(false);
+    expect(isWithinProject("../repo", "/repo")).toBe(false);
+    expect(isWithinProject(null, "/repo")).toBe(false);
+    expect(isWithinProject("/repo/app", undefined)).toBe(false);
+    expect(isWithinProject("/repo/app", null)).toBe(false);
   });
 });
 

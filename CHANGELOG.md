@@ -12,7 +12,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - OpenCode Desktop GUI parts (`./gui-experimental`): `desktop-sidebar` combines Context
   usage, Session Tokens, Skills and GitHub in one session-sidebar panel that opens
   automatically with the sidebar; `vscode`, `links` and `repository` add direct action
-  buttons to the sidebar header, with local SVG icons for VS Code, book, OpenCode and person;
+  buttons to the sidebar header, with local SVG icons for VS Code, book, OpenCode, person,
+  issue and pull request;
   the GitHub panel also shows pull-request/issue titles, checks, merge/review status,
   change size, commits ahead/behind, the PR/issue number and separate PR/Issue tag rows
   using their GitHub colors.
@@ -55,7 +56,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `branch` TUI plugin shows a merge glyph for a merged pull request, a closed glyph for a
   closed one, and a check glyph for a closed issue.
 - `vscode` TUI plugin renders a bordered accent button with the Visual Studio Code icon,
-  a hover state and an opening label, and is listed above the branch and Context blocks.
+  a hover state and an opening label, and is listed below the context and tokens blocks
+  and above the branch block.
 
 ### Fixed
 
@@ -76,6 +78,34 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `doctor` reports invalid path rules and never throws if sending the report fails.
 - Composition parsing now rejects malformed syntax/values and ignores YAML outside
   `## Composition`; catalog reads deduplicate, validate responses and fail open.
+- TUI sidebar plugins fail closed when the session directory or loaded project root is
+  unknown, normalize `.` and `..` before project scoping, and make their clickable
+  controls focusable with `Return`/`Space` activation.
+- `tokens` TUI plugin stores its open state per session under `view:<sessionID>`.
+- `branch` TUI plugin caches only successful results, refreshes on `vcs.branch.updated`
+  and `session.execution.succeeded`, clears stale state before loading and ignores stale
+  responses.
+- `repository` TUI plugin rejects Windows drive paths before SCP remote parsing, so
+  `C:/...` paths are not misread as a host named `c`.
+- `vscode`, `links` and `repository` TUI launchers time out and kill stuck child
+  processes, clear busy state in `finally`, show generic launch errors, and `vscode`
+  rejects relative subpaths that escape the session directory.
+- `skills` TUI plugin resets its list on `session.execution.started` and resets turns
+  when the latest user message has no string `id`.
+- `context` TUI plugin clamps negative money formatting to `$0.00`.
+- `repository` README now documents the error toast for a missing session folder and the
+  warning toasts for a missing remote or platform opener.
+- The `vscode` Desktop button falls back to `open -a "Visual Studio Code"` when the `code`
+  CLI rejects or fails, and tolerates missing process output fields instead of throwing.
+- The `desktop-sidebar` plugin retries missing branch/repository data, queues refreshes
+  instead of dropping them, ignores stale refresh results, releases loaders and
+  subscriptions on errors or disposal, and keeps the pull-request switch lock through the
+  refresh. It shows loading/unknown issue states and unavailable failed queries instead of
+  `open`/`detached`/`None`, validates GitHub action links before opening them, and does
+  not hide fork pull-request cards by branch name alone.
+- The `desktop-sidebar` GitHub remote parser strips credentialed HTTPS userinfo and SSH
+  ports and matches `.git` case-insensitively; the `issues` and `pull-requests` URL
+  builders reject credential-bearing repository URLs.
 - The `desktop-sidebar` GitHub panel hides its whole section, including the branch row,
   when the current branch's pull request is merged, leaving only the open pull request
   cards.
@@ -105,6 +135,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - Session-store reads no longer create entries or refresh idle expiry; pending skill
   reservations are released when a gate rejects or `execute.after` settles.
+- `vscode` TUI plugin probes the `code` CLI asynchronously instead of blocking with
+  `spawnSync`, and `context` TUI plugin keeps threshold and usage-selection math in its
+  tested logic module.
+- The `desktop-sidebar` plugin persists seeded skill state, resets it on a new user turn,
+  and no longer overrides a user-selected panel on the first sidebar observation after a
+  hot reload.
+- `pnpm check` now includes the Desktop GUI bundle check (`pnpm check:gui`), CI runs the
+  GUI check and build, and the release workflow runs `pnpm check` before publishing.
 - The `desktop-sidebar` GitHub panel only shows the `Open pull request` and `Open issue`
   buttons when the active branch has the matching link; the `Create pull request` and
   `No linked issue` placeholders were removed.
@@ -117,8 +155,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The fixed-link `catalogue`, `console` and `github` TUI plugins were consolidated into
   the configurable `links` plugin.
 - `branch` TUI plugin uses distinct Nerd Font glyphs for the branch, pull request and
-  issue, with a `BR`/`PR`/`#` text fallback.
-- Documentation now matches the six-plugin suite, the esbuild bundle step, the service
+  issue, with a `BR`/`PR`/`MG`/`CL`/`#`/`OK` text fallback.
+- Documentation now matches the 16-plugin suite, the esbuild bundle step, the service
   restart needed for a new plugin directory, and the CI/release check set.
 - Documentation now matches the current plugin configuration schema, package entrypoints
   and shipped plugin behavior.

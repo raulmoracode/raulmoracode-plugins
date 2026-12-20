@@ -18,15 +18,18 @@ skill activated in the current chat turn. The block is hidden when the list is e
 - Keep the no-op server entrypoint. OpenCode rejects a package with no server or GUI
   entrypoint before it reads `./tui`.
 - Scope the sidebar contribution to the project that loaded the plugin: render nothing
-  when the session's `location.directory` is outside it. The TUI keeps the registration
-  for the process lifetime.
+  when the session's `location.directory` or the plugin's project root is unknown or
+  outside the project. Resolve `.` and `..` before comparing paths. The TUI keeps the
+  registration for the process lifetime.
 - Keep the plugin self-contained. Do not import `packages/core` or another plugin: the
   build copies `src/` to `dist/`, and a relative core import would reach the runtime
   loader raw.
 - Use live `session.skill.activated` events for new activations and replay the message
   list on mount and message changes for sessions that already have a turn.
-- Reset the list when the latest user message changes; keep reducer state per session so
-  multiple chats do not bleed into each other.
+- Reset the list on `session.execution.started` and when the latest user message changes;
+  keep reducer state per session so multiple chats do not bleed into each other. When the
+  latest user message has no string `id`, derive the turn key from the user-message count
+  so a new turn still resets while updates within the same turn keep their skills.
 - Store only skill ids and names. Never record prompt text, file content or credentials.
 - The list is per turn, not a history. Rebuild it from the latest user message and drop
   the previous turn's skills when that message changes.

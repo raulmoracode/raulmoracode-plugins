@@ -110,6 +110,36 @@ describe("normalizeLinks", () => {
     expect(normalizeLinks(entries)).toHaveLength(MAX_LINKS);
   });
 
+  it("enforces label and icon length limits", () => {
+    expect(normalizeLinks([{ label: "a".repeat(60), url: "https://example.com/label" }])).toEqual([
+      { label: "a".repeat(60), icon: DEFAULT_ICON, url: "https://example.com/label" },
+    ]);
+    expect(normalizeLinks([{ label: "a".repeat(61), url: "https://example.com/label" }])).toEqual(
+      [],
+    );
+
+    expect(
+      normalizeLinks([{ label: "Icon", icon: "i".repeat(8), url: "https://example.com/icon" }]),
+    ).toEqual([{ label: "Icon", icon: "i".repeat(8), url: "https://example.com/icon" }]);
+    expect(
+      normalizeLinks([{ label: "Icon", icon: "i".repeat(9), url: "https://example.com/icon" }]),
+    ).toEqual([{ label: "Icon", icon: DEFAULT_ICON, url: "https://example.com/icon" }]);
+  });
+
+  it("trims values, ignores non-string labels and icons, and deduplicates normalized URLs", () => {
+    expect(
+      normalizeLinks([
+        { label: "  Docs  ", icon: "  star  ", url: "  https://example.com/docs  " },
+        { label: "Duplicate", url: "https://example.com/docs" },
+        { label: 42, url: "https://example.com/number-label" },
+        { label: "Bad icon", icon: 42, url: "https://example.com/bad-icon" },
+      ]),
+    ).toEqual([
+      { label: "Docs", icon: "star", url: "https://example.com/docs" },
+      { label: "Bad icon", icon: DEFAULT_ICON, url: "https://example.com/bad-icon" },
+    ]);
+  });
+
   it("returns an empty list for a non-array value", () => {
     expect(normalizeLinks("nope")).toEqual([]);
     expect(normalizeLinks(undefined)).toEqual([]);
@@ -172,6 +202,17 @@ describe("isWithinProject", () => {
     expect(isWithinProject(undefined, "/repo")).toBe(false);
     expect(isWithinProject("", "/repo")).toBe(false);
     expect(isWithinProject("/repo", "")).toBe(false);
+  });
+
+  it("rejects traversal outside the project and missing roots", () => {
+    expect(isWithinProject("/repo/../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../app", "/repo")).toBe(true);
+    expect(isWithinProject("C:\\repo\\..\\other", "C:\\repo")).toBe(false);
+    expect(isWithinProject("../repo", "/repo")).toBe(false);
+    expect(isWithinProject(null, "/repo")).toBe(false);
+    expect(isWithinProject("/repo/app", undefined)).toBe(false);
+    expect(isWithinProject("/repo/app", null)).toBe(false);
   });
 });
 

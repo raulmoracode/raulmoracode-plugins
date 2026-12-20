@@ -5,7 +5,6 @@ import { Plugin, usePlugin } from "@opencode/plugin/tui";
 import { TextAttributes } from "@opentui/core";
 import { createSignal } from "solid-js";
 import {
-  formatError,
   ICON,
   isWithinProject,
   LABEL,
@@ -19,6 +18,7 @@ import {
 } from "./logic";
 
 const COMMAND_TIMEOUT_MS = 8_000;
+const LAUNCH_TIMEOUT_MS = 8_000;
 const MAX_OUTPUT_BYTES = 64 * 1024;
 
 const busyBySession = new Map<string, ReturnType<typeof createSignal<boolean>>>();
@@ -72,19 +72,49 @@ async function resolveRepositoryUrl(directory: string): Promise<string | null> {
 
 function launch(plan: LaunchPlan): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(plan.command, plan.args, { stdio: "ignore" });
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let child: ReturnType<typeof spawn>;
 
-    child.once("error", reject);
-    child.once("exit", (code, signal) => {
+    function finish(error?: Error) {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
+      child.removeListener("error", onError);
+      child.removeListener("exit", onExit);
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve();
+    }
+
+    function onError() {
+      finish(new Error("could not open the repository page"));
+    }
+
+    function onExit(code: number | null, signal: NodeJS.Signals | null) {
       if (code === 0) {
-        resolve();
+        finish();
         return;
       }
 
-      reject(
+      finish(
         new Error(signal ? `launch stopped (${signal})` : "could not open the repository page"),
       );
-    });
+    }
+
+    child = spawn(plan.command, plan.args, { stdio: "ignore" });
+    child.once("error", onError);
+    child.once("exit", onExit);
+    timer = setTimeout(() => {
+      child.kill();
+      finish(new Error("launch timed out"));
+    }, LAUNCH_TIMEOUT_MS);
   });
 }
 
@@ -133,10 +163,10 @@ async function openRepository(context: Plugin.Context, sessionID: string) {
     }
 
     await launch(plan);
-  } catch (error) {
+  } catch {
     context.ui.toast.show({
       variant: "error",
-      message: formatError(error),
+      message: "Repository: could not open the project repository",
     });
   } finally {
     setBusy(false);
@@ -151,6 +181,11 @@ function View(props: { sessionID: string }) {
   const accent = () => theme().hue.accent[200];
   const labelColor = () => (busy() ? theme().text.muted : hovered() ? accent() : theme().text.base);
   const borderColor = () => (busy() ? theme().text.muted : accent());
+  const open = () => {
+    if (!busy()) {
+      void openRepository(context, props.sessionID);
+    }
+  };
 
   // Pull the button up by the sidebar column's one-row gap so it sits directly under the
   // previous block, which is the GitHub profile action in this workspace.
@@ -163,11 +198,14 @@ function View(props: { sessionID: string }) {
       borderColor={borderColor()}
       paddingX={1}
       marginTop={-1}
+      focusable={true}
       onMouseOver={() => setHovered(true)}
       onMouseOut={() => setHovered(false)}
-      onMouseDown={() => {
-        if (!busy()) {
-          void openRepository(context, props.sessionID);
+      onMouseDown={open}
+      onKeyDown={(key) => {
+        if (key.name === "return" || key.name === "enter" || key.name === "space") {
+          key.preventDefault();
+          open();
         }
       }}
     >
@@ -187,7 +225,7 @@ export default Plugin.define({
       append: "sidebar.content",
       render: (input) => {
         const directory = context.data.session.get(input.sessionID)?.location.directory;
-        if (directory && projectDirectory && !isWithinProject(directory, projectDirectory)) {
+        if (!isWithinProject(directory, projectDirectory)) {
           return null;
         }
         return <View sessionID={input.sessionID} />;
