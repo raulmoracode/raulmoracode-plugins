@@ -24,7 +24,9 @@ A pnpm workspace of OpenCode plugins.
 ├── commitlint.config.mjs          # commit-msg validation
 ├── packages/core/                 # shared runtime, bundled into each plugin
 ├── plugins/                       # one package per plugin (server, TUI and GUI)
-├── scripts/build.mjs              # esbuild bundles for the plugins
+├── scripts/
+│   ├── build.mjs                  # esbuild bundles for the plugins
+│   └── check-gui.mjs              # esbuild check for Desktop GUI entries
 ├── package.json                   # workspace scripts and shared tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
 └── tsconfig.base.json             # shared TypeScript settings
@@ -115,9 +117,9 @@ pnpm install
 pnpm check
 ```
 
-`pnpm check` runs Biome, the workspace type check, the tests and the plugin
-build. Run `pnpm build` alone after changing a plugin source file, then reload
-OpenCode.
+`pnpm check` runs Biome, the workspace type check, the tests, the Desktop GUI bundle
+check and the plugin build. Run `pnpm build` alone after changing a plugin source file,
+then reload OpenCode.
 
 OpenCode reloads project config and local plugin files when watched files change.
 Use `/reload` in the TUI or `opencode reload` after changing a plugin. Adding or removing
