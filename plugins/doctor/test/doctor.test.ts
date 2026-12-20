@@ -83,6 +83,19 @@ describe("doctor plugin", () => {
     expect(report).toContain("Skill broken has a malformed composition block.");
   });
 
+  it("does not report inline composition text as a malformed block", async () => {
+    const report = await runDoctor(
+      createMock([
+        { id: "raulmoracode-mode", content: ORCHESTRATOR },
+        {
+          id: "inline",
+          content: "# Skill: inline\n\nUse the phrase ## composition in prose without a heading.",
+        },
+      ]),
+    );
+    expect(report).not.toContain("Skill inline has a malformed composition block.");
+  });
+
   it("reports duplicate skill ids", async () => {
     const report = await runDoctor(
       createMock([

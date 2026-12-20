@@ -39,9 +39,11 @@ without extra clicks.
   wrapping within the row instead of truncating; show checks (`✓ N/N`, `× N failing`,
   `… N pending`), merge/review status, change size and commits ahead/behind when a PR
   exists. Issue state must render as loading/unknown when not known, never as `open`;
-  failed branch/PR queries must not render as `detached`/`None` when avoidable.
+  failed branch/PR queries must not render as `detached`/`None` when avoidable. A failed
+  branch query marks the Pull request, Merge, Checks and Commits rows `Unavailable`.
 - Parse GitHub remotes with credentials stripped, SSH/git ports dropped, nested paths
-  rejected, and `.git` matched case-insensitively; validate `githubActionLinks` as
+  rejected, and `.git` matched case-insensitively; reject `.`/`..` segments in GitHub
+  repository and PR URL parsing and `githubActionLinks`; validate `githubActionLinks` as
   credential-free GitHub `http`/`https` PR/issue URLs before `System.OpenExternal`.
 - Show the two GitHub action buttons only when a branch is active and the matching pull
   request or linked issue URL exists; never show `Create pull request` or
@@ -70,8 +72,9 @@ without extra clicks.
   and updates appear without reopening the sidebar. Refresh retries missing/null branch
   and repository data as well as the PR and cards, queues loads instead of dropping
   refreshes, ignores stale results from older refreshes, and does not overwrite known-good
-  values with transient failures. Clicking a card whose branch is already current still
-  refreshes its data.
+  values with transient failures. Clicking a same-repository card whose branch is already
+  current still refreshes its data; cross-repository (fork) cards always run
+  `gh pr checkout`.
 - Keep skills state per session, reset by turn/user message (return unchanged when there
   is no user message), seed from completed skill tool parts, persist the seeded state,
   and respect `ignore`/`showOrchestrator`. Keep the latest turn's list visible after the

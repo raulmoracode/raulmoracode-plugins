@@ -56,6 +56,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- `terminal` and `vscode` declare `os = ["macos"]` in their manifests so Desktop does
+  not load them on unsupported platforms.
 - Server plugins now share one core runtime (session store and plugin option registry)
   across bundles, so `doctor` sees `policy`/`path` options and session state is consistent.
 - `policy` reserves pending skill admissions, validates prompt-selected skills, excludes
@@ -81,29 +83,53 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   refresh. It shows loading/unknown issue states and unavailable failed queries instead of
   `open`/`detached`/`None`, validates GitHub action links before opening them, and does
   not hide fork pull-request cards by branch name alone.
+- The `vscode` plugin rejects relative session directories instead of resolving them
+  against the Desktop process cwd.
+- The `desktop-sidebar` shows `Unavailable` for Pull request, Merge, Checks and Commits
+  when the branch query fails instead of `None`.
 - The `desktop-sidebar` GitHub remote parser strips credentialed HTTPS userinfo and SSH
   ports and matches `.git` case-insensitively; the `issues` and `pull-requests` URL
   builders reject credential-bearing repository URLs.
+- `desktop-sidebar` rejects `.`/`..` segments in GitHub repository names and PR/issue
+  paths instead of building URLs or `gh --repo` arguments with them.
 - The `desktop-sidebar` GitHub panel hides its whole section, including the branch row,
   when the current branch's pull request is merged, leaving only the open pull request
   cards.
+- Cross-repository fork PR cards in `desktop-sidebar` run `gh pr checkout` even when the
+  head branch name matches the current branch.
 - The `desktop-sidebar` plugin refreshes the GitHub details, linked issue and open pull
   request cards after a successful session execution, so PR changes and tags appear
   without closing and reopening the sidebar.
 - The `desktop-sidebar` plugin refreshes GitHub data after a GUI hot reload during a
   branch switch through the pull request cards, so the PR details, changes and tags
   recover without closing and reopening the sidebar.
+- The `issues` and `pull-requests` plugins reject Windows drive paths such as
+  `C:/repo/project` instead of treating them as SCP remotes.
 - The `git` plugin requires the catalog skill `git-safe` (not `safe-git`) for destructive
   commands.
 - `policy` blocks a second orchestrator regardless of which orchestrator loaded first.
 - `doctor` detects malformed `## Composition` blocks regardless of heading case.
 - `policy` now honors the orchestrator `max-depth` and supports a `maxDepth` override.
 - The release workflow runs the test suite before publishing.
+- `doctor` only treats line-start `## Composition` headings as composition blocks,
+  matching the parser.
+- `path` combines warnings for all rules matched by one tool call into a single
+  instruction instead of overwriting earlier warnings.
+- `policy` now honors `maxDepth: 0` instead of silently falling back to composition/default depth.
+- `require` approves a session after a completed `raulmoracode-mode` skill load even when
+  another plugin already marked that skill loaded.
+- `git` command classification now treats bare `git stash`, `git bundle create`/
+  `unbundle` and `git archive` writes as mutating, catches `push --mirror`/`--prune`,
+  `worktree remove -f`, `branch -d -f`/`-df` and clustered checkout force flags as
+  destructive, and keeps only `git bundle list-heads`/`verify` and `git archive --list`
+  read-only.
 - The `desktop-sidebar` merge icon path now matches the provided GitHub merge mark.
 
 ### Changed
 
 - The `desktop-sidebar` README documents the `ignore` and `showOrchestrator` options.
+- `usage` redacts underscore-prefixed token/secret keys and Basic/Bearer authorization
+  values in recorded tool errors.
 - The `desktop-sidebar` GitHub details show pull request and issue titles in bold with
   the primary text color and the full branch name wrapped within its row.
 - The `links` Skills catalogue button uses the provided local `icons/book.svg` icon.

@@ -11,7 +11,8 @@ Terminal.
 
 - Package: `@raulmoracode/opencode-terminal`
 - Plugin ID: `raulmoracode-terminal`
-- Desktop GUI: `plugin.toml` -> `gui/init.ts`, contract `1.22`, capability `process`.
+- Desktop GUI: `plugin.toml` -> `gui/init.ts`, contract `1.22`, capability `process`,
+  `os = ["macos"]`.
 - Package entrypoint: `plugin.toml` (`./gui-experimental`)
 - Pure helpers: `src/logic.ts`, tested in `test/logic.test.ts`.
 
@@ -49,8 +50,8 @@ pnpm build
 opencode plugin list
 ```
 
-The rendered button and the actual Terminal launch are manual checks with OpenCode
-Desktop. `test/logic.test.ts` covers the pure helpers.
+The rendered button and the actual iTerm2/Terminal launch are manual checks with
+OpenCode Desktop. `test/logic.test.ts` covers the pure helpers.
 
 ## Change guidance
 

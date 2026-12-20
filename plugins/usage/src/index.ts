@@ -47,9 +47,9 @@ function sanitizeErrorMessage(message: string): string {
     .replace(/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{16,}\b/g, "[redacted]")
     .replace(/\bgithub_pat_[A-Za-z0-9_]{16,}\b/g, "[redacted]")
     .replace(/\b(?:sk|pk|rk)-[A-Za-z0-9_-]{16,}\b/g, "[redacted]")
-    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, "Bearer [redacted]")
+    .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{4,}/gi, "$1 [redacted]")
     .replace(
-      /\b((?:token|secret|password|passwd|api[_-]?key|authorization)\s*[=:]\s*)[^\s,;]+/gi,
+      /\b((?:[a-z0-9]+[_-])*(?:token|secret|password|passwd|api[_-]?key|authorization)\s*[=:]\s*)(?:(?:bearer|basic|token)\s+)?[^\s,;]+/gi,
       "$1[redacted]",
     )
     .slice(0, 200);

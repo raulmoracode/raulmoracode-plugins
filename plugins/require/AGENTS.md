@@ -37,7 +37,9 @@ It has three responsibilities:
   never become approved.
 - Approval happens after a successful `skill` load, from the prompt hook when the
   orchestrator content exists, or when the context hook injects the orchestrator. Do not
-  approve on a failed load.
+  approve on a failed load. Approval must not depend on the deduplicated loaded-skill
+  tracker returning a new skill ID, because another plugin may have marked the
+  orchestrator loaded earlier.
 - The context hook catches catalog failures, injects a fallback warning and must not add
   the mandatory skill twice for concurrent context events.
 - Refresh the cached orchestrator content on each prompt so a skill update is picked up on
