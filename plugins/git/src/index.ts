@@ -12,7 +12,7 @@ import {
 
 const PLUGIN_ID = "raulmoracode.git";
 const GIT_WORKFLOW = "git-workflow";
-const SAFE_GIT = "safe-git";
+const GIT_SAFE = "git-safe";
 
 interface GitOptions {
   requireForReadOnly?: boolean;
@@ -42,7 +42,7 @@ export default Plugin.define({
           key: "plugin.git.policy",
           value:
             "For any git or GitHub change, load the git-workflow skill first. " +
-            "For destructive git operations, load safe-git as well. " +
+            "For destructive git operations, load git-safe as well. " +
             "The git plugin enforces this on shell commands.",
         });
       } catch {
@@ -82,11 +82,11 @@ export default Plugin.define({
         if (
           info.destructive &&
           requireSafeGitForDestructive &&
-          !hasLoadedSkill(event.sessionID, SAFE_GIT)
+          !hasLoadedSkill(event.sessionID, GIT_SAFE)
         ) {
           throw new Error(
-            `Destructive git command "${info.raw}" also requires safe-git. ` +
-              `Load it with skill({ id: "${SAFE_GIT}" }) and retry.`,
+            `Destructive git command "${info.raw}" also requires git-safe. ` +
+              `Load it with skill({ id: "${GIT_SAFE}" }) and retry.`,
           );
         }
       }

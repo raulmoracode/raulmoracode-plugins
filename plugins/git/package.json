@@ -1,7 +1,7 @@
 {
   "name": "@raulmoracode/opencode-git",
   "version": "0.1.0",
-  "description": "Requires git-workflow for git changes and safe-git for destructive commands.",
+  "description": "Requires git-workflow for git changes and git-safe for destructive commands.",
   "license": "MIT",
   "type": "module",
   "exports": {
