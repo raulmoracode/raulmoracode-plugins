@@ -30,7 +30,7 @@ loading model. Read [CONTRIBUTING.md](CONTRIBUTING.md) before preparing a change
 - Do not add secrets, tokens, customer data or internal hostnames to code, docs, prompts or
   tests.
 - Commit messages are validated by commitlint. Use one of the 16 workflow prefixes and keep
-  the header under 100 characters.
+  the header at most 100 characters.
 - Put shared runtime code in `packages/core`; do not duplicate it across plugins.
 - Update `CHANGELOG.md` for user-visible changes.
 - Update the plugin's `AGENTS.md` when its behavior, entrypoint or invariants change.
@@ -42,6 +42,7 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-`pnpm check` runs lint, typecheck, tests and the plugin build. `opencode plugin list` should
-show all configured plugins. Editing a loaded plugin needs `pnpm build` and `opencode reload`
-(or `/reload`); adding a new plugin directory needs a service restart.
+`pnpm check` runs lint, typecheck, tests, the Desktop GUI bundle check and the plugin
+build. `opencode plugin list` should show all configured plugins. Editing a loaded plugin
+needs `pnpm build` and `opencode reload` (or `/reload`); adding a new plugin directory
+needs a service restart.
