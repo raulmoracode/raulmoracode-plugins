@@ -38,10 +38,14 @@ the widget leaking into sessions from another project.
 
 ```json
 {
-  "package": "../plugins/skills",
-  "options": {
-    "ignore": ["example-skill"]
-  }
+  "plugins": [
+    {
+      "package": "../plugins/skills",
+      "options": {
+        "ignore": ["example-skill"]
+      }
+    }
+  ]
 }
 ```
 
@@ -53,7 +57,7 @@ Requires OpenCode 2.0 or newer. From this workspace, point the config at the pac
 
 ```json
 {
-  "package": "../plugins/skills"
+  "plugins": ["../plugins/skills"]
 }
 ```
 

@@ -23,8 +23,9 @@ clicking cards.
   section shows that branch's information.
 
 The panel is selected automatically whenever the session side sidebar opens (the collapsible
-preview sidebar), and stays available as a tab. Direct VS Code, link and Repository action
-buttons come from their own plugins in the sidebar header (`session.panel.end`).
+preview sidebar), and stays available as a tab. Direct VS Code, link, Repository, Pull
+requests and Issues action buttons come from their own plugins in the sidebar header
+(`session.panel.end`).
 
 ## How it works
 

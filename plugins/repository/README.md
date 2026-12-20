@@ -54,7 +54,7 @@ Requires OpenCode 2.0 or newer. From this workspace, point the config at the pac
 
 ```json
 {
-  "package": "../plugins/repository"
+  "plugins": ["../plugins/repository"]
 }
 ```
 

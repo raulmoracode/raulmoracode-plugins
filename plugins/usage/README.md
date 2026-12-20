@@ -5,8 +5,8 @@ OpenCode plugin that records local skill usage and recent tool errors.
 ## Behavior
 
 - Records skills selected from a prompt and skills loaded through the `skill` tool.
-- Deduplicates per session and skill.
-- Records tool errors with a 200-character message.
+- Deduplicates skill events per session and skill.
+- Records tool errors with a 200-character message; errors are recorded each time.
 - Stores events in `ctx.storage`; nothing is sent over the network.
 - Registers `/usage` for a summary.
 
@@ -16,12 +16,16 @@ It never records prompts, file content or credentials.
 
 ```json
 {
-  "package": "../plugins/usage",
-  "options": {
-    "enabled": true,
-    "retentionDays": 30,
-    "maxEvents": 1000
-  }
+  "plugins": [
+    {
+      "package": "../plugins/usage",
+      "options": {
+        "enabled": true,
+        "retentionDays": 30,
+        "maxEvents": 1000
+      }
+    }
+  ]
 }
 ```
 

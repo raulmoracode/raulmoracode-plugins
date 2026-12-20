@@ -21,13 +21,17 @@ are supports.
 
 ```json
 {
-  "package": "../plugins/policy",
-  "options": {
-    "mode": "warn",
-    "defaultSupportLimit": 2,
-    "maxDepth": 1,
-    "enforceDepth": true
-  }
+  "plugins": [
+    {
+      "package": "../plugins/policy",
+      "options": {
+        "mode": "warn",
+        "defaultSupportLimit": 2,
+        "maxDepth": 1,
+        "enforceDepth": true
+      }
+    }
+  ]
 }
 ```
 

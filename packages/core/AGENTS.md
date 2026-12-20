@@ -1,7 +1,7 @@
 # @raulmoracode/opencode-core
 
 Shared runtime for the plugins in this repository. The package is private and bundled
-into each plugin at build time.
+into each server plugin that imports it at build time.
 
 ## Rules
 

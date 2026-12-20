@@ -15,14 +15,18 @@ OpenCode plugin that requires a domain skill before editing matching files.
 
 ```json
 {
-  "package": "../plugins/path",
-  "options": {
-    "mode": "warn",
-    "rules": [
-      { "glob": "**/*.kicad_pcb", "skill": "kicad" },
-      { "glob": "web/**", "skill": "frontend-engineering" }
-    ]
-  }
+  "plugins": [
+    {
+      "package": "../plugins/path",
+      "options": {
+        "mode": "warn",
+        "rules": [
+          { "glob": "**/*.kicad_pcb", "skill": "kicad" },
+          { "glob": "web/**", "skill": "frontend-engineering" }
+        ]
+      }
+    }
+  ]
 }
 ```
 

@@ -42,7 +42,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `path` plugin for glob-to-skill rules on mutating file tools.
 - `doctor` plugin with an offline `/doctor` catalog and configuration check.
 - `usage` plugin with a local skill/error log and a `/usage` summary.
-- `git` plugin requiring `git-workflow` for git changes and `safe-git` for destructive
+- `git` plugin requiring `git-workflow` for git changes and `git-safe` for destructive
   operations.
 - `context` TUI plugin showing the context bar, window and session cost in the sidebar.
 - `tokens` TUI plugin with session token totals, cost and a per-model breakdown.
@@ -90,5 +90,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   issue, with a `BR`/`PR`/`#` text fallback.
 - Documentation now matches the six-plugin suite, the esbuild bundle step, the service
   restart needed for a new plugin directory, and the CI/release check set.
+- Documentation now matches the current plugin configuration schema, package entrypoints
+  and shipped plugin behavior.
 
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main
