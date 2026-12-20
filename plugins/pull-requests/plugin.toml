@@ -1,0 +1,7 @@
+id = "raulmoracode-pull-requests"
+name = "Pull requests button"
+version = "0.1.0"
+contract = "1.22"
+description = "Opens the session project's pull requests page from the OpenCode Desktop sidebar header"
+entry = "gui/init.ts"
+capabilities = ["process"]

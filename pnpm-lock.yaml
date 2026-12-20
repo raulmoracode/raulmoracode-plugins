@@ -150,6 +150,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
 
+  plugins/pull-requests: {}
+
   plugins/repository:
     dependencies:
       '@opencode/plugin':
