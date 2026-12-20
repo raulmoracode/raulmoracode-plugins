@@ -48,6 +48,13 @@ function tagVariant(tag) {
   return "neutral";
 }
 
+function renderRowLabel(icon, label) {
+  return ui.row({ gap: 6, align: "center" }, [
+    ui.icon(icon, { size: 12, color: "text-weak" }),
+    ui.text(label, { size: 12, color: "text-weak" }),
+  ]);
+}
+
 function renderTags(prefix, labels) {
   return labels.length > 0
     ? labels.map((tag) =>
@@ -524,7 +531,7 @@ export function createGitHub({
                 ]
               : []),
             ui.row({ w: "full", gap: 12, justify: "between" }, [
-              ui.text("Branch", { size: 12, color: "text-weak" }),
+              renderRowLabel("branch", "Branch"),
               ui.text(branchLabel, {
                 size: 12,
                 weight: "medium",
@@ -535,7 +542,7 @@ export function createGitHub({
               }),
             ]),
             ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
-              ui.text("Pull request", { size: 12, color: "text-weak" }),
+              renderRowLabel("pull-request", "Pull request"),
               ...(pullRequestTitle
                 ? [
                     ui.text(pullRequestTitle, {
@@ -549,7 +556,7 @@ export function createGitHub({
               ui.text(pullRequestText, { size: 12 }),
             ]),
             ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
-              ui.text("Issue", { size: 12, color: "text-weak" }),
+              renderRowLabel("issue", "Issue"),
               ...(issueInfo?.title
                 ? [
                     ui.text(issueInfo.title, {
@@ -565,7 +572,7 @@ export function createGitHub({
             ...(pullRequest
               ? [
                   ui.row({ w: "full", gap: 12, justify: "between" }, [
-                    ui.text("Merge", { size: 12, color: "text-weak" }),
+                    renderRowLabel("merge", "Merge"),
                     ui.text(mergeText, { size: 12, color: mergeColor }),
                   ]),
                   ui.row({ w: "full", gap: 12, justify: "between" }, [
