@@ -12,6 +12,7 @@
     "../plugins/vscode",
     "../plugins/links",
     "../plugins/repository",
+    "../plugins/pull-requests",
     "../plugins/issues",
     "../plugins/skills",
     "../plugins/branch",

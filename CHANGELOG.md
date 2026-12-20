@@ -23,6 +23,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   sidebar's branch and GitHub details so the existing GitHub section shows that branch's
   PR information.
   The parts declare only the `process` capability where git/gh/VS Code launches need it.
+  A separate `pull-requests` Desktop plugin adds a direct icon button to the sidebar header
+  that opens the project pull requests page.
   A separate `issues` Desktop plugin adds a direct icon button to the sidebar header that
   opens the project issues page.
 - pnpm workspace for OpenCode plugins.

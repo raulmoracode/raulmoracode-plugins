@@ -49,6 +49,7 @@ This repository uses the explicit path in `.opencode/opencode.json`:
     "../plugins/vscode",
     "../plugins/links",
     "../plugins/repository",
+    "../plugins/pull-requests",
     "../plugins/issues",
     "../plugins/skills",
     "../plugins/branch",
@@ -61,8 +62,8 @@ The paths are relative to the config file, so `.opencode/opencode.json` resolves
 `plugins/*` directories at the repository root. Keep `require` first: it owns the
 prompt/context approval. Keep `doctor` after `policy` and `path` so it can read the
 options they register during setup. The TUI/GUI packages are listed in their sidebar
-order (context, tokens, vscode, links, repository, issues, skills, branch,
-desktop-sidebar). Each package can ship a server part, a TUI part, a GUI part or a
+order (context, tokens, vscode, links, repository, pull-requests, issues, skills,
+branch, desktop-sidebar). Each package can ship a server part, a TUI part, a GUI part or a
 combination; one config entry loads every part it declares.
 
 For each plugin, OpenCode:
@@ -99,9 +100,9 @@ root, with `entry = "gui/init.ts"`. Desktop loads GUI plugins from the active lo
 project `opencode.json(c)` after approval, compiles the TypeScript entry directly and
 reads no files outside the plugin folder. A GUI part therefore imports pure logic from
 `../src/logic.ts`, which must stay free of Node built-ins and `Intl` (the Desktop plugin
-runtime is not Node). Five packages export `"./gui-experimental"`: `vscode`, `links`,
-`repository`, `issues` and `desktop-sidebar`. The pure logic lives in each
-package's `src/logic.ts` with unit tests next to it; the GUI copy in `desktop-sidebar`
+runtime is not Node). Six packages export `"./gui-experimental"`: `vscode`, `links`,
+`repository`, `pull-requests`, `issues` and `desktop-sidebar`. The pure logic lives in
+each package's `src/logic.ts` with unit tests next to it; the GUI copy in `desktop-sidebar`
 is kept self-contained because Desktop reads only the plugin folder.
 
 The Desktop parts live in the session side sidebar. `plugins/desktop-sidebar` contributes
@@ -110,11 +111,11 @@ for the other open pull requests stacked together, and selects it automatically 
 sidebar opens so the info is visible without extra clicks. The current branch's PR is
 shown in GitHub and omitted from the cards; clicking another card runs `gh pr checkout`
 for that pull request so the current branch changes and the GitHub section refreshes for
-it. VS Code, Links, Repository and Issues contribute direct action buttons in
-`session.panel.end` (the sidebar header after the tabs), so one click launches the action
-instead of opening a nested panel or menu. Each `plugin.toml` declares only the
-capabilities it needs (`process` for VS Code, repository, issues, branch and the sidebar;
-none for links).
+it. VS Code, Links, Repository, Pull requests and Issues contribute direct action buttons
+in `session.panel.end` (the sidebar header after the tabs), so one click launches the
+action instead of opening a nested panel or menu. Each `plugin.toml` declares only the
+capabilities it needs (`process` for VS Code, repository, pull requests, issues, branch
+and the sidebar; none for links).
 
 Editing a loaded plugin's source requires `pnpm build` and `opencode reload` for the
 server/TUI parts. Desktop reloads GUI source on save or from Settings › Extensions ›
