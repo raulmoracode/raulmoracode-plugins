@@ -70,8 +70,9 @@ without extra clicks.
   and updates appear without reopening the sidebar. Refresh retries missing/null branch
   and repository data as well as the PR and cards, queues loads instead of dropping
   refreshes, ignores stale results from older refreshes, and does not overwrite known-good
-  values with transient failures. Clicking a card whose branch is already current still
-  refreshes its data.
+  values with transient failures. Clicking a same-repository card whose branch is already
+  current still refreshes its data; cross-repository (fork) cards always run
+  `gh pr checkout`.
 - Keep skills state per session, reset by turn/user message (return unchanged when there
   is no user message), seed from completed skill tool parts, persist the seeded state,
   and respect `ignore`/`showOrchestrator`. Keep the latest turn's list visible after the

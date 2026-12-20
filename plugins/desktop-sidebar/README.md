@@ -51,8 +51,10 @@ requests and Issues action buttons come from their own plugins in the sidebar he
   current pull request number hides a fork card.
 - Clicking an open pull request card runs `gh pr checkout <number>` through
   `Process.RunAsync` with an argument array, reports failures with a toast and refreshes
-  the branch, repository, PR, issue and card data on success. The switching lock stays
-  held until the branch refresh finishes so another card cannot switch concurrently.
+  the branch, repository, PR, issue and card data on success. A same-repository card whose
+  head branch is already checked out refreshes its data instead; fork cards always run
+  checkout. The switching lock stays held until the branch refresh finishes so another
+  card cannot switch concurrently.
 - Follows skill events (`session.skill.activated`, `session.execution.started`,
   `session.execution.succeeded`) and `vcs.branch.updated`, disconnecting subscriptions
   and cancelling timers on `ctx.Disposing`. Loaders ignore stale results after a newer
