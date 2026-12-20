@@ -61,7 +61,7 @@ export default Plugin.define({
       );
     }
 
-    registerPluginOptions(PLUGIN_ID, options);
+    registerPluginOptions(PLUGIN_ID, options, scope);
 
     async function remind(sessionID: string): Promise<void> {
       if (!remindEnabled || hasSessionFlag(sessionID, "git.reminded")) {

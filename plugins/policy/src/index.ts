@@ -93,13 +93,17 @@ export default Plugin.define({
     }
     const catalog = new SkillCatalog(ctx, PLUGIN_ID);
 
-    registerPluginOptions(PLUGIN_ID, {
-      ...options,
-      mode,
-      defaultSupportLimit,
-      enforceDepth,
-      ...(configuredMaxDepth === null ? {} : { maxDepth: configuredMaxDepth }),
-    });
+    registerPluginOptions(
+      PLUGIN_ID,
+      {
+        ...options,
+        mode,
+        defaultSupportLimit,
+        enforceDepth,
+        ...(configuredMaxDepth === null ? {} : { maxDepth: configuredMaxDepth }),
+      },
+      scope,
+    );
 
     async function supportLimit(): Promise<number> {
       const composition = await catalog.composition(ORCHESTRATOR);

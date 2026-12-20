@@ -98,12 +98,16 @@ export default Plugin.define({
     let loadPromise: Promise<UsageEvent[]> | null = null;
     let writeChain: Promise<void> = Promise.resolve();
 
-    registerPluginOptions(PLUGIN_ID, {
-      ...options,
-      enabled,
-      retentionDays,
-      maxEvents,
-    });
+    registerPluginOptions(
+      PLUGIN_ID,
+      {
+        ...options,
+        enabled,
+        retentionDays,
+        maxEvents,
+      },
+      scope,
+    );
 
     function trim(list: UsageEvent[]): UsageEvent[] {
       const cutoff = Date.now() - retentionDays * DAY_MS;

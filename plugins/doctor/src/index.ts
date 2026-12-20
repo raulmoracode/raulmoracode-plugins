@@ -61,7 +61,7 @@ export default Plugin.define({
       }
     }
 
-    registerPluginOptions(PLUGIN_ID, { requiredSkills });
+    registerPluginOptions(PLUGIN_ID, { requiredSkills }, scope);
 
     async function run(): Promise<string> {
       const issues: DoctorIssue[] = [];
@@ -104,7 +104,7 @@ export default Plugin.define({
         }
       }
 
-      const pathOptions = getPluginOptions<PathOptions>("raulmoracode.path");
+      const pathOptions = getPluginOptions<PathOptions>("raulmoracode.path", scope);
       const rules = pathOptions?.rules ?? [];
       for (const message of pathOptions?.invalidRules ?? []) {
         issues.push({ level: "error", message });
@@ -118,7 +118,7 @@ export default Plugin.define({
         }
       }
 
-      const policyOptions = getPluginOptions<PolicyOptions>("raulmoracode.policy");
+      const policyOptions = getPluginOptions<PolicyOptions>("raulmoracode.policy", scope);
       const diagnostics = getDiagnostics(scope);
       for (const entry of diagnostics) {
         issues.push({

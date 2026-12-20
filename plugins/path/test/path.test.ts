@@ -176,6 +176,7 @@ describe("path plugin", () => {
 
     const registered = getPluginOptions<{ rules: unknown[]; invalidRules: string[] }>(
       "raulmoracode.path",
+      locationScope(mock.ctx),
     );
     expect(registered?.rules).toEqual([{ glob: "ok/**", skill: "kicad" }]);
     expect(registered?.invalidRules).toHaveLength(3);

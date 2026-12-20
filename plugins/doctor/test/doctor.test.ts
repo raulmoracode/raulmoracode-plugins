@@ -62,11 +62,14 @@ describe("doctor plugin", () => {
   });
 
   it("reports a path rule with an unknown skill", async () => {
-    registerPluginOptions("raulmoracode.path", {
-      rules: [{ glob: "**/*.kicad_pcb", skill: "missing" }],
-    });
+    const mock = createMock();
+    registerPluginOptions(
+      "raulmoracode.path",
+      { rules: [{ glob: "**/*.kicad_pcb", skill: "missing" }] },
+      locationScope(mock.ctx),
+    );
 
-    const report = await runDoctor(createMock());
+    const report = await runDoctor(mock);
     expect(report).toContain("references unknown skill missing");
   });
 
@@ -115,19 +118,25 @@ describe("doctor plugin", () => {
   });
 
   it("reports invalid path rules registered by the path plugin", async () => {
-    registerPluginOptions("raulmoracode.path", {
-      rules: [],
-      invalidRules: ["Path rule #1 is invalid: expected an object."],
-    });
+    const mock = createMock();
+    registerPluginOptions(
+      "raulmoracode.path",
+      {
+        rules: [],
+        invalidRules: ["Path rule #1 is invalid: expected an object."],
+      },
+      locationScope(mock.ctx),
+    );
 
-    const report = await runDoctor(createMock());
+    const report = await runDoctor(mock);
     expect(report).toContain("Path rule #1 is invalid: expected an object.");
   });
 
   it("reports the normalized policy mode", async () => {
-    registerPluginOptions("raulmoracode.policy", { mode: "block" });
+    const mock = createMock();
+    registerPluginOptions("raulmoracode.policy", { mode: "block" }, locationScope(mock.ctx));
 
-    const report = await runDoctor(createMock());
+    const report = await runDoctor(mock);
     expect(report).toContain("Policy mode: block.");
   });
 
@@ -173,6 +182,18 @@ describe("doctor plugin", () => {
 
     const report = await runDoctor(createMock());
     expect(report).not.toContain("from another location");
+  });
+
+  it("ignores options registered for a different location", async () => {
+    const mock = createMock();
+    registerPluginOptions(
+      "raulmoracode.policy",
+      { mode: "block" },
+      locationScope({ location: { directory: "/other" } }),
+    );
+
+    const report = await runDoctor(mock);
+    expect(report).not.toContain("Policy mode: block.");
   });
 
   it("never throws when sending the report fails", async () => {

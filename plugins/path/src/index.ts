@@ -80,7 +80,7 @@ export default Plugin.define({
     const { rules, invalidRules } = normalizeRules(options.rules);
     const catalog = new SkillCatalog(ctx, PLUGIN_ID);
 
-    registerPluginOptions(PLUGIN_ID, { mode, rules, invalidRules });
+    registerPluginOptions(PLUGIN_ID, { mode, rules, invalidRules }, scope);
 
     async function warn(sessionID: string, message: string): Promise<void> {
       try {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchAnyGlob, matchGlob } from "../src/glob";
+import { matchGlob } from "../src/glob";
 
 describe("matchGlob", () => {
   it("matches a file at the root and nested", () => {
@@ -22,10 +22,5 @@ describe("matchGlob", () => {
 
   it("normalizes windows separators and leading dots", () => {
     expect(matchGlob(".\\web\\src\\app.tsx", "web/**")).toBe(true);
-  });
-
-  it("matches any pattern", () => {
-    expect(matchAnyGlob("docs/readme.md", ["web/**", "docs/**"])).toBe(true);
-    expect(matchAnyGlob("src/index.ts", ["web/**", "docs/**"])).toBe(false);
   });
 });

@@ -309,6 +309,13 @@ dev dependency. The core is private and bundled into each server plugin at build
 published plugins do not carry a separate runtime dependency on it. The dependency
 direction is always plugins -> core; the core never imports a plugin.
 
+OpenCode can host several location runtimes (projects or workspaces) in one server
+process, and every plugin bundle shares the core runtime on `globalThis`. Per-location
+state such as the plugin option and diagnostic registries is therefore keyed by
+`locationScope(ctx)` (project ID, workspace ID and directory), while per-session state is
+keyed by the globally unique session ID because a plugin instance can receive events for
+sessions outside its own location.
+
 ## Tooling
 
 Biome is the formatter and linter. `pnpm lint` checks the repository, `pnpm lint:fix`

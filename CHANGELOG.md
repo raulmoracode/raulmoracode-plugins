@@ -61,6 +61,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Core plugin option and diagnostic registries are scoped by `locationScope(ctx)` so
+  multiple OpenCode locations in one server process do not overwrite each other; per-
+  session state stays keyed by session ID.
+- `vscode` path resolution now matches the macOS-only plugin contract: only absolute
+  POSIX session directories are accepted, and the unused relative subpath and Windows
+  path logic was removed.
+- Removed unused `resolveToolPath`, `relativeToolPath` and `matchAnyGlob` helpers from
+  `packages/core`.
 - `terminal` and `vscode` declare `os = ["macos"]` in their manifests so Desktop does
   not load them on unsupported platforms.
 - Server plugins now share one core runtime (session store and plugin option registry)
