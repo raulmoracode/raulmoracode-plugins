@@ -5,10 +5,10 @@ OpenCode plugin that routes git and GitHub changes through the workflow skills.
 ## Behavior
 
 - Adds a persistent session reminder to use `git-workflow` for git and GitHub changes and
-  `safe-git` for destructive operations.
+  `git-safe` for destructive operations.
 - Allows read-only commands by default.
 - Requires `git-workflow` for mutating `git` and `gh` commands.
-- Requires `safe-git` for destructive commands such as `reset --hard`, `clean -fd`,
+- Requires `git-safe` for destructive commands such as `reset --hard`, `clean -fd`,
   `push --force`, `branch -D` and `stash drop`.
 - Detects `git -C`, chained commands and common `gh` namespaces.
 
