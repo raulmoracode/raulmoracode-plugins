@@ -13,6 +13,11 @@ loading model. Read [CONTRIBUTING.md](CONTRIBUTING.md) before preparing a change
 
 - Every committed change goes through issue, branch and pull request. Use the
   `git-workflow` flow and never commit directly to `main`.
+- Route plugin code changes through `raulmoracode-mode` and apply the relevant catalog
+  skills: load `code` for every implementation change, use `tla-plus` for concurrent or
+  stateful designs where a formal check is warranted, and use `git-workflow` for the
+  issue, branch and pull request flow. Record the checks that actually ran in the pull
+  request.
 - Run `pnpm check` before opening a pull request. If a check cannot run, say so.
 - Use pnpm. Do not run npm or yarn installs in this repository.
 - Keep plugin packages independent. Do not import one plugin from another.
