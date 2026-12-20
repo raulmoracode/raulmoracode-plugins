@@ -27,9 +27,11 @@ Terminal.
 - Resolve the folder from the session directory, never from the process cwd, and accept
   only absolute paths. Show an error toast when the folder cannot be resolved.
 - Launch through `Process.RunAsync` with argument arrays and a bounded timeout (10
-  seconds); never build a shell string. Try `open -a iTerm2 <path>` first and fall back
-  to `open -a Terminal <path>` when iTerm2 is missing, rejects or fails; show an error
-  toast when both launches fail. Missing output fields must not throw.
+  seconds); never build a shell string in plugin TypeScript. Open a new iTerm2 window
+  with AppleScript via `osascript` (`create window with default profile` and
+  `quoted form of` for the path), and fall back to `open -a Terminal <path>` when
+  iTerm2 is missing, rejects or fails; show an error toast when both launches fail.
+  Missing output fields must not throw.
 - Keep a per-session, per-directory busy guard so a double click cannot start two
   launches; disable the button while launching and always release the guard in `finally`.
 - Keep the scope to macOS, iTerm2 and Terminal.app. No Linux or Windows paths.

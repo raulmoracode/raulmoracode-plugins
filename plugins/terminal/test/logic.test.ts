@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { formatError, LABEL, launchArgs, resolveTargetPath, TERMINAL_APPS } from "../src/logic";
+import {
+  formatError,
+  ITERM_SCRIPT,
+  iTermLaunchArgs,
+  LABEL,
+  resolveTargetPath,
+  terminalLaunchArgs,
+} from "../src/logic";
 
 describe("terminal helpers", () => {
-  it("exports the button label and preferred app order", () => {
+  it("exports the button label", () => {
     expect(LABEL).toBe("Open in Terminal");
-    expect(TERMINAL_APPS).toEqual(["iTerm2", "Terminal"]);
   });
 
   it("resolves absolute session directories", () => {
@@ -22,13 +28,16 @@ describe("terminal helpers", () => {
     expect(resolveTargetPath(42)).toBeUndefined();
   });
 
-  it("builds the macOS open argument list for both apps", () => {
-    expect(launchArgs("iTerm2", "/Users/raul/project")).toEqual([
-      "-a",
-      "iTerm2",
-      "/Users/raul/project",
-    ]);
-    expect(launchArgs("Terminal", "/Users/raul/project")).toEqual([
+  it("builds the iTerm2 AppleScript arguments with quoted paths", () => {
+    const args = iTermLaunchArgs("/Users/raul/my project");
+    expect(args).toEqual(["-e", ITERM_SCRIPT, "/Users/raul/my project"]);
+    expect(ITERM_SCRIPT).toContain("quoted form of targetPath");
+    expect(ITERM_SCRIPT).toContain('tell application "iTerm"');
+    expect(ITERM_SCRIPT).toContain("create window with default profile command shellCommand");
+  });
+
+  it("builds the macOS Terminal fallback arguments", () => {
+    expect(terminalLaunchArgs("/Users/raul/project")).toEqual([
       "-a",
       "Terminal",
       "/Users/raul/project",

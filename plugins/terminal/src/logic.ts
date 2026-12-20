@@ -1,5 +1,14 @@
 export const LABEL = "Open in Terminal";
-export const TERMINAL_APPS = ["iTerm2", "Terminal"] as const;
+export const ITERM_SCRIPT = [
+  "on run argv",
+  "  set targetPath to item 1 of argv",
+  '  set shellCommand to "cd " & quoted form of targetPath & " && exec $SHELL -l"',
+  '  tell application "iTerm"',
+  "    activate",
+  "    create window with default profile command shellCommand",
+  "  end tell",
+  "end run",
+].join("\n");
 
 function isAbsolutePath(value: string): boolean {
   return value.startsWith("/") || /^[A-Za-z]:[\\/]/.test(value) || value.startsWith("\\\\");
@@ -18,9 +27,14 @@ export function resolveTargetPath(directory: unknown): string | undefined {
   return trimmed && isAbsolutePath(trimmed) ? trimmed : undefined;
 }
 
-/** Arguments passed to `open` to launch the app at the target path. */
-export function launchArgs(application: string, targetPath: string): string[] {
-  return ["-a", application, targetPath];
+/** Arguments for `osascript` opening a new iTerm2 window at the target path. */
+export function iTermLaunchArgs(targetPath: string): string[] {
+  return ["-e", ITERM_SCRIPT, targetPath];
+}
+
+/** Arguments for `open` to launch the macOS Terminal fallback at the target path. */
+export function terminalLaunchArgs(targetPath: string): string[] {
+  return ["-a", "Terminal", targetPath];
 }
 
 export function formatError(error: unknown): string {

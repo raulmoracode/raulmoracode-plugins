@@ -1,6 +1,12 @@
 import plugin from "@opencode/plugin";
 import ui from "@opencode/ui";
-import { formatError, LABEL, launchArgs, resolveTargetPath, TERMINAL_APPS } from "../src/logic.ts";
+import {
+  formatError,
+  iTermLaunchArgs,
+  LABEL,
+  resolveTargetPath,
+  terminalLaunchArgs,
+} from "../src/logic.ts";
 
 const COMMAND_TIMEOUT_SECONDS = 10;
 
@@ -10,11 +16,11 @@ export default plugin.defineWindow((ctx) => {
   const changed = ctx.CreateSignal();
   const busy = new Set();
 
-  async function runOpen(application, targetPath) {
+  async function run(program, args) {
     try {
       return await Process.RunAsync({
-        program: "open",
-        args: launchArgs(application, targetPath),
+        program,
+        args,
         timeout: COMMAND_TIMEOUT_SECONDS,
       });
     } catch {
@@ -35,15 +41,19 @@ export default plugin.defineWindow((ctx) => {
   }
 
   async function launch(targetPath) {
-    let lastMessage = "";
-    for (const application of TERMINAL_APPS) {
-      const result = await runOpen(application, targetPath);
-      if (result?.ok) {
-        return;
-      }
-      lastMessage = resultMessage(result) || lastMessage;
+    const iTerm = await run("osascript", iTermLaunchArgs(targetPath));
+    if (iTerm?.ok) {
+      return;
     }
-    throw new Error(lastMessage || "could not launch iTerm2 or Terminal");
+
+    const terminal = await run("open", terminalLaunchArgs(targetPath));
+    if (terminal?.ok) {
+      return;
+    }
+
+    throw new Error(
+      resultMessage(iTerm) || resultMessage(terminal) || "could not launch iTerm2 or Terminal",
+    );
   }
 
   async function openTerminal(targetKey, directory) {
