@@ -5,7 +5,7 @@ import { formatError, resolveLinks } from "../src/logic.ts";
 const ICONS_BY_URL = {
   "https://raulmoracode.github.io/raulmoracode-skills/catalogue.html": "book",
   "https://opencode.ai/console": "opencode",
-  "https://github.com/raulmoracode": "person",
+  "https://github.com/raulmoracode": "github",
 };
 
 function iconFor(url) {
