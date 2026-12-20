@@ -49,8 +49,10 @@ apply safe fixes.
    plugin, `gui/init.ts` plus `src/logic.ts` for a Desktop GUI-only package).
 2. Point `exports["."]` at `dist/index.js` for a server plugin; the build produces it
    from `src/index.ts`. Desktop GUI-only packages export only `./gui-experimental`.
-3. Server plugins declare `@opencode/plugin` with `catalog:`; server plugins that use
-   shared code add `@raulmoracode/opencode-core` as a workspace dev dependency.
+3. Server plugins declare `@opencode/plugin` with `catalog:` as an optional
+   `peerDependencies` entry (marked `optional: true` in `peerDependenciesMeta`) and as a
+   `devDependencies` entry for typecheck and build; server plugins that use shared code
+   add `@raulmoracode/opencode-core` as a workspace dev dependency.
 4. Add the directory to `plugins` in `.opencode/opencode.json`. Keep `require` first and
    `doctor` after `policy` and `path`; add other server and Desktop GUI packages after
    `doctor` (see `.opencode/opencode.json` for the current order). Desktop

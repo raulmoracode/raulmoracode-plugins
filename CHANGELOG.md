@@ -49,6 +49,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The `terminal` Desktop plugin opens the session folder in a new iTerm2 window, falling
   back to macOS Terminal, from a direct sidebar-header button placed before VS Code.
 
+### Changed
+
+- Published server plugins declare `@opencode/plugin` as an optional peer dependency
+  with a matching dev dependency instead of a production dependency, so installing a
+  plugin no longer pulls in the OpenCode SDK tooling tree.
+
 ### Removed
 
 - The terminal-sidebar plugins (`context`, `tokens`, `skills`, `branch`) and
