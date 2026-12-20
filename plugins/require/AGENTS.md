@@ -54,7 +54,9 @@ It has three responsibilities:
   the prompt without approving. Fail-open is intentionally rejected because it would
   bypass the repository's mandatory workflow.
 - Recovery is to make the catalog or `raulmoracode-mode` available, or load it with
-  `skill({ id: "raulmoracode-mode" })`.
+  `skill({ id: "raulmoracode-mode" })`. Record a catalog failure with `recordDiagnostic`
+  using `locationScope(ctx)` so `/doctor` can surface the reason while the gate stays
+  closed.
 
 ## Testing
 

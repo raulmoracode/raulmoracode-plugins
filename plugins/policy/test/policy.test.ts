@@ -1,4 +1,11 @@
-import { getLoadedSkills, markSkillLoaded, resetSessionStore } from "@raulmoracode/opencode-core";
+import {
+  getDiagnostics,
+  getLoadedSkills,
+  locationScope,
+  markSkillLoaded,
+  resetDiagnostics,
+  resetSessionStore,
+} from "@raulmoracode/opencode-core";
 import {
   createMockContext,
   runPromptHook,
@@ -63,6 +70,7 @@ function primeBudget(sessionID: string) {
 describe("policy plugin", () => {
   beforeEach(() => {
     resetSessionStore();
+    resetDiagnostics();
   });
 
   it("warns when the support budget is exceeded", async () => {
@@ -210,6 +218,26 @@ describe("policy plugin", () => {
     await expect(
       runToolBefore(mock, { tool: "skill", sessionID: "s1", input: { id: "git-pr" } }),
     ).resolves.toBeUndefined();
+    expect(getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message)).toContain(
+      'Discarded invalid option "defaultSupportLimit" (expected a non-negative integer); using 2.',
+    );
+  });
+
+  it("records diagnostics for every discarded option value", async () => {
+    const mock = createMock({
+      mode: "other",
+      defaultSupportLimit: -1,
+      maxDepth: 1.5,
+      enforceDepth: "yes",
+    });
+    await plugin.setup(mock.ctx);
+
+    const messages = getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message);
+    expect(messages).toHaveLength(4);
+    expect(messages.join("\n")).toMatch(/mode/);
+    expect(messages.join("\n")).toMatch(/defaultSupportLimit/);
+    expect(messages.join("\n")).toMatch(/maxDepth/);
+    expect(messages.join("\n")).toMatch(/enforceDepth/);
   });
 
   it("blocks parallel orchestrator loads against a stale snapshot", async () => {
@@ -364,6 +392,9 @@ describe("policy plugin", () => {
     await expect(
       runToolBefore(mock, { tool: "skill", sessionID: "s1", input: { id: "other-orchestrator" } }),
     ).resolves.toBeUndefined();
+    expect(getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message)).toContain(
+      "Skill catalog request failed; failing open: catalog unavailable",
+    );
   });
 
   it("fails open on depth when a session lookup rejects", async () => {

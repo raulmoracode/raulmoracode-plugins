@@ -22,13 +22,18 @@ blocks, missing required skills and path rules that reference unknown skills.
 - A malformed composition block or malformed catalog response is an error, but a skill
   without a composition block is valid.
 - Report invalid path rule diagnostics registered by the path plugin.
+- Report recorded advisory diagnostics from `getDiagnostics(locationScope(ctx))` as
+  `[warn]` entries, including discarded invalid option values from server plugins; never
+  turn a diagnostic into a blocking error.
 - The report is sent with `ctx.session.synthetic`, not a model prompt. A failure while
   running the checks is reported as text and a failure while sending the report must not
   throw.
 - `requiredSkills` defaults to `["raulmoracode-mode"]`.
 - The command reads normalized options registered during setup. Keep `doctor` after
   `policy` and `path` in `.opencode/opencode.json`; the shared core runtime makes the
-  registry visible across plugin bundles in the same process.
+  registry visible across plugin bundles in the same process, scoped to the current
+  location. Desktop GUI-only plugins are outside this process and report discarded option
+  entries in their own UI.
 
 ## Testing
 

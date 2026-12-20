@@ -95,6 +95,10 @@ header (`session.panel.end`).
 - `showOrchestrator` (`boolean`, default `false`): when `true`, includes the
   `raulmoracode-mode` orchestrator in the Skills section; otherwise it is hidden.
 
+Invalid `ignore` entries and a non-boolean `showOrchestrator` value are discarded and
+reported with a Desktop warning toast at plugin load. Because this is a Desktop GUI-only
+plugin, those option diagnostics are not visible to the server `/doctor` command.
+
 ## Package
 
 - Name: `@raulmoracode/opencode-desktop-sidebar`

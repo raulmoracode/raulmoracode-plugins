@@ -2,6 +2,8 @@ import { Plugin } from "@opencode/plugin";
 import {
   getPromptSkillIDs,
   getSkillID,
+  locationScope,
+  recordDiagnostic,
   registerPluginOptions,
 } from "../../../packages/core/src/index";
 
@@ -37,8 +39,12 @@ function isUsageEvent(value: unknown): value is UsageEvent {
   );
 }
 
+function isValidPositiveInteger(value: unknown): boolean {
+  return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
 function positiveInteger(value: unknown, fallback: number): number {
-  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : fallback;
+  return isValidPositiveInteger(value) ? (value as number) : fallback;
 }
 
 function sanitizeErrorMessage(message: string): string {
@@ -59,9 +65,34 @@ export default Plugin.define({
   id: PLUGIN_ID,
   async setup(ctx) {
     const options = (ctx.options ?? {}) as UsageOptions;
+    const scope = locationScope(ctx);
     const enabled = options.enabled !== false;
+    if (options.enabled !== undefined && typeof options.enabled !== "boolean") {
+      recordDiagnostic(
+        PLUGIN_ID,
+        'Discarded invalid option "enabled" (expected a boolean); using true.',
+        undefined,
+        scope,
+      );
+    }
     const retentionDays = positiveInteger(options.retentionDays, 30);
+    if (options.retentionDays !== undefined && !isValidPositiveInteger(options.retentionDays)) {
+      recordDiagnostic(
+        PLUGIN_ID,
+        'Discarded invalid option "retentionDays" (expected a positive integer); using 30.',
+        undefined,
+        scope,
+      );
+    }
     const maxEvents = positiveInteger(options.maxEvents, 1000);
+    if (options.maxEvents !== undefined && !isValidPositiveInteger(options.maxEvents)) {
+      recordDiagnostic(
+        PLUGIN_ID,
+        'Discarded invalid option "maxEvents" (expected a positive integer); using 1000.',
+        undefined,
+        scope,
+      );
+    }
     const recordedSkills = new Map<string, number>();
     let events: UsageEvent[] | null = null;
     let loadPromise: Promise<UsageEvent[]> | null = null;
@@ -92,7 +123,13 @@ export default Plugin.define({
               events = trim(loaded);
             }
             return events ?? trim(loaded);
-          } catch {
+          } catch (error) {
+            recordDiagnostic(
+              PLUGIN_ID,
+              "Usage storage read failed; using an empty log",
+              error,
+              scope,
+            );
             return events ?? [];
           } finally {
             loadPromise = null;
@@ -129,8 +166,14 @@ export default Plugin.define({
           events = updated;
           saved = true;
         })
-        .catch(() => {
+        .catch((error) => {
           // Usage is advisory; a storage failure must not fail a tool call.
+          recordDiagnostic(
+            PLUGIN_ID,
+            "Usage storage write failed; event was not recorded",
+            error,
+            scope,
+          );
           saved = false;
         });
       writeChain = next;
@@ -246,7 +289,8 @@ export default Plugin.define({
         execute: async ({ sessionID }) => {
           try {
             await report(sessionID);
-          } catch {
+          } catch (error) {
+            recordDiagnostic(PLUGIN_ID, "Usage command failed to build its report", error, scope);
             try {
               await ctx.session.synthetic({ sessionID, text: "[error] Usage failed." });
             } catch {

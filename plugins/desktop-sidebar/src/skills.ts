@@ -142,18 +142,55 @@ export function visibleSkills(
   return state.skills.filter((skill) => !ignored.has(skill.name)).slice(0, MAX_SKILLS);
 }
 
-export function parseIgnore(value: unknown): string[] {
-  if (!Array.isArray(value)) {
-    return [];
+export interface IgnoreInspection {
+  readonly ignore: string[];
+  readonly diagnostics: string[];
+}
+
+export function inspectIgnore(value: unknown): IgnoreInspection {
+  if (value === undefined) {
+    return { ignore: [], diagnostics: [] };
   }
+  if (!Array.isArray(value)) {
+    return {
+      ignore: [],
+      diagnostics: ["ignore option must be an array of non-empty strings; ignoring it."],
+    };
+  }
+
   const names = new Set<string>();
-  for (const item of value) {
+  const diagnostics: string[] = [];
+  value.forEach((item, index) => {
     const name = readString(item);
     if (name) {
       names.add(name);
+    } else {
+      diagnostics.push(`ignore entry #${index + 1} is invalid: expected a non-empty string.`);
     }
+  });
+  return { ignore: [...names], diagnostics };
+}
+
+export function parseIgnore(value: unknown): string[] {
+  return inspectIgnore(value).ignore;
+}
+
+export interface ShowOrchestratorInspection {
+  readonly showOrchestrator: boolean;
+  readonly diagnostics: string[];
+}
+
+export function inspectShowOrchestrator(value: unknown): ShowOrchestratorInspection {
+  if (value === undefined) {
+    return { showOrchestrator: false, diagnostics: [] };
   }
-  return [...names];
+  if (typeof value !== "boolean") {
+    return {
+      showOrchestrator: false,
+      diagnostics: ["showOrchestrator option must be a boolean; using false."],
+    };
+  }
+  return { showOrchestrator: value, diagnostics: [] };
 }
 
 const ORCHESTRATOR_SKILL = "raulmoracode-mode";

@@ -1,6 +1,9 @@
 import {
+  getDiagnostics,
   getPluginOptions,
+  locationScope,
   markSkillLoaded,
+  resetDiagnostics,
   resetPluginOptions,
   resetSessionStore,
 } from "@raulmoracode/opencode-core";
@@ -28,6 +31,7 @@ describe("path plugin", () => {
   beforeEach(() => {
     resetSessionStore();
     resetPluginOptions();
+    resetDiagnostics();
   });
 
   it("warns when a matching file is edited without the skill", async () => {
@@ -195,5 +199,34 @@ describe("path plugin", () => {
     ).resolves.toBeUndefined();
 
     expect(mock.instructions.get("plugin.path.warning")).toMatch(/unknown skill kicad/);
+    expect(getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message)).toContain(
+      "Skill catalog request failed; failing open: catalog unavailable",
+    );
+  });
+
+  it("reports discarded mode options and failed warning writes as diagnostics", async () => {
+    const mock = createMock({ mode: "invalid" });
+    Object.assign(mock.ctx.session.instructions.entry, {
+      put: async () => {
+        throw new Error("instruction store unavailable");
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, {
+        tool: "write",
+        sessionID: "s1",
+        input: { path: "hardware/board.kicad_pcb" },
+      }),
+    ).resolves.toBeUndefined();
+
+    const messages = getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message);
+    expect(messages).toContain(
+      'Discarded invalid option "mode" (expected "warn" or "block"); using "warn".',
+    );
+    expect(messages).toContain(
+      "Could not store path warning instruction: instruction store unavailable",
+    );
   });
 });
