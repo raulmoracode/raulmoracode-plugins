@@ -23,8 +23,6 @@ copying shared tooling into every project that uses it.
 ├── scripts/
 │   ├── build.mjs                  # esbuild plugin bundles
 │   └── check-gui.mjs              # esbuild check for Desktop GUI entries
-├── docs/
-│   └── adr/                       # Architecture Decision Records and index
 ├── package.json                   # workspace scripts and shared dev tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
 ├── tsconfig.base.json             # shared TypeScript compiler options
@@ -132,17 +130,6 @@ Each plugin owns one behavior and stays independent from the others:
   every privileged capability in `plugin.toml`. It must not log prompts, paths,
   credentials or file content.
 
-### Desktop GUI actions and server tool gates
-
-Server plugins (`require`, `policy`, `path`, `doctor`, `usage`, `git`) run in the OpenCode
-server and enforce hooks on model tool calls. Desktop GUI actions run in the Desktop
-window through services such as `Process.RunAsync` and `System.OpenExternal` and do not
-pass through those server tool hooks. For example, the `gh pr checkout <number>` card
-action in `plugins/desktop-sidebar` bypasses the `require`, `policy`, `path` and `git`
-gates. This is by design: those gates guard model tool calls, not human-initiated Desktop
-UI actions, and the git gate is a guardrail, not a security boundary. Do not assume a
-Desktop GUI action is gated by a server hook or rely on those hooks to enforce it.
-
 ## require
 
 `plugins/require` enforces the `raulmoracode-mode` skill:
@@ -156,10 +143,7 @@ Desktop GUI action is gated by a server hook or rely on those hooks to enforce i
 - Approval and loaded-skill state live in the core session store, per session ID.
 
 The skill itself must be available from the configured skills catalog. This repository
-uses `https://raulmoracode.github.io/raulmoracode-skills/`. If the catalog cannot resolve
-the `raulmoracode-mode` content, `require` fails closed for mutating file tools and
-`subagent`/`task` launches, injects a fallback warning into context, and records no
-approval.
+uses `https://raulmoracode.github.io/raulmoracode-skills/`.
 
 ## policy
 
@@ -250,10 +234,10 @@ pull request's branch, then refreshes the branch and GitHub data so the existing
 section shows that branch's PR details. It
 uses `Sessions`, `Models`, `Server.Resource`, `Process.RunAsync` and `System.OpenExternal`,
 declares the `process` capability, and shares pure helpers split by section under `src/`
-(barrel `src/logic.ts`) covered by tests. Its GUI code stays self-contained for the Desktop plugin folder. The package stays
-one plugin while organizing its internals into section modules for usage, skills, github
-and pull-requests; see [ADR-0001](docs/adr/0001-consolidated-desktop-sidebar-panel.md)
-for why the sections are consolidated into one panel.
+(barrel `src/logic.ts`) covered by tests. Its GUI code stays self-contained for the
+Desktop plugin folder. The package stays one plugin while organizing its internals into
+section modules (`usage`, `skills`, `github` and `pull-requests`) for both pure helpers
+and GUI code.
 
 ## Packages and dependencies
 

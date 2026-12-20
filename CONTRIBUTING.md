@@ -71,12 +71,7 @@ local project `opencode.json(c)` (they appear under Settings › Extensions › 
 contributes to the session side sidebar (`AddPanel` or the `session.panel.end` slot).
 `plugins/desktop-sidebar` owns the combined info panel and the action packages
 (`vscode`, `links`, `pull-requests`, `issues`, `repository`) own the direct sidebar-header
-buttons, ordered by their GUI slot `order` values.
-
-Desktop GUI actions run in the Desktop window through Desktop services and do not pass
-through the server tool hooks (`require`, `policy`, `path`, `git`). Do not assume a GUI
-action is gated by those hooks or rely on them to enforce it; those hooks guard model
-tool calls, and the git gate is a guardrail, not a security boundary. Verify loading with
+buttons, ordered by their GUI slot `order` values. Verify loading with
 `opencode-desktop --plugin-dir <folder> --plugin-index` and the Desktop app. Without
 `opencode-desktop` on `PATH`, run `/Applications/OpenCode.app/Contents/MacOS/OpenCode`.
 

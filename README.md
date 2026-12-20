@@ -7,7 +7,6 @@ A pnpm workspace of OpenCode plugins.
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — workspace layout, runtime model and decisions.
-- [docs/adr/README.md](docs/adr/README.md) — architecture decision records.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — setup, checks, commits and pull requests.
 - [SECURITY.md](SECURITY.md) — private vulnerability reporting.
 - [CHANGELOG.md](CHANGELOG.md) — notable changes.
@@ -23,7 +22,6 @@ A pnpm workspace of OpenCode plugins.
 ├── .node-version
 ├── biome.json                     # formatter and linter
 ├── commitlint.config.mjs          # commit-msg validation
-├── docs/adr/                      # architecture decision records and template
 ├── packages/core/                 # shared runtime, bundled into each plugin
 ├── plugins/                       # one package per plugin (server and Desktop GUI)
 ├── scripts/

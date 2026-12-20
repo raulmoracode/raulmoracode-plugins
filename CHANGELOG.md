@@ -28,8 +28,6 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   A separate `issues` Desktop plugin adds a direct icon button to the sidebar header that
   opens the project issues page.
 - pnpm workspace for OpenCode plugins.
-- Architecture Decision Records under `docs/adr/`, starting with ADR-0001 for the
-  consolidated Desktop sidebar panel.
 - `require` plugin (formerly `require-orchestrator`), which requires the
   `raulmoracode-mode` skill before file changes and subagent launches.
 - Repository documentation, security policy, code ownership and agent instructions.
@@ -111,12 +109,6 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   buttons when the active branch has the matching link; the `Create pull request` and
   `No linked issue` placeholders were removed.
 - The `desktop-sidebar` skill list shows skill names without the leading `→` marker.
-- `desktop-sidebar` pure helpers and GUI code are organized into `usage`, `skills`,
-  `github` and `pull-requests` section modules while remaining one GUI-only plugin, with
-  `src/logic.ts` as the barrel and section tests under `test/`.
-- Documentation now states that Desktop GUI actions do not pass through server tool hooks
-  (`require`, `policy`, `path`, `git`), and `require` explicitly documents and tests its
-  fail-closed behavior when the skill catalog cannot resolve `raulmoracode-mode`.
 - Documentation now matches the 12-plugin suite, the esbuild bundle step, the service
   restart needed for a new plugin directory, and the CI/release check set.
 - Documentation now matches the current plugin configuration schema, package entrypoints
