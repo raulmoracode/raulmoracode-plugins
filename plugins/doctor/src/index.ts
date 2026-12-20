@@ -6,7 +6,7 @@ import {
 } from "../../../packages/core/src/index";
 
 const PLUGIN_ID = "raulmoracode.doctor";
-const COMPOSITION_HEADING = /##\s+Composition\b/i;
+const COMPOSITION_HEADING = /^##\s+Composition\b/im;
 
 interface DoctorOptions {
   requiredSkills?: string[];
