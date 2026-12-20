@@ -35,8 +35,8 @@ without extra clicks.
 - Show the two GitHub action buttons only when a branch is active and the matching pull
   request or linked issue URL exists; never show `Create pull request` or
   `No linked issue`.
-- Treat a merged pull request as absent on its branch so its PR details and
-  `Open pull request` button are not shown.
+- Treat a merged pull request as absent on its branch: hide the PR details, linked issue
+  row and tags, and all GitHub action buttons, leaving the branch row and PR cards.
 - Show the other open pull requests as simple title cards below the GitHub section, hiding
   the current branch's PR card, read with
   `gh pr list --state open --limit 100 --json number,title,headRefName`, with loading,
