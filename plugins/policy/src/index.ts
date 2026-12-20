@@ -74,6 +74,21 @@ export default Plugin.define({
       }
     }
 
+    async function hasOtherOrchestrator(
+      current: readonly string[],
+      skillID: string,
+    ): Promise<boolean> {
+      for (const loaded of current) {
+        if (loaded === skillID) {
+          continue;
+        }
+        if (isOrchestrator(await catalog.composition(loaded))) {
+          return true;
+        }
+      }
+      return false;
+    }
+
     async function warn(sessionID: string, message: string): Promise<void> {
       try {
         await ctx.session.instructions.entry.put({
@@ -103,11 +118,7 @@ export default Plugin.define({
         }
 
         const composition = await catalog.composition(skillID);
-        if (
-          isOrchestrator(composition) &&
-          skillID !== ORCHESTRATOR &&
-          current.includes(ORCHESTRATOR)
-        ) {
+        if (isOrchestrator(composition) && (await hasOtherOrchestrator(current, skillID))) {
           throw new Error(
             "This session already has an orchestrator skill. " +
               "Do not load a second orchestrator; continue with the current one.",
