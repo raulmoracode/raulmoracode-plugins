@@ -5,7 +5,6 @@ import {
   checkoutPullRequestArgs,
   checkStatusTone,
   compareArgs,
-  compareUrl,
   contextPercent,
   formatBranchLabel,
   formatCheckSummary,
@@ -13,6 +12,7 @@ import {
   formatFileCount,
   formatInt,
   formatMoney,
+  githubActionLinks,
   hiddenSkills,
   labelTextColor,
   mergeStatusLabel,
@@ -223,13 +223,40 @@ describe("branch helpers", () => {
   it("builds GitHub links and arguments", () => {
     expect(pullRequestRepo("https://github.com/owner/repo/pull/71")).toBe("owner/repo");
     expect(pullRequestRepo("https://example.com/owner/repo/pull/71")).toBeNull();
-    expect(compareUrl("owner/repo", "feat/70-desktop-sidebar")).toBe(
-      "https://github.com/owner/repo/compare/feat/70-desktop-sidebar?expand=1",
-    );
     expect(compareArgs("owner/repo", "main", "feat/70-desktop-sidebar")).toEqual([
       "api",
       "repos/owner/repo/compare/main...feat%2F70-desktop-sidebar",
     ]);
+    expect(
+      githubActionLinks(
+        "feat/70-desktop-sidebar",
+        "https://github.com/o/r/pull/1",
+        "https://github.com/o/r/issues/2",
+      ),
+    ).toEqual({
+      pullRequestUrl: "https://github.com/o/r/pull/1",
+      issueUrl: "https://github.com/o/r/issues/2",
+    });
+    expect(
+      githubActionLinks(null, "https://github.com/o/r/pull/1", "https://github.com/o/r/issues/2"),
+    ).toEqual({
+      pullRequestUrl: null,
+      issueUrl: null,
+    });
+    expect(
+      githubActionLinks("  ", "https://github.com/o/r/pull/1", "https://github.com/o/r/issues/2"),
+    ).toEqual({
+      pullRequestUrl: null,
+      issueUrl: null,
+    });
+    expect(githubActionLinks("main", null, "https://github.com/o/r/issues/2")).toEqual({
+      pullRequestUrl: null,
+      issueUrl: "https://github.com/o/r/issues/2",
+    });
+    expect(githubActionLinks("main", "https://github.com/o/r/pull/1", "")).toEqual({
+      pullRequestUrl: "https://github.com/o/r/pull/1",
+      issueUrl: null,
+    });
     expect(pullRequestArgs("feat/70-desktop-sidebar")).toContain(
       "number,url,state,labels,title,isDraft,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,commits,baseRefName,headRefName",
     );

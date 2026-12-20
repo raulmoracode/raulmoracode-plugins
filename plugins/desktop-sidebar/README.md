@@ -12,10 +12,11 @@ clicking cards.
   turn stops until a new turn starts; `ignore` and `showOrchestrator` options apply.
 - GitHub: branch, pull request number/state/title, checks summary, merge/review status,
   change size, commits ahead/behind the base branch, issue number/state/title and
-  separate `PR tags` and `Issue tags` rows rendered in their GitHub label colors. Action
-  buttons open the pull request (or open GitHub's compare page to create one when none
-  exists) and the linked issue using the local `icons/pull-request.svg` and
-  `icons/issue.svg` icons.
+  separate `PR tags` and `Issue tags` rows rendered in their GitHub label colors. When
+  the current branch has a pull request or a linked issue, an `Open pull request` or
+  `Open issue` button opens it in the browser using the local `icons/pull-request.svg`
+  and `icons/issue.svg` icons. Buttons are hidden when there is no active branch or the
+  matching link does not exist.
 - Pull requests: the repository's other open pull requests listed as simple title cards
   below the GitHub section, hiding the current branch's PR card, with loading, empty,
   error and refresh states. Clicking a card runs `gh pr checkout <number>` to switch to

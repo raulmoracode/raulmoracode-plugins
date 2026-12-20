@@ -6,7 +6,6 @@ import {
   checkoutPullRequestArgs,
   checkStatusTone,
   compareArgs,
-  compareUrl,
   contextPercent,
   emptyState,
   formatBranchLabel,
@@ -16,6 +15,7 @@ import {
   formatInt,
   formatModelTotals,
   formatMoney,
+  githubActionLinks,
   hiddenSkills,
   isRecord,
   issueUrl,
@@ -516,6 +516,11 @@ export default plugin.defineWindow((ctx) => {
           const issueNumber = parseIssueNumber(branch);
           const issueLink =
             issueNumber !== null && typeof repo === "string" ? issueUrl(repo, issueNumber) : null;
+          const { pullRequestUrl: pullRequestAction, issueUrl: issueAction } = githubActionLinks(
+            branch,
+            pullRequest?.url,
+            issueLink,
+          );
           const issueInfo =
             issueNumber !== null && typeof repo === "string"
               ? (issues.get(`${repo}#${issueNumber}`) ?? null)
@@ -532,9 +537,6 @@ export default plugin.defineWindow((ctx) => {
           const checksColor =
             TONE_COLOR[pullRequest ? checkStatusTone(pullRequest.checks) : "neutral"];
           const commitText = formatCommitSummary(pullRequest);
-          const createPullRequestUrl =
-            typeof repo === "string" && branch ? compareUrl(repo, branch) : null;
-          const pullRequestAction = pullRequest?.url ?? createPullRequestUrl;
           const issueLabel =
             issueNumber === null
               ? "None"
@@ -789,25 +791,32 @@ export default plugin.defineWindow((ctx) => {
                   renderTags("issue", issueTags),
                 ),
               ]),
-              ui.button({
-                text: pullRequest ? "Open pull request" : "Create pull request",
-                icon: "pull-request",
-                variant: "outline",
-                size: "small",
-                w: "full",
-                mt: 4,
-                disabled: !pullRequestAction,
-                onPress: () => openExternal(pullRequestAction),
-              }),
-              ui.button({
-                text: issueLink ? "Open issue" : "No linked issue",
-                icon: "issue",
-                variant: "outline",
-                size: "small",
-                w: "full",
-                disabled: !issueLink,
-                onPress: () => openExternal(issueLink),
-              }),
+              ...(pullRequestAction
+                ? [
+                    ui.button({
+                      text: "Open pull request",
+                      icon: "pull-request",
+                      variant: "outline",
+                      size: "small",
+                      w: "full",
+                      mt: 4,
+                      onPress: () => openExternal(pullRequestAction),
+                    }),
+                  ]
+                : []),
+              ...(issueAction
+                ? [
+                    ui.button({
+                      text: "Open issue",
+                      icon: "issue",
+                      variant: "outline",
+                      size: "small",
+                      w: "full",
+                      mt: pullRequestAction ? 0 : 4,
+                      onPress: () => openExternal(issueAction),
+                    }),
+                  ]
+                : []),
             ]),
             ui.divider({ w: "full" }),
             ui.col({ w: "full", gap: 8 }, [

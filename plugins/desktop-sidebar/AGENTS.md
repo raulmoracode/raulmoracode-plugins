@@ -31,8 +31,10 @@ without extra clicks.
 - Read pull request metadata with `gh pr list --json number,url,state,labels,title,isDraft,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,commits,baseRefName,headRefName`; read ahead/behind counts from `gh api repos/<owner>/<repo>/compare/<base>...<head>` and issue data with `gh issue view --json state,labels,title`.
 - Show pull request and issue titles truncated; show checks (`✓ N/N`, `× N failing`,
   `… N pending`), merge/review status, change size and commits ahead/behind when a PR
-  exists. When no PR exists, the pull request button opens GitHub's compare page for the
-  current branch.
+  exists.
+- Show the two GitHub action buttons only when a branch is active and the matching pull
+  request or linked issue URL exists; never show `Create pull request` or
+  `No linked issue`.
 - Show the other open pull requests as simple title cards below the GitHub section, hiding
   the current branch's PR card, read with
   `gh pr list --state open --limit 100 --json number,title,headRefName`, with loading,
