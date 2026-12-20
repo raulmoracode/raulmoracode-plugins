@@ -6,7 +6,7 @@ This plugin adds a persistent git policy reminder and gates shell commands:
 
 - read-only git is allowed by default;
 - mutating git and `gh` commands require `git-workflow`;
-- destructive git commands also require `safe-git`;
+- destructive git commands also require `git-safe`;
 - non-git shell commands are ignored.
 
 ## Entrypoint
@@ -22,7 +22,7 @@ This plugin adds a persistent git policy reminder and gates shell commands:
 - Only inspect `shell` commands. Do not try to infer git use from other tools.
 - Use the core `parseGitCommands`; do not add a second regex parser here.
 - Read-only means the parser says read-only. Do not guess from the subcommand string.
-- A destructive command requires both `git-workflow` and `safe-git`.
+- A destructive command requires both `git-workflow` and `git-safe`.
 - The reminder uses `ctx.session.instructions.entry.put` once per session.
 - Errors must name the command, the missing skill and the next action.
 - This is a guardrail, not a security boundary; document shell indirection as a gap.
