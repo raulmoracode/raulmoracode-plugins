@@ -100,10 +100,19 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `policy` now honors the orchestrator `max-depth` and supports a `maxDepth` override.
 - The release workflow runs the test suite before publishing.
 - `policy` now honors `maxDepth: 0` instead of silently falling back to composition/default depth.
+- `require` approves a session after a completed `raulmoracode-mode` skill load even when
+  another plugin already marked that skill loaded.
+- `git` command classification now treats bare `git stash`, `git bundle create`/
+  `unbundle` and `git archive` writes as mutating, catches `push --mirror`/`--prune`,
+  `worktree remove -f`, `branch -d -f`/`-df` and clustered checkout force flags as
+  destructive, and keeps only `git bundle list-heads`/`verify` and `git archive --list`
+  read-only.
 - The `desktop-sidebar` merge icon path now matches the provided GitHub merge mark.
 
 ### Changed
 
+- `usage` redacts underscore-prefixed token/secret keys and Basic/Bearer authorization
+  values in recorded tool errors.
 - The `desktop-sidebar` GitHub details show pull request and issue titles in bold with
   the primary text color and the full branch name wrapped within its row.
 - The `links` Skills catalogue button uses the provided local `icons/book.svg` icon.

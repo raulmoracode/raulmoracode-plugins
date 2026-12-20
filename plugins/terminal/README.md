@@ -1,7 +1,7 @@
 # terminal
 
-OpenCode Desktop GUI-only plugin that opens the current session folder in Terminal from
-the session sidebar header with one click.
+OpenCode Desktop GUI-only plugin that opens the current session folder in iTerm2, falling
+back to Terminal, from the session sidebar header with one click.
 
 ## What it does
 

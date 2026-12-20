@@ -13,8 +13,9 @@ OpenCode plugin that records local skill usage and recent tool errors.
 - Applies `retentionDays` and `maxEvents` when writing and when reporting.
 - Registers `/usage` for a summary.
 
-It never records prompts, file content or credentials; URL credentials, bearer tokens and
-common token/key patterns are replaced with `[redacted]` before an error message is stored.
+It never records prompts, file content or credentials; URL credentials, bearer/Basic
+authorization values, underscore-prefixed token/secret keys and common token/key patterns
+are replaced with `[redacted]` before an error message is stored.
 
 ## Configuration
 

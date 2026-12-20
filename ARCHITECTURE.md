@@ -210,9 +210,9 @@ session folder in a new iTerm2 window (default profile, then `cd <quoted path>`)
 AppleScript via `osascript`, falling back to macOS Terminal with `open -a Terminal
 <path>`, through `Process.RunAsync` and a 10-second timeout; it shows an error toast when
 the folder is missing or both launches fail. It declares the `process` capability and
-holds a per-session
-busy guard while launching. Target path resolution, launch arguments and error formatting
-are pure functions in `src/logic.ts`, unit tested in `test/logic.test.ts`.
+holds a per-session busy guard while launching. Target path resolution, launch arguments
+and error formatting are pure functions in `src/logic.ts`, unit tested in
+`test/logic.test.ts`.
 
 ## vscode
 
