@@ -655,10 +655,10 @@ export function otherOpenPullRequests(
 }
 
 /**
- * Directories whose GitHub data should refresh after the plugin starts, including
- * after a hot reload, when the sidebar is visible.
+ * Directories whose GitHub data should refresh while the sidebar is open, such as after
+ * a successful session execution or a GUI hot reload.
  */
-export function startupRefreshDirectories(
+export function refreshDirectoriesForVisibleSidebar(
   session: { readonly directory?: unknown } | null | undefined,
   regionOpen: boolean,
   knownDirectories: Iterable<string>,

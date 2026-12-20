@@ -41,6 +41,9 @@ requests and Issues action buttons come from their own plugins in the sidebar he
   the branch, repository, PR, issue and card data on success.
 - Follows skill events (`session.skill.activated`, `session.execution.started`,
   `session.execution.succeeded`) and `vcs.branch.updated`.
+- A successful session execution refreshes the current pull request, linked issue and
+  open pull request cards while the sidebar is open; the refresh button reloads the same
+  data on demand.
 - A small loop watches `Layout.RegionOpen` so a closed→open transition selects this panel
   when it is not already visible and refreshes the cached GitHub data.
 - A short post-start reload refreshes the routed session's GitHub data after a GUI hot

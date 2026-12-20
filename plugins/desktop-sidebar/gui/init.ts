@@ -38,12 +38,12 @@ import {
   pullRequestArgs,
   pullRequestLabel,
   pullRequestRepo,
+  refreshDirectoriesForVisibleSidebar,
   safeNumber,
   seedFromMessages,
   sessionContextTokens,
   sessionUsageTokens,
   shortModelLabel,
-  startupRefreshDirectories,
   visibleSkills,
 } from "../src/logic.ts";
 
@@ -81,11 +81,14 @@ export default plugin.defineWindow((ctx) => {
   const repoLoading = new Set();
   const pullRequests = new Map();
   const pullRequestLoading = new Set();
+  const pullRequestPending = new Set();
   const openPullRequests = new Map();
   const openPullRequestsLoading = new Set();
+  const openPullRequestsPending = new Set();
   const switchingPullRequests = new Map();
   const issues = new Map();
   const issueLoading = new Set();
+  const issuePending = new Set();
 
   function updateSkillSession(sessionId, reduce) {
     const before = skillStates.get(sessionId) ?? emptyState();
@@ -116,6 +119,18 @@ export default plugin.defineWindow((ctx) => {
 
   Server.OnEvent("session.execution.succeeded", { allServers: true }).Connect(() => {
     changed.Fire();
+    const session = Sessions.Routed();
+    if (!session) {
+      return;
+    }
+    const directories = refreshDirectoriesForVisibleSidebar(
+      session,
+      Layout.RegionOpen(session.id),
+      new Set([...branches.keys(), ...repos.keys()]),
+    );
+    for (const directory of directories) {
+      refreshGitHub(directory);
+    }
   });
 
   async function run(program, args, directory) {
@@ -149,6 +164,7 @@ export default plugin.defineWindow((ctx) => {
   async function loadIssueState(directory, repo, number) {
     const key = `${repo}#${number}`;
     if (issueLoading.has(key)) {
+      issuePending.add(key);
       return;
     }
     issueLoading.add(key);
@@ -157,6 +173,9 @@ export default plugin.defineWindow((ctx) => {
     issues.set(key, info ?? { closed: null, title: "", labels: [] });
     issueLoading.delete(key);
     changed.Fire();
+    if (issuePending.delete(key)) {
+      void loadIssueState(directory, repo, number);
+    }
   }
 
   async function loadRepo(directory) {
@@ -191,6 +210,7 @@ export default plugin.defineWindow((ctx) => {
   async function loadPullRequest(directory, branch) {
     const key = `${directory}\0${branch}`;
     if (pullRequestLoading.has(key)) {
+      pullRequestPending.add(key);
       return;
     }
     pullRequestLoading.add(key);
@@ -213,10 +233,16 @@ export default plugin.defineWindow((ctx) => {
     }
     pullRequestLoading.delete(key);
     changed.Fire();
+    if (pullRequestPending.delete(key)) {
+      void loadPullRequest(directory, branch);
+    }
   }
 
   async function loadOpenPullRequests(directory, force = false) {
     if (openPullRequestsLoading.has(directory)) {
+      if (force) {
+        openPullRequestsPending.add(directory);
+      }
       return;
     }
     if (!force && openPullRequests.has(directory)) {
@@ -229,6 +255,9 @@ export default plugin.defineWindow((ctx) => {
     openPullRequests.set(directory, items);
     openPullRequestsLoading.delete(directory);
     changed.Fire();
+    if (openPullRequestsPending.delete(directory)) {
+      void loadOpenPullRequests(directory, true);
+    }
   }
 
   function refreshOpenPullRequests(directory) {
@@ -238,6 +267,28 @@ export default plugin.defineWindow((ctx) => {
     openPullRequests.delete(directory);
     changed.Fire();
     task.spawn(loadOpenPullRequests, directory, true);
+  }
+
+  function refreshGitHub(directory, showCardLoading = false) {
+    if (!directory) {
+      return;
+    }
+    const branch = branches.get(directory);
+    if (branch) {
+      task.spawn(loadPullRequest, directory, branch);
+    } else if (!branches.has(directory)) {
+      task.spawn(loadBranch, directory);
+    }
+    const repo = repos.get(directory);
+    const issueNumber = parseIssueNumber(branch);
+    if (typeof repo === "string" && issueNumber !== null) {
+      task.spawn(loadIssueState, directory, repo, issueNumber);
+    }
+    if (showCardLoading) {
+      refreshOpenPullRequests(directory);
+    } else {
+      task.spawn(loadOpenPullRequests, directory, true);
+    }
   }
 
   async function switchPullRequest(directory, pullRequest) {
@@ -355,7 +406,7 @@ export default plugin.defineWindow((ctx) => {
     if (!session) {
       return;
     }
-    const directories = startupRefreshDirectories(
+    const directories = refreshDirectoriesForVisibleSidebar(
       session,
       Layout.RegionOpen(session.id),
       new Set([...branches.keys(), ...repos.keys()]),
@@ -769,7 +820,7 @@ export default plugin.defineWindow((ctx) => {
                   variant: "ghost",
                   size: "small",
                   disabled: openLoading || !directory,
-                  onPress: () => refreshOpenPullRequests(directory),
+                  onPress: () => refreshGitHub(directory, true),
                 }),
               ]),
               ...pullRequestCards,

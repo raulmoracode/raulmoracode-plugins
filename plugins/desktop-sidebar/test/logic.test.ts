@@ -32,10 +32,10 @@ import {
   pullRequestArgs,
   pullRequestLabel,
   pullRequestRepo,
+  refreshDirectoriesForVisibleSidebar,
   seedFromMessages,
   sessionContextTokens,
   sessionUsageTokens,
-  startupRefreshDirectories,
   summarizeChecks,
   visibleSkills,
 } from "../src/logic";
@@ -356,13 +356,14 @@ describe("branch helpers", () => {
     expect(pullRequestLabel(null)).toBe("None");
   });
 
-  it("recovers visible GitHub directories after a plugin reload", () => {
-    expect(startupRefreshDirectories({ directory: "/repo" }, true, ["/other", "/repo"])).toEqual([
-      "/repo",
-      "/other",
-    ]);
-    expect(startupRefreshDirectories({ directory: "/repo" }, false, ["/repo"])).toEqual([]);
-    expect(startupRefreshDirectories(null, true, ["/repo"])).toEqual([]);
-    expect(startupRefreshDirectories({}, true, ["/repo", ""])).toEqual(["/repo"]);
+  it("refreshes visible GitHub directories for sidebar events and reloads", () => {
+    expect(
+      refreshDirectoriesForVisibleSidebar({ directory: "/repo" }, true, ["/other", "/repo"]),
+    ).toEqual(["/repo", "/other"]);
+    expect(refreshDirectoriesForVisibleSidebar({ directory: "/repo" }, false, ["/repo"])).toEqual(
+      [],
+    );
+    expect(refreshDirectoriesForVisibleSidebar(null, true, ["/repo"])).toEqual([]);
+    expect(refreshDirectoriesForVisibleSidebar({}, true, ["/repo", ""])).toEqual(["/repo"]);
   });
 });
