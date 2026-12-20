@@ -3,6 +3,7 @@ import {
   BAR_WIDTH,
   buildBar,
   contextPercent,
+  contextTone,
   formatInt,
   formatMoney,
   isWithinProject,
@@ -10,6 +11,8 @@ import {
   outputTokens,
   projectRootFrom,
   safeNumber,
+  selectContextUsage,
+  selectSessionCost,
 } from "../src/logic";
 
 describe("safeNumber", () => {
@@ -105,6 +108,82 @@ describe("formatters", () => {
   it("formats money", () => {
     expect(formatMoney(1.239)).toBe("$1.24");
     expect(formatMoney(0)).toBe("$0.00");
+    expect(formatMoney(-1)).toBe("$0.00");
+    expect(formatMoney(Number.NaN)).toBe("$0.00");
+  });
+});
+
+describe("contextTone", () => {
+  it("maps thresholds to the theme tone", () => {
+    expect(contextTone(-1)).toBe("accent");
+    expect(contextTone(69)).toBe("accent");
+    expect(contextTone(70)).toBe("warning");
+    expect(contextTone(89)).toBe("warning");
+    expect(contextTone(90)).toBe("error");
+    expect(contextTone(120)).toBe("error");
+    expect(contextTone(Number.NaN)).toBe("accent");
+  });
+});
+
+describe("selectContextUsage", () => {
+  const models = [{ providerID: "provider", id: "model", limit: { context: 1000 } }];
+
+  it("selects the latest assistant message with output tokens", () => {
+    const usage = selectContextUsage(
+      [
+        {
+          type: "assistant",
+          model: { providerID: "provider", id: "model" },
+          tokens: { input: 500, output: 5 },
+        },
+        {
+          type: "assistant",
+          model: { providerID: "provider", id: "model" },
+          tokens: { input: 10, output: 0 },
+        },
+      ],
+      models,
+    );
+
+    expect(usage).toEqual({ tokens: 505, contextWindow: 1000, percent: 51 });
+  });
+
+  it("matches by model id alias and tolerates missing metadata", () => {
+    expect(
+      selectContextUsage(
+        [
+          {
+            type: "assistant",
+            model: { providerID: "provider", id: "model" },
+            tokens: { input: 200, output: 1 },
+          },
+        ],
+        [{ providerID: "provider", modelID: "model", limit: { context: 500 } }],
+      ),
+    ).toEqual({ tokens: 201, contextWindow: 500, percent: 40 });
+
+    expect(selectContextUsage([], models)).toEqual({
+      tokens: 0,
+      contextWindow: 0,
+      percent: 0,
+    });
+    expect(
+      selectContextUsage([{ type: "assistant", tokens: { input: 10, output: 1 } }], []),
+    ).toEqual({ tokens: 11, contextWindow: 0, percent: 0 });
+  });
+});
+
+describe("selectSessionCost", () => {
+  it("prefers a positive session cost and otherwise sums assistant costs", () => {
+    expect(selectSessionCost({ cost: 1.5 }, [{ type: "assistant", cost: 2 }])).toBe(1.5);
+    expect(
+      selectSessionCost({ cost: 0 }, [
+        { type: "assistant", cost: 0.25 },
+        { type: "user", cost: 5 },
+        { type: "assistant", cost: 0.5 },
+      ]),
+    ).toBe(0.75);
+    expect(selectSessionCost(undefined, undefined)).toBe(0);
   });
 });
 
@@ -127,6 +206,17 @@ describe("isWithinProject", () => {
     expect(isWithinProject(undefined, "/repo")).toBe(false);
     expect(isWithinProject("", "/repo")).toBe(false);
     expect(isWithinProject("/repo", "")).toBe(false);
+  });
+
+  it("rejects traversal outside the project and missing roots", () => {
+    expect(isWithinProject("/repo/../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../app", "/repo")).toBe(true);
+    expect(isWithinProject("C:\\repo\\..\\other", "C:\\repo")).toBe(false);
+    expect(isWithinProject("../repo", "/repo")).toBe(false);
+    expect(isWithinProject(null, "/repo")).toBe(false);
+    expect(isWithinProject("/repo/app", undefined)).toBe(false);
+    expect(isWithinProject("/repo/app", null)).toBe(false);
   });
 });
 

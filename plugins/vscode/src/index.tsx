@@ -1,11 +1,10 @@
 /** @jsxImportSource @opentui/solid */
 
-import { spawn, spawnSync } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { Plugin, usePlugin } from "@opencode/plugin/tui";
 import { TextAttributes } from "@opentui/core";
 import { createSignal } from "solid-js";
 import {
-  formatError,
   ICON,
   isWithinProject,
   LABEL,
@@ -15,6 +14,10 @@ import {
   projectRootFrom,
   resolveTargetPath,
 } from "./logic";
+
+const COMMAND_TIMEOUT_MS = 8_000;
+const LAUNCH_TIMEOUT_MS = 8_000;
+const MAX_OUTPUT_BYTES = 64 * 1024;
 
 const busyBySession = new Map<string, ReturnType<typeof createSignal<boolean>>>();
 
@@ -29,37 +32,74 @@ function getBusySignal(sessionID: string) {
   return signal;
 }
 
-function findCodeCLI(): string | undefined {
-  const result = spawnSync("which", ["code"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"],
+function findCodeCLI(): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    execFile(
+      "which",
+      ["code"],
+      { encoding: "utf8", timeout: COMMAND_TIMEOUT_MS, maxBuffer: MAX_OUTPUT_BYTES },
+      (error, stdout) => {
+        if (error) {
+          resolve(undefined);
+          return;
+        }
+
+        resolve(
+          stdout
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .find(Boolean),
+        );
+      },
+    );
   });
-
-  if (result.status !== 0) {
-    return undefined;
-  }
-
-  return result.stdout
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .find(Boolean);
 }
 
 function launch(plan: LaunchPlan): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(plan.command, plan.args, { stdio: "ignore" });
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let child: ReturnType<typeof spawn>;
 
-    child.once("error", reject);
-    child.once("exit", (code, signal) => {
+    function finish(error?: Error) {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
+      child.removeListener("error", onError);
+      child.removeListener("exit", onExit);
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve();
+    }
+
+    function onError() {
+      finish(new Error("could not launch Visual Studio Code"));
+    }
+
+    function onExit(code: number | null, signal: NodeJS.Signals | null) {
       if (code === 0) {
-        resolve();
+        finish();
         return;
       }
 
-      reject(
+      finish(
         new Error(signal ? `launch stopped (${signal})` : "could not launch Visual Studio Code"),
       );
-    });
+    }
+
+    child = spawn(plan.command, plan.args, { stdio: "ignore" });
+    child.once("error", onError);
+    child.once("exit", onExit);
+    timer = setTimeout(() => {
+      child.kill();
+      finish(new Error("launch timed out"));
+    }, LAUNCH_TIMEOUT_MS);
   });
 }
 
@@ -80,14 +120,19 @@ async function openInVSCode(context: Plugin.Context, sessionID: string) {
     const targetPath = resolveTargetPath(session?.subpath, directory);
 
     if (!targetPath) {
-      throw new Error("the session folder could not be resolved");
+      context.ui.toast.show({
+        variant: "error",
+        message: "VS Code: could not open the session folder",
+      });
+      return;
     }
 
-    await launch(launchPlan(targetPath, findCodeCLI()));
-  } catch (error) {
+    const codeCLI = await findCodeCLI();
+    await launch(launchPlan(targetPath, codeCLI));
+  } catch {
     context.ui.toast.show({
       variant: "error",
-      message: formatError(error),
+      message: "VS Code: could not open the session folder",
     });
   } finally {
     setBusy(false);
@@ -102,6 +147,11 @@ function View(props: { sessionID: string }) {
   const accent = () => theme().hue.accent[200];
   const labelColor = () => (busy() ? theme().text.muted : hovered() ? accent() : theme().text.base);
   const borderColor = () => (busy() ? theme().text.muted : accent());
+  const open = () => {
+    if (!busy()) {
+      void openInVSCode(context, props.sessionID);
+    }
+  };
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: OpenTUI box renderables accept mouse handlers.
@@ -111,11 +161,14 @@ function View(props: { sessionID: string }) {
       borderStyle="rounded"
       borderColor={borderColor()}
       paddingX={1}
+      focusable={true}
       onMouseOver={() => setHovered(true)}
       onMouseOut={() => setHovered(false)}
-      onMouseDown={() => {
-        if (!busy()) {
-          void openInVSCode(context, props.sessionID);
+      onMouseDown={open}
+      onKeyDown={(key) => {
+        if (key.name === "return" || key.name === "enter" || key.name === "space") {
+          key.preventDefault();
+          open();
         }
       }}
     >
@@ -135,7 +188,7 @@ export default Plugin.define({
       append: "sidebar.content",
       render: (input) => {
         const directory = context.data.session.get(input.sessionID)?.location.directory;
-        if (directory && projectDirectory && !isWithinProject(directory, projectDirectory)) {
+        if (!isWithinProject(directory, projectDirectory)) {
           return null;
         }
         return <View sessionID={input.sessionID} />;

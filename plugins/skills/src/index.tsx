@@ -123,6 +123,14 @@ export default Plugin.define({
       updateSession(activation.sessionID, (state) => addSkill(state, activation.skill));
     });
 
+    const offStarted = context.data.on("session.execution.started", (event) => {
+      const data: unknown = event.data;
+      if (!isRecord(data) || typeof data.sessionID !== "string") {
+        return;
+      }
+      updateSession(data.sessionID, () => emptyState());
+    });
+
     const offSucceeded = context.data.on("session.execution.succeeded", (event) => {
       const data: unknown = event.data;
       if (!isRecord(data) || typeof data.sessionID !== "string") {
@@ -135,7 +143,7 @@ export default Plugin.define({
       append: "sidebar.content",
       render: (input) => {
         const directory = context.data.session.get(input.sessionID)?.location.directory;
-        if (directory && projectDirectory && !isWithinProject(directory, projectDirectory)) {
+        if (!isWithinProject(directory, projectDirectory)) {
           return null;
         }
         return <View sessionID={input.sessionID} ignore={ignore} />;
@@ -144,6 +152,7 @@ export default Plugin.define({
 
     return () => {
       offActivated();
+      offStarted();
       offSucceeded();
       sessions.clear();
     };

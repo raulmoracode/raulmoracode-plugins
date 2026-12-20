@@ -173,6 +173,17 @@ describe("isWithinProject", () => {
     expect(isWithinProject("", "/repo")).toBe(false);
     expect(isWithinProject("/repo", "")).toBe(false);
   });
+
+  it("rejects traversal outside the project and missing roots", () => {
+    expect(isWithinProject("/repo/../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../app", "/repo")).toBe(true);
+    expect(isWithinProject("C:\\repo\\..\\other", "C:\\repo")).toBe(false);
+    expect(isWithinProject("../repo", "/repo")).toBe(false);
+    expect(isWithinProject(null, "/repo")).toBe(false);
+    expect(isWithinProject("/repo/app", undefined)).toBe(false);
+    expect(isWithinProject("/repo/app", null)).toBe(false);
+  });
 });
 
 describe("projectRootFrom", () => {

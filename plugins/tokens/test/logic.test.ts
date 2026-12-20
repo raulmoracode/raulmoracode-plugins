@@ -8,6 +8,7 @@ import {
   messageTokens,
   projectRootFrom,
   shortModelLabel,
+  viewStorageKey,
 } from "../src/logic";
 
 describe("messageTokens", () => {
@@ -175,6 +176,13 @@ describe("formatters", () => {
   });
 });
 
+describe("viewStorageKey", () => {
+  it("scopes the stored open state to the session", () => {
+    expect(viewStorageKey("session-1")).toBe("view:session-1");
+    expect(viewStorageKey("session-1")).not.toBe(viewStorageKey("session-2"));
+  });
+});
+
 describe("isWithinProject", () => {
   it("accepts the project root and its descendants", () => {
     expect(isWithinProject("/repo", "/repo")).toBe(true);
@@ -194,6 +202,17 @@ describe("isWithinProject", () => {
     expect(isWithinProject(undefined, "/repo")).toBe(false);
     expect(isWithinProject("", "/repo")).toBe(false);
     expect(isWithinProject("/repo", "")).toBe(false);
+  });
+
+  it("rejects traversal outside the project and missing roots", () => {
+    expect(isWithinProject("/repo/../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../app", "/repo")).toBe(true);
+    expect(isWithinProject("C:\\repo\\..\\other", "C:\\repo")).toBe(false);
+    expect(isWithinProject("../repo", "/repo")).toBe(false);
+    expect(isWithinProject(null, "/repo")).toBe(false);
+    expect(isWithinProject("/repo/app", undefined)).toBe(false);
+    expect(isWithinProject("/repo/app", null)).toBe(false);
   });
 });
 

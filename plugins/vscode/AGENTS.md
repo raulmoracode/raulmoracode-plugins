@@ -19,8 +19,9 @@ opens the current session folder in Visual Studio Code on macOS.
 - Keep the no-op server entrypoint. OpenCode rejects a package with no server or GUI
   entrypoint before it reads `./tui`.
 - Scope the sidebar contribution to the project that loaded the plugin: render nothing
-  when the session's `location.directory` is outside it. The TUI keeps the registration
-  for the process lifetime.
+  when the session's `location.directory` or the plugin's project root is unknown or
+  outside the project. Resolve `.` and `..` before comparing paths. The TUI keeps the
+  registration for the process lifetime.
 - Keep the plugin self-contained. Do not import `packages/core` or another plugin: the
   build copies `src/` to `dist/`, and a relative core import would reach the runtime
   loader raw.
@@ -31,17 +32,22 @@ opens the current session folder in Visual Studio Code on macOS.
   Keep it a single codepoint.
 - The whole box is the click target. Hover changes the label to the accent color; while
   launching, the border and label go muted and the label reads `Opening VS Code…`.
-- Launch with `spawn`/`spawnSync` and argument arrays. Never build a shell command from a
-  path a user controls.
+- Probe `code` asynchronously and launch with `spawn` and argument arrays under a
+  bounded timeout; kill and reject a launch that exceeds it and clear the busy guard in
+  `finally`. Never build a shell command from a path a user controls.
 - Keep path resolution and launch planning in `src/logic.ts`; keep filesystem and PATH
-  probing in the view.
+  probing in the view. Keep relative subpaths inside the session directory and reject
+  traversal that escapes it.
 - Use `context.theme` colors, never hardcoded colors.
 - Do not log paths, prompts, file content or credentials.
 - Keep the scope to macOS and Visual Studio Code. No Zed, Cursor, Linux or WSL paths.
 - Show `context.ui.toast.show({ variant: "error", ... })` when the target cannot be
-  resolved or the launch fails; do not swallow the failure.
+  resolved or the launch fails; do not swallow the failure. Use generic error text, not
+  a raw `error.message`.
 - Do not do filesystem work in `setup`; probe only when the line is clicked.
 - Keep the per-session busy guard so a double click cannot start two launches.
+- Keep the button focusable and activatable with `Return` or `Space` as well as mouse
+  clicks.
 
 - Desktop invariants:
   - In Desktop, contribute a direct VS Code icon button to `session.panel.end` using `icons/vscode.svg`; try the `code` CLI first and fall back to `open -a "Visual Studio Code"` with `Process.RunAsync`, passing arguments as an array. Never build a shell string and never open a nested panel/menu.

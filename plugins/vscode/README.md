@@ -14,7 +14,10 @@ with one click.
 - Uses the `code` CLI when it is on `PATH`; otherwise it runs
   `open -a "Visual Studio Code" <path>`.
 - Shows an error toast when the folder cannot be resolved or VS Code cannot be launched.
-- Holds a per-session busy flag so repeated clicks do not launch several windows.
+- Holds a per-session busy flag so repeated clicks do not launch several windows; a
+  launch that exceeds the timeout is killed and the busy flag is cleared.
+- The button is focusable and activates with `Return` or `Space` when focused, in
+  addition to mouse clicks.
 
 macOS and Visual Studio Code only. There is no Zed, Cursor, Linux or WSL support.
 
@@ -26,14 +29,18 @@ macOS and Visual Studio Code only. There is no Zed, Cursor, Linux or WSL support
 
 ## Scope
 
-The line only renders for sessions whose directory is the project that loaded the plugin.
-The TUI keeps plugin registrations for the process lifetime, so this check stops the
-widget leaking into sessions from another project.
+The line only renders when the session directory and the plugin's project root are both
+known and the session directory is the project or inside it. Paths are normalized first,
+so `.` and `..` cannot escape the project; unknown directories and roots (for example a
+`node_modules` install) render nothing. The TUI keeps plugin registrations for the
+process lifetime, so this check stops the widget leaking into sessions from another
+project.
 
 ## How it resolves the folder
 
 1. The session's `subpath` is used when present. An absolute subpath is used as is; a
-   relative subpath is resolved against the session's `location.directory`.
+   relative subpath is resolved against the session's `location.directory` and rejected
+   if it would escape that directory through `..`.
 2. Without a subpath, the session's `location.directory` is the target.
 3. If the session has no directory, the plugin falls back to the current OpenCode
    location, then to the default location.

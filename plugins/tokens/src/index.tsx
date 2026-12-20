@@ -11,6 +11,7 @@ import {
   projectRootFrom,
   shortModelLabel,
   type UsageMessage,
+  viewStorageKey,
 } from "./logic";
 
 const MAX_MODEL_ROWS = 10;
@@ -21,7 +22,9 @@ interface MessageLike extends UsageMessage {
 
 function View(props: { sessionID: string }) {
   const context = usePlugin();
-  const [view, setView] = context.storage.store("view", { initial: { open: false } });
+  const [view, setView] = context.storage.store(viewStorageKey(props.sessionID), {
+    initial: { open: false },
+  });
   const open = () => view.open === true;
   const theme = () => context.theme;
 
@@ -41,6 +44,14 @@ function View(props: { sessionID: string }) {
 
   const show = createMemo(() => data().totalTokens > 0 || data().hasCost);
   const canExpand = createMemo(() => data().perModel.length > 0);
+  const toggle = () => {
+    if (!canExpand()) {
+      return;
+    }
+    setView((draft) => {
+      draft.open = !draft.open;
+    }).catch((error) => console.error("Failed to persist tokens sidebar state", error));
+  };
 
   return (
     <Show when={show()}>
@@ -49,13 +60,13 @@ function View(props: { sessionID: string }) {
         <box
           flexDirection="row"
           gap={1}
-          onMouseDown={() => {
-            if (!canExpand()) {
-              return;
+          focusable={canExpand()}
+          onMouseDown={toggle}
+          onKeyDown={(key) => {
+            if (key.name === "return" || key.name === "enter" || key.name === "space") {
+              key.preventDefault();
+              toggle();
             }
-            setView((draft) => {
-              draft.open = !draft.open;
-            }).catch((error) => console.error("Failed to persist tokens sidebar state", error));
           }}
         >
           <Show when={canExpand()}>
@@ -111,7 +122,7 @@ export default Plugin.define({
       append: "sidebar.content",
       render: (input) => {
         const directory = context.data.session.get(input.sessionID)?.location.directory;
-        if (directory && projectDirectory && !isWithinProject(directory, projectDirectory)) {
+        if (!isWithinProject(directory, projectDirectory)) {
           return null;
         }
         return <View sessionID={input.sessionID} />;
