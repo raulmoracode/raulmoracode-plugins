@@ -13,7 +13,7 @@ export const ITERM_SCRIPT = [
 ].join("\n");
 
 function isAbsolutePath(value: string): boolean {
-  return value.startsWith("/") || /^[A-Za-z]:[\\/]/.test(value) || value.startsWith("\\\\");
+  return value.startsWith("/");
 }
 
 /**

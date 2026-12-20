@@ -25,7 +25,8 @@ Terminal.
   the local `icons/terminal.svg` icon; never open a nested panel or menu.
 - Render the button only when both the session directory and session id are known.
 - Resolve the folder from the session directory, never from the process cwd, and accept
-  only absolute paths. Show an error toast when the folder cannot be resolved.
+  only POSIX absolute paths starting with `/`; reject Windows drive and UNC paths. Show an
+  error toast when the folder cannot be resolved.
 - Launch through `Process.RunAsync` with argument arrays and a bounded timeout (10
   seconds); never build a shell string in plugin TypeScript. Open a new iTerm2 window
   with its default profile via AppleScript `osascript` and send `cd <quoted path>` with
