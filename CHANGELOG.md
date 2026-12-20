@@ -61,6 +61,23 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- TUI sidebar plugins fail closed when the session directory or loaded project root is
+  unknown, normalize `.` and `..` before project scoping, and make their clickable
+  controls focusable with `Return`/`Space` activation.
+- `tokens` TUI plugin stores its open state per session under `view:<sessionID>`.
+- `branch` TUI plugin caches only successful results, refreshes on `vcs.branch.updated`
+  and `session.execution.succeeded`, clears stale state before loading and ignores stale
+  responses.
+- `repository` TUI plugin rejects Windows drive paths before SCP remote parsing, so
+  `C:/...` paths are not misread as a host named `c`.
+- `vscode`, `links` and `repository` TUI launchers time out and kill stuck child
+  processes, clear busy state in `finally`, show generic launch errors, and `vscode`
+  rejects relative subpaths that escape the session directory.
+- `skills` TUI plugin resets its list on `session.execution.started` and resets turns
+  when the latest user message has no string `id`.
+- `context` TUI plugin clamps negative money formatting to `$0.00`.
+- `repository` README now documents the error toast for a missing session folder and the
+  warning toasts for a missing remote or platform opener.
 - The `vscode` Desktop button falls back to `open -a "Visual Studio Code"` when the `code`
   CLI rejects or fails, and tolerates missing process output fields instead of throwing.
 - The `desktop-sidebar` plugin retries missing branch/repository data, queues refreshes
@@ -99,6 +116,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- `vscode` TUI plugin probes the `code` CLI asynchronously instead of blocking with
+  `spawnSync`, and `context` TUI plugin keeps threshold and usage-selection math in its
+  tested logic module.
 - The `desktop-sidebar` plugin persists seeded skill state, resets it on a new user turn,
   and no longer overrides a user-selected panel on the first sidebar observation after a
   hot reload.

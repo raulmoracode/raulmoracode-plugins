@@ -13,9 +13,13 @@ is working in.
   credentials, `.git` suffixes and trailing slashes.
 - Falls back to `gh repo view --json url` when the remote cannot be parsed.
 - Opens the resolved URL with `open` on macOS and `xdg-open` on Linux.
-- Shows a warning toast when the folder, the remote or the platform opener is
-  unavailable, and an error toast when the launch fails.
-- Holds a per-session busy flag so repeated clicks do not open several tabs.
+- Shows an error toast when the folder cannot be resolved or the launch fails, and a
+  warning toast when the remote or platform opener is unavailable. Launch errors use
+  generic text rather than a raw process message.
+- Holds a per-session busy flag so repeated clicks do not open several tabs; a launch
+  that exceeds the timeout is killed and the busy flag is cleared.
+- The button is focusable and activates with `Return` or `Space` when focused, in
+  addition to mouse clicks.
 
 ## Requirements
 
@@ -27,9 +31,12 @@ is working in.
 
 ## Scope
 
-The button only renders for sessions whose directory is the project that loaded the
-plugin. The TUI keeps plugin registrations for the process lifetime, so this check stops
-the widget leaking into sessions from another project.
+The button only renders when the session directory and the plugin's project root are
+both known and the session directory is the project or inside it. Paths are normalized
+first, so `.` and `..` cannot escape the project; unknown directories and roots (for
+example a `node_modules` install) render nothing. The TUI keeps plugin registrations for
+the process lifetime, so this check stops the widget leaking into sessions from another
+project.
 
 ## How it resolves the repository
 

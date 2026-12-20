@@ -8,13 +8,17 @@ OpenCode TUI sidebar plugin that shows session token usage per model.
 - Expanded rows: up to 10 models with their token totals and, when available, cost.
 - A `+N more` line when the session used more than 10 models.
 
-Click the header to expand or collapse it. The open state persists per session.
+Click the header to expand or collapse it, or focus it and press `Return` or `Space`. The
+open state persists per session under the `view:<sessionID>` storage key.
 
 ## Scope
 
-The block only renders for sessions whose directory is the project that loaded the
-plugin. The TUI keeps plugin registrations for the process lifetime, so this check stops
-the widget leaking into sessions from another project.
+The block only renders when the session directory and the plugin's project root are both
+known and the session directory is the project or inside it. Paths are normalized first,
+so `.` and `..` cannot escape the project; unknown directories and roots (for example a
+`node_modules` install) render nothing. The TUI keeps plugin registrations for the
+process lifetime, so this check stops the widget leaking into sessions from another
+project.
 
 ## How it works
 

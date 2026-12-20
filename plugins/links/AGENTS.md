@@ -19,8 +19,9 @@ replaces the former `catalogue`, `console` and `github` plugins.
 - Keep the no-op server entrypoint. OpenCode rejects a package with no server or GUI
   entrypoint before it reads `./tui`.
 - Scope the sidebar contribution to the project that loaded the plugin: render nothing
-  when the session's `location.directory` is outside it. The TUI keeps the registration
-  for the process lifetime.
+  when the session's `location.directory` or the plugin's project root is unknown or
+  outside the project. Resolve `.` and `..` before comparing paths. The TUI keeps the
+  registration for the process lifetime.
 - Keep the plugin self-contained. Do not import `packages/core` or another plugin: the
   build copies `src/` to `dist/`, and a relative core import would reach the runtime
   loader raw.
@@ -34,16 +35,19 @@ replaces the former `catalogue`, `console` and `github` plugins.
   at most 10 links.
 - An absent `links` option keeps the three defaults; an explicit empty array hides the
   block.
-- Launch with `spawn` and an argument array. Never build a shell command or interpolate
-  the URL into a string.
+- Launch with `spawn` and an argument array under a bounded timeout; kill and reject a
+  launch that exceeds it and clear the busy guard in `finally`. Never build a shell
+  command or interpolate the URL into a string.
 - Keep the platform opener and error formatting in `src/logic.ts`; keep process probing
   and toasts in the view.
 - Use `context.theme` colors, never hardcoded colors.
 - Do not log URLs, prompts, file content or credentials.
 - Show `context.ui.toast.show(...)` when the platform has no opener or the launch fails;
-  do not swallow the failure.
+  do not swallow the failure. Use generic error text, not a raw `error.message`.
 - Do not do filesystem or network work in `setup`; the launch happens only on click.
 - Keep the per-session, per-link busy guard so a double click cannot start two launches.
+- Keep each button focusable and activatable with `Return` or `Space` as well as mouse
+  clicks.
 
 - Desktop invariants:
   - In Desktop, contribute one direct icon button per configured link to `session.panel.end`; each opens its URL with `System.OpenExternal`. Default links use `icons/book.svg`, `icons/opencode.svg` and `icons/person.svg`; other links use `arrow-up-right`. Never open a nested menu/dialog and never render raw `javascript:` or `file:` URLs.

@@ -5,6 +5,8 @@ import { Plugin, usePlugin } from "@opencode/plugin/tui";
 import { TextAttributes } from "@opentui/core";
 import { createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import {
+  type CacheOutcome,
+  createLoaderCache,
   formatBranchLabel,
   type IconMode,
   iconSet,
@@ -20,6 +22,7 @@ import {
   parseRepoJson,
   projectRootFrom,
   pullRequestArgs,
+  sameDirectory,
 } from "./logic";
 
 const COMMAND_TIMEOUT_MS = 8_000;
@@ -49,34 +52,45 @@ function optionValue(options: unknown, key: string): unknown {
   return (options as Record<string, unknown>)[key];
 }
 
-async function resolveRepo(directory: string): Promise<string | null> {
+async function resolveRepo(directory: string): Promise<CacheOutcome<string | null>> {
+  let anySucceeded = false;
+  let anyFailed = false;
+
   try {
     const remote = await run("git", ["remote", "get-url", "origin"], directory);
+    anySucceeded = true;
     const repo = parseRemoteUrl(remote);
     if (repo) {
-      return repo;
+      return { value: repo, cacheable: true };
     }
   } catch {
     // No usable origin remote; try the GitHub CLI below.
+    anyFailed = true;
   }
 
   try {
     const output = await run("gh", ["repo", "view", "--json", "nameWithOwner"], directory);
-    return parseRepoJson(output);
+    anySucceeded = true;
+    const repo = parseRepoJson(output);
+    if (repo) {
+      return { value: repo, cacheable: true };
+    }
   } catch {
-    return null;
+    anyFailed = true;
   }
+
+  return { value: null, cacheable: anySucceeded && !anyFailed };
 }
 
 async function resolvePullRequest(
   directory: string,
   branch: string,
-): Promise<PullRequestInfo | null> {
+): Promise<CacheOutcome<PullRequestInfo | null>> {
   try {
     const output = await run("gh", pullRequestArgs(branch), directory);
-    return parsePullRequest(output);
+    return { value: parsePullRequest(output), cacheable: true };
   } catch {
-    return null;
+    return { value: null, cacheable: false };
   }
 }
 
@@ -84,12 +98,13 @@ async function resolveIssueClosed(
   directory: string,
   repo: string,
   number: number,
-): Promise<boolean> {
+): Promise<CacheOutcome<boolean>> {
   try {
     const output = await run("gh", issueViewArgs(repo, number), directory);
-    return parseIssueClosed(output) === true;
+    const closed = parseIssueClosed(output);
+    return { value: closed === true, cacheable: closed !== null };
   } catch {
-    return false;
+    return { value: false, cacheable: false };
   }
 }
 
@@ -124,120 +139,114 @@ function View(props: { sessionID: string; icons: IconMode }) {
   const [pullRequest, setPullRequest] = createSignal<PullRequestInfo | null>(null);
   const [issueClosed, setIssueClosed] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
+  const [refresh, setRefresh] = createSignal(0);
 
-  const repoCache = new Map<string, string | null>();
-  const repoPending = new Map<string, Promise<string | null>>();
-  const pullRequestCache = new Map<string, PullRequestInfo | null>();
-  const pullRequestPending = new Map<string, Promise<PullRequestInfo | null>>();
-  const issueStateCache = new Map<string, boolean>();
-  const issueStatePending = new Map<string, Promise<boolean>>();
+  const repoCache = createLoaderCache<string | null>();
+  const pullRequestCache = createLoaderCache<PullRequestInfo | null>();
+  const issueStateCache = createLoaderCache<boolean>();
 
   function loadRepo(directory: string): Promise<string | null> {
-    const cached = repoCache.get(directory);
-    if (cached !== undefined) {
-      return Promise.resolve(cached);
-    }
-
-    const pending = repoPending.get(directory);
-    if (pending) {
-      return pending;
-    }
-
-    const request = resolveRepo(directory).then((value) => {
-      repoCache.set(directory, value);
-      repoPending.delete(directory);
-      return value;
-    });
-    repoPending.set(directory, request);
-    return request;
+    return repoCache.load(directory, () => resolveRepo(directory));
   }
 
   function loadPullRequest(directory: string, branchName: string): Promise<PullRequestInfo | null> {
-    const key = `${directory}\0${branchName}`;
-    const cached = pullRequestCache.get(key);
-    if (cached !== undefined) {
-      return Promise.resolve(cached);
-    }
-
-    const pending = pullRequestPending.get(key);
-    if (pending) {
-      return pending;
-    }
-
-    const request = resolvePullRequest(directory, branchName).then((value) => {
-      pullRequestCache.set(key, value);
-      pullRequestPending.delete(key);
-      return value;
-    });
-    pullRequestPending.set(key, request);
-    return request;
+    return pullRequestCache.load(`${directory}\0${branchName}`, () =>
+      resolvePullRequest(directory, branchName),
+    );
   }
 
   function loadIssueState(directory: string, repoName: string, number: number): Promise<boolean> {
-    const key = `${repoName}#${number}`;
-    const cached = issueStateCache.get(key);
-    if (cached !== undefined) {
-      return Promise.resolve(cached);
-    }
+    return issueStateCache.load(`${repoName}#${number}`, () =>
+      resolveIssueClosed(directory, repoName, number),
+    );
+  }
 
-    const pending = issueStatePending.get(key);
-    if (pending) {
-      return pending;
-    }
-
-    const request = resolveIssueClosed(directory, repoName, number).then((value) => {
-      issueStateCache.set(key, value);
-      issueStatePending.delete(key);
-      return value;
-    });
-    issueStatePending.set(key, request);
-    return request;
+  function invalidateAndRefresh() {
+    repoCache.invalidate();
+    pullRequestCache.invalidate();
+    issueStateCache.invalidate();
+    setRefresh((value) => value + 1);
   }
 
   createEffect(() => {
     void context.data.location.vcs.sync(location()).catch(() => {});
   });
 
-  const unsubscribe = context.data.on("vcs.branch.updated", (event) => {
+  const unsubscribeBranch = context.data.on("vcs.branch.updated", (event) => {
     const directory = location().directory;
     const updated = event.location?.directory;
-    if (updated && updated !== directory) {
+    if (updated && !sameDirectory(updated, directory)) {
       return;
     }
+    invalidateAndRefresh();
     void context.data.location.vcs.sync(location()).catch(() => {});
   });
-  onCleanup(unsubscribe);
+
+  const unsubscribeSucceeded = context.data.on("session.execution.succeeded", (event) => {
+    const data: unknown = event.data;
+    const sessionID =
+      data && typeof data === "object" ? (data as { sessionID?: unknown }).sessionID : undefined;
+    if (
+      sessionID !== props.sessionID &&
+      !sameDirectory(event.location?.directory, location().directory)
+    ) {
+      return;
+    }
+    invalidateAndRefresh();
+    void context.data.location.vcs.sync(location()).catch(() => {});
+  });
+
+  onCleanup(() => {
+    unsubscribeBranch();
+    unsubscribeSucceeded();
+  });
 
   createEffect(() => {
+    refresh();
     const directory = location().directory;
     const currentBranch = branch();
+    const request = ++repoRequest;
     if (!directory || !currentBranch) {
       setRepo(null);
       return;
     }
 
-    const request = ++repoRequest;
-    void loadRepo(directory).then((value) => {
-      if (!disposed && request === repoRequest) {
-        setRepo(value);
-      }
-    });
+    setRepo(null);
+    void loadRepo(directory)
+      .then((value) => {
+        if (!disposed && request === repoRequest) {
+          setRepo(value);
+        }
+      })
+      .catch(() => {
+        if (!disposed && request === repoRequest) {
+          setRepo(null);
+        }
+      });
   });
 
   createEffect(() => {
+    refresh();
     const directory = location().directory;
     const currentBranch = branch();
+    const request = ++pullRequestRequest;
     if (!directory || !currentBranch) {
       setPullRequest(null);
       return;
     }
 
-    const request = ++pullRequestRequest;
-    void loadPullRequest(directory, currentBranch).then((value) => {
-      if (!disposed && request === pullRequestRequest) {
-        setPullRequest(value);
-      }
-    });
+    setPullRequest(null);
+    void loadPullRequest(directory, currentBranch)
+      .then((value) => {
+        if (!disposed && request === pullRequestRequest) {
+          setPullRequest(value);
+        }
+      })
+      .catch(() => {
+        if (!disposed && request === pullRequestRequest) {
+          setPullRequest(null);
+        }
+      });
   });
 
   const issue = createMemo(() => {
@@ -250,20 +259,28 @@ function View(props: { sessionID: string; icons: IconMode }) {
   });
 
   createEffect(() => {
+    refresh();
     const directory = location().directory;
     const number = parseIssueNumber(branch());
     const name = repo();
+    const request = ++issueRequest;
     if (!directory || number === null || name === null) {
       setIssueClosed(false);
       return;
     }
 
-    const request = ++issueRequest;
-    void loadIssueState(directory, name, number).then((closed) => {
-      if (!disposed && request === issueRequest) {
-        setIssueClosed(closed);
-      }
-    });
+    setIssueClosed(false);
+    void loadIssueState(directory, name, number)
+      .then((closed) => {
+        if (!disposed && request === issueRequest) {
+          setIssueClosed(closed);
+        }
+      })
+      .catch(() => {
+        if (!disposed && request === issueRequest) {
+          setIssueClosed(false);
+        }
+      });
   });
 
   const pullRequestGlyph = createMemo(() => {
@@ -339,7 +356,14 @@ function View(props: { sessionID: string; icons: IconMode }) {
         <text
           fg={pullRequest() ? theme().hue.accent[200] : theme().text.muted}
           selectable={false}
+          focusable={pullRequest() !== null}
           onMouseDown={pullRequest() ? openPullRequest : undefined}
+          onKeyDown={(key) => {
+            if (key.name === "return" || key.name === "enter" || key.name === "space") {
+              key.preventDefault();
+              openPullRequest();
+            }
+          }}
         >
           {pullRequestGlyph()}
         </text>
@@ -347,7 +371,14 @@ function View(props: { sessionID: string; icons: IconMode }) {
         <text
           fg={issue() ? theme().hue.accent[200] : theme().text.muted}
           selectable={false}
+          focusable={issue() !== null}
           onMouseDown={issue() ? openIssue : undefined}
+          onKeyDown={(key) => {
+            if (key.name === "return" || key.name === "enter" || key.name === "space") {
+              key.preventDefault();
+              openIssue();
+            }
+          }}
         >
           {issueGlyph()}
         </text>
@@ -365,7 +396,7 @@ export default Plugin.define({
       append: "sidebar.content",
       render: (input) => {
         const directory = context.data.session.get(input.sessionID)?.location.directory;
-        if (directory && projectDirectory && !isWithinProject(directory, projectDirectory)) {
+        if (!isWithinProject(directory, projectDirectory)) {
           return null;
         }
         return <View sessionID={input.sessionID} icons={iconMode} />;

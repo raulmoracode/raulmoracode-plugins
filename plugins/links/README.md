@@ -14,8 +14,11 @@ same project scoping, same per-link busy guard, one package.
   muted and the label reads `Opening…`.
 - Opens each URL with `open` on macOS and `xdg-open` on Linux.
 - Shows a warning toast on a platform with no URL opener and an error toast when a
-  launch fails.
-- Holds a per-session, per-link busy flag so a double click cannot open two tabs.
+  launch fails. The error text is generic rather than a raw process message.
+- Holds a per-session, per-link busy flag so a double click cannot open two tabs; a
+  launch that exceeds the timeout is killed and the busy flag is cleared.
+- Each button is focusable and activates with `Return` or `Space` when focused, in
+  addition to mouse clicks.
 
 ## Defaults
 
@@ -66,9 +69,12 @@ Without an `links` option the plugin renders the three buttons it replaced:
 
 ## Scope
 
-The block only renders for sessions whose directory is the project that loaded the
-plugin. The TUI keeps plugin registrations for the process lifetime, so this check stops
-the widget leaking into sessions from another project.
+The block only renders when the session directory and the plugin's project root are both
+known and the session directory is the project or inside it. Paths are normalized first,
+so `.` and `..` cannot escape the project; unknown directories and roots (for example a
+`node_modules` install) render nothing. The TUI keeps plugin registrations for the
+process lifetime, so this check stops the widget leaking into sessions from another
+project.
 
 ## Desktop
 

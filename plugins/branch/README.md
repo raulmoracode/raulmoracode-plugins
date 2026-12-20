@@ -14,9 +14,12 @@ linked issue.
 
 ## Scope
 
-The line only renders for sessions whose directory is the project that loaded the plugin.
-The TUI keeps plugin registrations for the process lifetime, so this check stops the
-widget leaking into sessions from another project.
+The line only renders when the session directory and the plugin's project root are both
+known and the session directory is the project or inside it. Paths are normalized first,
+so `.` and `..` cannot escape the project; unknown directories and roots (for example a
+`node_modules` install) render nothing. The TUI keeps plugin registrations for the
+process lifetime, so this check stops the widget leaking into sessions from another
+project.
 
 ## Requirements
 
@@ -36,10 +39,16 @@ widget leaking into sessions from another project.
 - Repository: `git remote get-url origin`, falling back to
   `gh repo view --json nameWithOwner`.
 - Pull request: `gh pr list --head <branch> --state all --json number,url,state --limit 1`,
-  cached per branch.
-- Issue: `gh issue view <number> --repo <owner/repo> --json state`, cached per issue.
+  cached per branch and invalidated on `vcs.branch.updated` and
+  `session.execution.succeeded`. Command failures are not cached.
+- Issue: `gh issue view <number> --repo <owner/repo> --json state`, cached per issue and
+  invalidated on the same branch/execution events. Command failures are not cached.
 - Issue: derived from `<prefix>/<number>-<slug>`, for example `feat/35-branch` opens
   issue `#35`.
+- Stale responses are ignored, and repository, pull request and issue state is cleared
+  before loading another branch or directory.
+- The pull request and issue icons are focusable and open with `Return` or `Space` when
+  focused, in addition to mouse clicks.
 
 Commands run in the session directory with argument arrays, never through a shell.
 

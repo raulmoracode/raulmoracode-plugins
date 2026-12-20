@@ -25,6 +25,19 @@ describe("resolveTargetPath", () => {
     );
   });
 
+  it("rejects a relative subpath that escapes the directory", () => {
+    expect(resolveTargetPath("../other", "/Users/me/project")).toBeUndefined();
+    expect(resolveTargetPath("packages/../../other", "/Users/me/project")).toBeUndefined();
+    expect(resolveTargetPath("..\\other", "C:\\Users\\me\\project")).toBeUndefined();
+  });
+
+  it("keeps a relative subpath that traverses but stays inside the directory", () => {
+    expect(resolveTargetPath("packages/../app", "/Users/me/project")).toBe("/Users/me/project/app");
+    expect(resolveTargetPath("packages/../app", "C:\\Users\\me\\project")).toBe(
+      "C:/Users/me/project/app",
+    );
+  });
+
   it("uses the directory when there is no subpath", () => {
     expect(resolveTargetPath(undefined, "/Users/me/project")).toBe("/Users/me/project");
     expect(resolveTargetPath("", "/Users/me/project")).toBe("/Users/me/project");
@@ -111,6 +124,17 @@ describe("isWithinProject", () => {
     expect(isWithinProject(undefined, "/repo")).toBe(false);
     expect(isWithinProject("", "/repo")).toBe(false);
     expect(isWithinProject("/repo", "")).toBe(false);
+  });
+
+  it("rejects traversal outside the project and missing roots", () => {
+    expect(isWithinProject("/repo/../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../app", "/repo")).toBe(true);
+    expect(isWithinProject("C:\\repo\\..\\other", "C:\\repo")).toBe(false);
+    expect(isWithinProject("../repo", "/repo")).toBe(false);
+    expect(isWithinProject(null, "/repo")).toBe(false);
+    expect(isWithinProject("/repo/app", undefined)).toBe(false);
+    expect(isWithinProject("/repo/app", null)).toBe(false);
   });
 });
 

@@ -95,14 +95,20 @@ export function seedFromMessages(state: SkillsState, messages: unknown): SkillsS
 
   let next = state;
   const user = list[userIndex];
-  const turnID = isRecord(user) && typeof user.id === "string" ? user.id : undefined;
-
-  if (turnID !== undefined) {
-    if (next.turnID === undefined) {
-      next = { ...next, turnID };
-    } else if (next.turnID !== turnID) {
-      next = { ...emptyState(), turnID };
+  let userCount = 0;
+  for (let index = 0; index <= userIndex; index++) {
+    const message = list[index];
+    if (isRecord(message) && message.type === "user") {
+      userCount += 1;
     }
+  }
+  const turnID =
+    isRecord(user) && typeof user.id === "string" ? user.id : `user-count:${userCount}`;
+
+  if (next.turnID === undefined) {
+    next = { ...next, turnID };
+  } else if (next.turnID !== turnID) {
+    next = { ...emptyState(), turnID };
   }
 
   if (isRecord(user) && Array.isArray(user.skills)) {
@@ -194,18 +200,50 @@ function readString(value: unknown): string | undefined {
  * The TUI keeps a plugin registered for the whole process, so every sidebar
  * contribution has to decide whether the current session belongs to its project.
  */
-export function isWithinProject(directory: unknown, projectDirectory: string): boolean {
-  if (typeof directory !== "string" || directory.length === 0) {
-    return false;
-  }
-
+export function isWithinProject(directory: unknown, projectDirectory: unknown): boolean {
   const path = normalizeProjectPath(directory);
   const root = normalizeProjectPath(projectDirectory);
-  return root.length > 0 && (path === root || path.startsWith(`${root}/`));
+  return path !== null && root !== null && (path === root || path.startsWith(`${root}/`));
 }
 
-function normalizeProjectPath(value: string): string {
-  return value.replace(/\\/g, "/").replace(/\/+$/, "");
+function normalizeProjectPath(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const trimmed = value.trim().replace(/\\/g, "/");
+  if (!trimmed) {
+    return null;
+  }
+
+  let prefix = "";
+  let rest = trimmed;
+  const drive = /^([A-Za-z]):(?:\/|$)/.exec(trimmed);
+  if (drive) {
+    prefix = `${drive[1].toLowerCase()}:/`;
+    rest = trimmed.slice(drive[0].length);
+  } else if (trimmed.startsWith("/")) {
+    prefix = "/";
+    rest = trimmed.replace(/^\/+/, "");
+  } else {
+    return null;
+  }
+
+  const stack: string[] = [];
+  for (const segment of rest.split("/")) {
+    if (!segment || segment === ".") {
+      continue;
+    }
+    if (segment === "..") {
+      if (stack.length > 0) {
+        stack.pop();
+      }
+      continue;
+    }
+    stack.push(segment);
+  }
+
+  return `${prefix}${stack.join("/")}`;
 }
 
 /**

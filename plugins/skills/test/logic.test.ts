@@ -219,7 +219,45 @@ describe("seedFromMessages", () => {
     const state = emptyState();
     expect(seedFromMessages(state, undefined)).toBe(state);
     expect(seedFromMessages(state, "messages")).toBe(state);
-    expect(seedFromMessages(state, [null, 1, { type: "user", skills: "nope" }])).toBe(state);
+    const malformed = seedFromMessages(state, [null, 1, { type: "user", skills: "nope" }]);
+    expect(malformed.skills).toEqual([]);
+  });
+
+  it("drops skills from previous turns when user messages have no id", () => {
+    const first = seedFromMessages(emptyState(), [
+      { type: "user", skills: [{ id: "a", name: "Alpha" }] },
+      { type: "skill", id: "s1", skill: "b", name: "Beta" },
+    ]);
+    expect(names(first)).toEqual(["Alpha", "Beta"]);
+
+    const second = seedFromMessages(first, [
+      { type: "user", skills: [{ id: "a", name: "Alpha" }] },
+      { type: "skill", id: "s1", skill: "b", name: "Beta" },
+      { type: "user", skills: [{ id: "c", name: "Gamma" }] },
+      { type: "skill", id: "s2", skill: "d", name: "Delta" },
+    ]);
+    expect(names(second)).toEqual(["Gamma", "Delta"]);
+  });
+
+  it("keeps skills across updates within an id-less turn", () => {
+    const first = seedFromMessages(emptyState(), [
+      { type: "user", skills: [{ id: "a", name: "Alpha" }] },
+    ]);
+    const next = seedFromMessages(first, [
+      { type: "user", skills: [{ id: "a", name: "Alpha" }] },
+      { type: "skill", id: "s1", skill: "b", name: "Beta" },
+    ]);
+    expect(names(next)).toEqual(["Alpha", "Beta"]);
+  });
+
+  it("preserves an activation that arrived before the first message snapshot", () => {
+    const activated = addSkill(emptyState(), { id: "live", name: "Live" });
+    const next = seedFromMessages(activated, [
+      { id: "u1", type: "user", skills: [{ id: "a", name: "Alpha" }] },
+    ]);
+
+    expect(names(next)).toEqual(["Live", "Alpha"]);
+    expect(next.turnID).toBe("u1");
   });
 });
 
@@ -288,6 +326,17 @@ describe("isWithinProject", () => {
     expect(isWithinProject(undefined, "/repo")).toBe(false);
     expect(isWithinProject("", "/repo")).toBe(false);
     expect(isWithinProject("/repo", "")).toBe(false);
+  });
+
+  it("rejects traversal outside the project and missing roots", () => {
+    expect(isWithinProject("/repo/../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../../other", "/repo")).toBe(false);
+    expect(isWithinProject("/repo/packages/../app", "/repo")).toBe(true);
+    expect(isWithinProject("C:\\repo\\..\\other", "C:\\repo")).toBe(false);
+    expect(isWithinProject("../repo", "/repo")).toBe(false);
+    expect(isWithinProject(null, "/repo")).toBe(false);
+    expect(isWithinProject("/repo/app", undefined)).toBe(false);
+    expect(isWithinProject("/repo/app", null)).toBe(false);
   });
 });
 

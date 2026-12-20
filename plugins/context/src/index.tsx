@@ -5,29 +5,14 @@ import { TextAttributes } from "@opentui/core";
 import { createEffect, createMemo } from "solid-js";
 import {
   buildBar,
-  contextPercent,
+  contextTone,
   formatInt,
   formatMoney,
   isWithinProject,
-  messageTokenCount,
-  outputTokens,
   projectRootFrom,
-  safeNumber,
+  selectContextUsage,
+  selectSessionCost,
 } from "./logic";
-
-interface ModelLike {
-  providerID?: string;
-  id?: string;
-  modelID?: string;
-  limit?: { context?: unknown };
-}
-
-interface MessageLike {
-  type?: string;
-  cost?: unknown;
-  tokens?: unknown;
-  model?: { providerID?: string; id?: string };
-}
 
 function View(props: { sessionID: string }) {
   const context = usePlugin();
@@ -44,45 +29,13 @@ function View(props: { sessionID: string }) {
     void context.data.location.model.sync(location());
   });
 
-  const messages = createMemo(
-    () => context.data.session.message.list(props.sessionID) as unknown as MessageLike[],
+  const messages = createMemo(() => context.data.session.message.list(props.sessionID));
+
+  const sessionCost = createMemo(() => selectSessionCost(session(), messages()));
+
+  const usage = createMemo(() =>
+    selectContextUsage(messages(), context.data.location.model.list(location()) ?? []),
   );
-
-  const sessionCost = createMemo(() => {
-    const fromSession = safeNumber(session()?.cost);
-    if (fromSession > 0) {
-      return fromSession;
-    }
-
-    return messages()
-      .filter((message) => message.type === "assistant")
-      .reduce((sum, message) => sum + safeNumber(message.cost), 0);
-  });
-
-  const usage = createMemo(() => {
-    const lastAssistant = messages().findLast(
-      (message) => message.type === "assistant" && outputTokens(message.tokens) > 0,
-    );
-
-    if (!lastAssistant) {
-      return { tokens: 0, contextWindow: 0, percent: 0 };
-    }
-
-    const tokens = messageTokenCount(lastAssistant.tokens);
-    const providerID = lastAssistant.model?.providerID;
-    const modelID = lastAssistant.model?.id;
-    const models = (context.data.location.model.list(location()) ?? []) as unknown as ModelLike[];
-    const model = models.find(
-      (item) => item.providerID === providerID && (item.id === modelID || item.modelID === modelID),
-    );
-    const contextWindow = safeNumber(model?.limit?.context);
-
-    return {
-      tokens,
-      contextWindow,
-      percent: contextPercent(tokens, contextWindow),
-    };
-  });
 
   const detailLine = createMemo(() => {
     const state = usage();
@@ -95,10 +48,11 @@ function View(props: { sessionID: string }) {
   const progress = createMemo(() => {
     const percent = usage().percent;
     const bar = buildBar(percent);
+    const tone = contextTone(percent);
     const color =
-      percent >= 90
+      tone === "error"
         ? theme().text.feedback.error.base
-        : percent >= 70
+        : tone === "warning"
           ? theme().text.feedback.warning.base
           : theme().hue.accent[200];
 
@@ -128,7 +82,7 @@ export default Plugin.define({
       append: "sidebar.content",
       render: (input) => {
         const directory = context.data.session.get(input.sessionID)?.location.directory;
-        if (directory && projectDirectory && !isWithinProject(directory, projectDirectory)) {
+        if (!isWithinProject(directory, projectDirectory)) {
           return null;
         }
         return <View sessionID={input.sessionID} />;
