@@ -32,6 +32,7 @@ import {
   pullRequestArgs,
   pullRequestLabel,
   pullRequestRepo,
+  refreshDirectoriesOnExecution,
   seedFromMessages,
   sessionContextTokens,
   sessionUsageTokens,
@@ -353,5 +354,14 @@ describe("branch helpers", () => {
     expect(mergeStatusLabel(status("UNKNOWN", ""))).toBe("Checking");
     expect(mergeStatusLabel(null)).toBe("None");
     expect(pullRequestLabel(null)).toBe("None");
+  });
+
+  it("refreshes visible GitHub directories after a successful execution", () => {
+    expect(
+      refreshDirectoriesOnExecution({ directory: "/repo" }, true, ["/other", "/repo"]),
+    ).toEqual(["/repo", "/other"]);
+    expect(refreshDirectoriesOnExecution({ directory: "/repo" }, false, ["/repo"])).toEqual([]);
+    expect(refreshDirectoriesOnExecution(null, true, ["/repo"])).toEqual([]);
+    expect(refreshDirectoriesOnExecution({}, true, ["/repo", ""])).toEqual(["/repo"]);
   });
 });

@@ -654,6 +654,31 @@ export function otherOpenPullRequests(
   );
 }
 
+/**
+ * Directories whose GitHub data should refresh after a session execution succeeds.
+ * Only refresh while the sidebar is open; reopening the sidebar reloads data itself.
+ */
+export function refreshDirectoriesOnExecution(
+  session: { readonly directory?: unknown } | null | undefined,
+  regionOpen: boolean,
+  knownDirectories: Iterable<string>,
+): string[] {
+  if (!regionOpen || !session) {
+    return [];
+  }
+
+  const directories = new Set<string>();
+  if (typeof session.directory === "string" && session.directory.length > 0) {
+    directories.add(session.directory);
+  }
+  for (const directory of knownDirectories) {
+    if (directory.length > 0) {
+      directories.add(directory);
+    }
+  }
+  return [...directories];
+}
+
 export function issueViewArgs(repo: string, number: number): string[] {
   return ["issue", "view", String(number), "--repo", repo, "--json", "state,labels,title"];
 }
