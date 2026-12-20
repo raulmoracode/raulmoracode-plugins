@@ -9,6 +9,7 @@ import {
   formatIssueLabel,
   githubActionLinks,
   isMergedPullRequest,
+  isPullRequestQueryUnavailable,
   labelTextColor,
   mergeStatusLabel,
   mergeStatusTone,
@@ -289,6 +290,10 @@ describe("branch helpers", () => {
     expect(pullRequestLabel(null)).toBe("None");
     expect(pullRequestLabel(null, true)).toBe("Unavailable");
     expect(mergeStatusLabel(null, true)).toBe("Unavailable");
+    expect(isPullRequestQueryUnavailable(false, false)).toBe(false);
+    expect(isPullRequestQueryUnavailable(true, false)).toBe(true);
+    expect(isPullRequestQueryUnavailable(false, true)).toBe(true);
+    expect(isPullRequestQueryUnavailable(true, true)).toBe(true);
     expect(formatIssueLabel(null, null)).toBe("None");
     expect(formatIssueLabel(12, null)).toBe("#12 (loading)");
     expect(formatIssueLabel(12, { closed: null, title: "", labels: [] })).toBe("#12 (unknown)");

@@ -81,6 +81,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   refresh. It shows loading/unknown issue states and unavailable failed queries instead of
   `open`/`detached`/`None`, validates GitHub action links before opening them, and does
   not hide fork pull-request cards by branch name alone.
+- The `desktop-sidebar` shows `Unavailable` for Pull request, Merge, Checks and Commits
+  when the branch query fails instead of `None`.
 - The `desktop-sidebar` GitHub remote parser strips credentialed HTTPS userinfo and SSH
   ports and matches `.git` case-insensitively; the `issues` and `pull-requests` URL
   builders reject credential-bearing repository URLs.
