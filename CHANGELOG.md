@@ -59,9 +59,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
-- The `desktop-sidebar` GitHub panel clears the PR and linked issue details, tags and
-  action buttons when the current branch's pull request is merged, leaving only the
-  branch row and open pull request cards.
+- The `desktop-sidebar` GitHub panel hides its whole section, including the branch row,
+  when the current branch's pull request is merged, leaving only the open pull request
+  cards.
 - The `desktop-sidebar` plugin refreshes the GitHub details, linked issue and open pull
   request cards after a successful session execution, so PR changes and tags appear
   without closing and reopening the sidebar.
