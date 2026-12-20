@@ -122,5 +122,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   and shipped plugin behavior.
 - The `vscode` Desktop plugin uses the provided local Visual Studio Code logo in
   `icons/vscode.svg`.
+- The `desktop-sidebar` `Checks`, `Commits` and `Changes` rows show the local
+  `icons/check.svg`, `icons/commit.svg` and `icons/changes.svg` icons beside their labels.
 
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main

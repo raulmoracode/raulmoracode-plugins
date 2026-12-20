@@ -521,11 +521,11 @@ export function createGitHub({
             ...(pullRequest
               ? [
                   ui.row({ w: "full", gap: 12, justify: "between" }, [
-                    ui.text("Checks", { size: 12, color: "text-weak" }),
+                    renderRowLabel("check", "Checks"),
                     ui.text(checksText, { size: 12, color: checksColor }),
                   ]),
                   ui.row({ w: "full", gap: 12, justify: "between" }, [
-                    ui.text("Commits", { size: 12, color: "text-weak" }),
+                    renderRowLabel("commit", "Commits"),
                     ui.text(commitText, { size: 12, tabular: true }),
                   ]),
                 ]
@@ -576,7 +576,7 @@ export function createGitHub({
                     ui.text(mergeText, { size: 12, color: mergeColor }),
                   ]),
                   ui.row({ w: "full", gap: 12, justify: "between" }, [
-                    ui.text("Changes", { size: 12, color: "text-weak" }),
+                    renderRowLabel("changes", "Changes"),
                     ui.row({ gap: 4, align: "center" }, [
                       ui.text(`+${formatInt(pullRequest.additions)}`, {
                         size: 12,
