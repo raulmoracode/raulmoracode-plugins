@@ -53,6 +53,7 @@ entry.
 | [`vscode`](plugins/vscode/)                   | `raulmoracode.vscode`     | Opens the session folder in Visual Studio Code from the TUI sidebar and Desktop sidebar header.  |
 | [`links`](plugins/links/)                     | `raulmoracode.links`      | Opens external links from the TUI sidebar and Desktop sidebar header.                            |
 | [`repository`](plugins/repository/)           | `raulmoracode.repository` | Opens the project repository from the TUI sidebar and Desktop sidebar header.                    |
+| [`issues`](plugins/issues/)                   | `raulmoracode-issues`     | Opens the project issues page from the Desktop sidebar header.                                   |
 | [`skills`](plugins/skills/)                   | `raulmoracode.skills`     | Lists the skills activated for the current turn in the TUI sidebar.                              |
 | [`branch`](plugins/branch/)                   | `raulmoracode.branch`     | Shows the current branch with PR and issue links in the TUI sidebar.                             |
 | [`desktop-sidebar`](plugins/desktop-sidebar/) | `raulmoracode-sidebar`    | Shows context, tokens, skills, GitHub PR/issue details and open PR cards in the Desktop sidebar. |
@@ -60,8 +61,9 @@ entry.
 Desktop GUI parts live in the session side sidebar: [`desktop-sidebar`](plugins/desktop-sidebar/)
 shows context, tokens, skills, GitHub details and cards for the other open pull requests
 together in one panel that opens automatically; clicking a card switches to that pull
-request's branch and updates the GitHub section. `vscode`, `links` and `repository` add
-direct action buttons to the sidebar header. See each package's `README.md`.
+request's branch and updates the GitHub section. `vscode`, `links`, `repository` and
+`issues` add direct action buttons to the sidebar header. See each package's
+`README.md`.
 
 ## Adding a plugin
 

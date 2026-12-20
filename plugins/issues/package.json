@@ -1,0 +1,20 @@
+{
+  "name": "@raulmoracode/opencode-issues",
+  "version": "0.1.0",
+  "description": "OpenCode Desktop plugin that opens the current project's issues page",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./gui-experimental": "./plugin.toml"
+  },
+  "files": [
+    "plugin.toml",
+    "icons",
+    "gui",
+    "src/logic.ts",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  }
+}
