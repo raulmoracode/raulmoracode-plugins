@@ -37,6 +37,8 @@ describe("resolveTargetPath", () => {
   it("returns undefined when nothing can be resolved", () => {
     expect(resolveTargetPath(undefined, undefined)).toBeUndefined();
     expect(resolveTargetPath(undefined, "")).toBeUndefined();
+    expect(resolveTargetPath(undefined, "relative/folder")).toBeUndefined();
+    expect(resolveTargetPath("packages/app", "relative/folder")).toBeUndefined();
     expect(resolveTargetPath("packages/app", undefined)).toBeUndefined();
     expect(resolveTargetPath("packages/app", "")).toBeUndefined();
   });
