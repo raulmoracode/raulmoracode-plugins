@@ -1,6 +1,7 @@
 import {
   getDiagnostics,
   getLoadedSkills,
+  getPendingSkills,
   locationScope,
   markSkillLoaded,
   resetDiagnostics,
@@ -194,6 +195,92 @@ describe("policy plugin", () => {
     });
 
     expect(getLoadedSkills("s1")).toContain("code");
+  });
+
+  it("reserves an admitted skill until a completed execute.after releases it", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await runToolBefore(mock, { tool: "skill", sessionID: "s1", input: { id: "code" } });
+    expect(getPendingSkills("s1")).toEqual(["code"]);
+    expect(getLoadedSkills("s1")).not.toContain("code");
+
+    await runToolAfter(mock, {
+      tool: "skill",
+      sessionID: "s1",
+      status: "completed",
+      input: { id: "code" },
+    });
+    expect(getPendingSkills("s1")).toEqual([]);
+    expect(getLoadedSkills("s1")).toContain("code");
+  });
+
+  it("releases the pending reservation on an error execute.after without loading the skill", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await runToolBefore(mock, { tool: "skill", sessionID: "s1", input: { id: "code" } });
+    expect(getPendingSkills("s1")).toEqual(["code"]);
+
+    await runToolAfter(mock, {
+      tool: "skill",
+      sessionID: "s1",
+      status: "error",
+      input: { id: "code" },
+    });
+    expect(getPendingSkills("s1")).toEqual([]);
+    expect(getLoadedSkills("s1")).not.toContain("code");
+  });
+
+  it("leaves no pending reservation when a second orchestrator is rejected", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+    markSkillLoaded("s1", "raulmoracode-mode");
+
+    await expect(
+      runToolBefore(mock, { tool: "skill", sessionID: "s1", input: { id: "other-orchestrator" } }),
+    ).rejects.toThrow(/already has an orchestrator/);
+    expect(getPendingSkills("s1")).toEqual([]);
+    expect(getLoadedSkills("s1")).toEqual(["raulmoracode-mode"]);
+  });
+
+  it("leaves no pending reservation when the block-mode budget rejects a skill", async () => {
+    const mock = createMock({ mode: "block" });
+    await plugin.setup(mock.ctx);
+    primeBudget("s1");
+
+    await expect(
+      runToolBefore(mock, { tool: "skill", sessionID: "s1", input: { id: "git-merge" } }),
+    ).rejects.toThrow(/at most 2/);
+    expect(getPendingSkills("s1")).toEqual([]);
+  });
+
+  it("leaves no pending reservation when the prompt hook rejects a second orchestrator", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+    markSkillLoaded("s1", "raulmoracode-mode");
+
+    await expect(
+      runPromptHook(mock, {
+        sessionID: "s1",
+        prompt: { text: "fix it", skills: [{ id: "other-orchestrator" }] },
+      }),
+    ).rejects.toThrow(/already has an orchestrator/);
+    expect(getPendingSkills("s1")).toEqual([]);
+  });
+
+  it("leaves no pending reservation when the prompt hook rejects skills over the block-mode budget", async () => {
+    const mock = createMock({ mode: "block" });
+    await plugin.setup(mock.ctx);
+    primeBudget("s1");
+
+    await expect(
+      runPromptHook(mock, {
+        sessionID: "s1",
+        prompt: { text: "fix it", skills: [{ id: "git-pr" }, { id: "git-merge" }] },
+      }),
+    ).rejects.toThrow(/at most 2/);
+    expect(getPendingSkills("s1")).toEqual([]);
   });
 
   it("does not treat another orchestrator as the primary skill", async () => {
