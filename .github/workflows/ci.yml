@@ -52,5 +52,8 @@ jobs:
       - name: Check manifests
         run: pnpm check:manifests
 
+      - name: Check release
+        run: pnpm check:release
+
       - name: Build
         run: pnpm build

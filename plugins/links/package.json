@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "OpenCode Desktop plugin that opens configured external links from the sidebar header",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/raulmoracode/raulmoracode-plugins.git",
+    "directory": "plugins/links"
+  },
   "type": "module",
   "exports": {
     "./gui-experimental": "./plugin.toml"

@@ -37,12 +37,14 @@ pnpm typecheck
 pnpm test
 pnpm check:gui
 pnpm check:manifests
+pnpm check:release
 pnpm build
 ```
 
-`pnpm check` runs all six. `pnpm check:manifests` validates every plugin manifest, its
+`pnpm check` runs all seven. `pnpm check:manifests` validates every plugin manifest, its
 `files` and entrypoints, Desktop `plugin.toml` files and the `.opencode/opencode.json`
-plugin list. Biome uses the shared `biome.json`; run `pnpm lint:fix` to apply safe fixes.
+plugin list. `pnpm check:release` validates published plugin versions and `repository`
+metadata. Biome uses the shared `biome.json`; run `pnpm lint:fix` to apply safe fixes.
 
 ## Adding a plugin
 
@@ -51,10 +53,12 @@ plugin list. Biome uses the shared `biome.json`; run `pnpm lint:fix` to apply sa
    plugin, `gui/init.ts` plus `src/logic.ts` for a Desktop GUI-only package).
 2. Point `exports["."]` at `dist/index.js` for a server plugin; the build produces it
    from `src/index.ts`. Desktop GUI-only packages export only `./gui-experimental`.
-3. Server plugins declare `@opencode/plugin` with `catalog:` as an optional
-   `peerDependencies` entry (marked `optional: true` in `peerDependenciesMeta`) and as a
-   `devDependencies` entry for typecheck and build; server plugins that use shared code
-   add `@raulmoracode/opencode-core` as a workspace dev dependency.
+3. Give every published plugin a `repository` object with `type: "git"`, the repository
+   URL and `directory: "plugins/<name>"` for npm provenance. Server plugins declare
+   `@opencode/plugin` with `catalog:` as an optional `peerDependencies` entry (marked
+   `optional: true` in `peerDependenciesMeta`) and as a `devDependencies` entry for
+   typecheck and build; server plugins that use shared code add
+   `@raulmoracode/opencode-core` as a workspace dev dependency.
 4. Add the directory to `plugins` in `.opencode/opencode.json`. Keep `require` first and
    `doctor` after `policy` and `path`; add other server and Desktop GUI packages after
    `doctor` (see `.opencode/opencode.json` for the current order). Desktop
@@ -122,21 +126,22 @@ report it instead of skipping it silently.
 
 ## Releases
 
-Releases are driven by a `v*` tag. Before tagging:
+Each plugin is versioned and released independently. Before tagging a plugin release:
 
-1. Update `CHANGELOG.md` and the affected package versions.
-2. Run `pnpm check` and `node scripts/check-release.mjs v<version>` to verify that every
-   published package matches the planned tag.
-3. Tag the merge commit and push the tag.
-4. The release workflow checks that the `v*` tag matches the `package.json` version of
-   every published plugin, runs `pnpm check` (lint, typecheck, tests, GUI check, manifest
-   check and build) and publishes the public plugin packages to npm using the `NPM_TOKEN`
-   repository secret. The private `packages/core` is bundled into each server plugin and
-   is not published.
+1. Update `CHANGELOG.md` and the affected plugin's version in
+   `plugins/<name>/package.json` (and `plugin.toml` for a Desktop GUI plugin).
+2. Run `pnpm check` and `node scripts/check-release.mjs <name>-v<version>` to verify the
+   selected plugin's version and repository metadata.
+3. Tag the merge commit as `<name>-v<version>` (for example `require-v0.1.0`) and push
+   the tag.
+4. The release workflow validates the tag and repository metadata, runs `pnpm check`
+   (lint, typecheck, tests, GUI check, manifest check, release check and build) and
+   publishes only that plugin to npm using the `NPM_TOKEN` repository secret. The private
+   `packages/core` is bundled into each server plugin and is not published.
 
-Do not tag a commit that has not passed CI. A manual dispatch of the release workflow is
-available for a deliberate re-run; it validates the package versions, skips the tag
-comparison and publishes the current package versions.
+Do not tag a commit that has not passed CI. A manual dispatch chooses a plugin directory;
+set `dry_run` to validate and pack without publishing. Publishing uses npm provenance, so
+every published plugin declares its `repository` metadata (`type`, `url` and `directory`).
 
 ## Security
 
