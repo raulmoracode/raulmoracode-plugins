@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "Requires the raulmoracode-mode orchestrator skill before OpenCode changes files or launches subagents.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/raulmoracode/raulmoracode-plugins.git",
+    "directory": "plugins/require"
+  },
   "type": "module",
   "exports": {
     ".": "./dist/index.js"

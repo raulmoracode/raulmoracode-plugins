@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "OpenCode Desktop sidebar with context, tokens, skills, GitHub details and pull request cards",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/raulmoracode/raulmoracode-plugins.git",
+    "directory": "plugins/desktop-sidebar"
+  },
   "type": "module",
   "exports": {
     "./gui-experimental": "./plugin.toml"

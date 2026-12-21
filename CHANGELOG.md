@@ -11,8 +11,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - `pnpm check:manifests` validates plugin manifests, entrypoints, packaged `files`,
   Desktop `plugin.toml` fields and unique plugin ids, plus the `.opencode/opencode.json`
-  plugin list. `scripts/check-release.mjs` guards `v*` release tags against every
-  published plugin version and runs before publishing in the release workflow.
+  plugin list. `pnpm check:release` and `scripts/check-release.mjs` validate every
+  published plugin's `repository` metadata and semantic version, select one plugin by
+  `<plugin>-v<semver>` tag or `--plugin <name>`, and run in `pnpm check` and the release
+  workflow.
+- All published plugin manifests declare `repository` metadata (`type`, `url` and
+  `directory`) so npm provenance binds each package to this repository.
 - `doctor` reports discarded invalid option values and recorded advisory failures as
   `[warn]` diagnostics scoped to the current location, including invalid `policy`, `path`,
   `usage`, `git` and `doctor` options and catalog, storage, session-lookup and warning-write
@@ -60,6 +64,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- Releases are per plugin: tags use `<plugin>-v<semver>`, the release workflow validates
+  and publishes only the selected plugin, and manual dispatch accepts a plugin directory
+  and a `dry_run` input that runs `pnpm publish --dry-run --provenance` without publishing.
 - Published server plugins declare `@opencode/plugin` as an optional peer dependency
   with a matching dev dependency instead of a production dependency, so installing a
   plugin no longer pulls in the OpenCode SDK tooling tree.

@@ -2,20 +2,44 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["*-v*"]
   workflow_dispatch:
+    inputs:
+      plugin:
+        description: "Plugin directory under plugins/ to publish"
+        required: true
+        type: choice
+        options:
+          - require
+          - policy
+          - path
+          - doctor
+          - usage
+          - git
+          - terminal
+          - vscode
+          - links
+          - pull-requests
+          - issues
+          - repository
+          - desktop-sidebar
+      dry_run:
+        description: "Validate and dry-run publish without publishing to npm"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: release
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   publish:
-    name: Publish plugins
+    name: Publish plugin
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -38,20 +62,32 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Check release tag
-        if: startsWith(github.ref, 'refs/tags/')
-        run: node scripts/check-release.mjs "$RELEASE_TAG"
+      - name: Resolve release target
+        id: target
         env:
+          EVENT_NAME: ${{ github.event_name }}
           RELEASE_TAG: ${{ github.ref_name }}
-
-      - name: Check release versions
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        run: node scripts/check-release.mjs
+          MANUAL_PLUGIN: ${{ inputs.plugin }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ]; then
+            package="$(node scripts/check-release.mjs "$RELEASE_TAG" --print-package)"
+          else
+            package="$(node scripts/check-release.mjs --plugin "$MANUAL_PLUGIN" --print-package)"
+          fi
+          echo "package=$package" >> "$GITHUB_OUTPUT"
 
       - name: Check
         run: pnpm check
 
       - name: Publish
-        run: pnpm --recursive publish --access public --no-git-checks --provenance
+        if: ${{ github.event_name == 'push' || inputs.dry_run != true }}
+        run: pnpm --filter "$PACKAGE" publish --access public --no-git-checks --provenance
         env:
+          PACKAGE: ${{ steps.target.outputs.package }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Dry-run publish
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true }}
+        run: pnpm --filter "$PACKAGE" publish --dry-run --access public --no-git-checks --provenance
+        env:
+          PACKAGE: ${{ steps.target.outputs.package }}

@@ -12,13 +12,14 @@
     "build": "node scripts/build.mjs",
     "check:gui": "node scripts/check-gui.mjs",
     "check:manifests": "node scripts/check-manifests.mjs",
+    "check:release": "node scripts/check-release.mjs",
     "typecheck": "pnpm --recursive typecheck",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:gui && pnpm check:manifests && pnpm build"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:gui && pnpm check:manifests && pnpm check:release && pnpm build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
