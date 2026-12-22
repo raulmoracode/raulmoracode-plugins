@@ -4,14 +4,12 @@ const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const PRUNE_INTERVAL_MS = 60 * 1000;
 
 export interface SessionState {
-  readonly sessionID: string;
   loadedSkills: Set<string>;
   loadedOrder: string[];
   pendingSkills: Map<string, number>;
   pendingOrder: string[];
   approved: boolean;
   flags: Set<string>;
-  createdAt: number;
   updatedAt: number;
 }
 
@@ -59,14 +57,12 @@ function getSessionState(sessionID: string): SessionState {
   }
 
   const state: SessionState = {
-    sessionID,
     loadedSkills: new Set(),
     loadedOrder: [],
     pendingSkills: new Map(),
     pendingOrder: [],
     approved: false,
     flags: new Set(),
-    createdAt: now,
     updatedAt: now,
   };
   runtime.sessions.set(sessionID, state);
@@ -138,6 +134,7 @@ export function reserveSkill(sessionID: string, skillID: string): () => void {
       return;
     }
     released = true;
+    state.updatedAt = Date.now();
     const current = state.pendingSkills.get(skillID) ?? 0;
     if (current <= 1) {
       state.pendingSkills.delete(skillID);
@@ -160,6 +157,7 @@ export function releasePendingSkill(sessionID: string, skillID: string): void {
   if (!current) {
     return;
   }
+  state.updatedAt = Date.now();
   if (current <= 1) {
     state.pendingSkills.delete(skillID);
     const index = state.pendingOrder.indexOf(skillID);
@@ -189,10 +187,6 @@ export function setSessionFlag(sessionID: string, flag: string): void {
 
 export function hasSessionFlag(sessionID: string, flag: string): boolean {
   return peekSessionState(sessionID)?.flags.has(flag) === true;
-}
-
-export function clearSession(sessionID: string): void {
-  coreRuntime().sessions.delete(sessionID);
 }
 
 export function resetSessionStore(): void {
