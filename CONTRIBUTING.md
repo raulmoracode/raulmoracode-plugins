@@ -139,9 +139,11 @@ Each plugin is versioned and released independently. Before tagging a plugin rel
    publishes only that plugin to npm using the `NPM_TOKEN` repository secret. The private
    `packages/core` is bundled into each server plugin and is not published.
 
-Do not tag a commit that has not passed CI. A manual dispatch chooses a plugin directory;
-set `dry_run` to validate and pack without publishing. Publishing uses npm provenance, so
-every published plugin declares its `repository` metadata (`type`, `url` and `directory`).
+Do not tag a commit that has not passed CI. A manual dispatch takes a plugin directory
+name, validated by `scripts/check-release.mjs --plugin` (the plugin list lives only in
+`.opencode/opencode.json` and `plugins/`); set `dry_run` to validate and pack without
+publishing. Publishing uses npm provenance, so every published plugin declares its
+`repository` metadata (`type`, `url` and `directory`).
 
 ## Security
 

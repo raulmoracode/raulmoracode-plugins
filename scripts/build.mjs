@@ -5,6 +5,21 @@ import { build } from "esbuild";
 const root = process.cwd();
 const pluginsDir = join(root, "plugins");
 
+function isNotFound(error) {
+  return error instanceof Error && error.code === "ENOENT";
+}
+
+async function fileExists(path) {
+  try {
+    return (await stat(path)).isFile();
+  } catch (error) {
+    if (isNotFound(error)) {
+      return false;
+    }
+    throw error;
+  }
+}
+
 const entries = [];
 for (const entry of await readdir(pluginsDir, { withFileTypes: true })) {
   if (!entry.isDirectory()) {
@@ -13,10 +28,7 @@ for (const entry of await readdir(pluginsDir, { withFileTypes: true })) {
 
   const dir = join(pluginsDir, entry.name);
   const manifestPath = join(dir, "package.json");
-
-  try {
-    await stat(manifestPath);
-  } catch {
+  if (!(await fileExists(manifestPath))) {
     continue;
   }
 
@@ -27,10 +39,10 @@ for (const entry of await readdir(pluginsDir, { withFileTypes: true })) {
   }
 
   const serverSource = join(dir, "src", "index.ts");
-  try {
-    await stat(serverSource);
-  } catch {
-    continue;
+  if (!(await fileExists(serverSource))) {
+    throw new Error(
+      `${entry.name}: package.json exports["."] points at ${JSON.stringify(serverExport)} but src/index.ts is missing`,
+    );
   }
 
   entries.push({
