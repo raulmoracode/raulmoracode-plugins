@@ -56,7 +56,9 @@ without extra clicks.
   the title on the left and `#<number>` at the far right, with the number included in
   the accessible card name, read with
   `gh pr list --state open --limit 100 --json number,title,headRefName,isCrossRepository`,
-  with loading, empty, error and refresh states. Hide a card by branch name only for
+  with loading, empty, error and refresh states. Let the card title shrink and truncate
+  (`grow`, `shrink`, `minW: 0`) so narrow sidebars ellipsize it while the icon and number
+  stay visible. Hide a card by branch name only for
   same-repository PRs; hide a cross-repository (fork) PR card only by current PR number.
   Keep cards keyboard reachable with a button role and accessible name and use semantic
   theme tokens.

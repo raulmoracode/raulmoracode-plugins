@@ -190,15 +190,17 @@ export function createPullRequests({
             onPress: () => switchPullRequest(directory, item),
           },
           [
-            ui.row({ w: "full", gap: 8, align: "center", justify: "between" }, [
-              ui.row({ gap: 6, align: "center", grow: 1 }, [
-                ui.icon("pull-request", { size: 12, color: "text-weak" }),
+            ui.row({ w: "full", gap: 8, align: "center", justify: "between", minW: 0 }, [
+              ui.row({ gap: 6, align: "center", grow: 1, shrink: true, minW: 0 }, [
+                ui.icon("pull-request", { size: 12, color: "text-weak", shrink: false }),
                 ui.text(item.title, {
                   size: 12,
                   weight: "medium",
                   color: "text-base",
                   truncate: true,
                   grow: 1,
+                  shrink: true,
+                  minW: 0,
                 }),
               ]),
               ui.text(`#${item.number}`, {

@@ -30,11 +30,11 @@ clicking cards.
   whole GitHub section, including the branch row, leaving only the open pull request cards.
 - Pull requests: the repository's other open pull requests listed as simple cards
   showing the pull request icon before the title on the left and its number (`#number`)
-  at the far right,
-  below the GitHub section, hiding the current branch's PR card, with loading, empty,
-  error and refresh states. Clicking a card runs `gh pr checkout <number>` to switch to
-  that pull request's branch and refreshes the branch and GitHub details so the GitHub
-  section shows that branch's information.
+  at the far right. The title collapses with an ellipsis when the sidebar narrows while
+  the icon and number stay visible. The cards appear below the GitHub section, hiding the
+  current branch's PR card, with loading, empty, error and refresh states. Clicking a card
+  runs `gh pr checkout <number>` to switch to that pull request's branch and refreshes
+  the branch and GitHub details so the GitHub section shows that branch's information.
 
 The panel is selected automatically whenever the session side sidebar opens (the collapsible
 preview sidebar), and stays available as a tab. Direct Terminal, VS Code, link, Pull
