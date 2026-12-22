@@ -9,9 +9,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
-- `desktop-sidebar` pull request cards show a mergeable status line (`Mergeable`,
-  `Conflicts` or `Checking`) with semantic theme colors and include it in the accessible
-  card name.
+- `desktop-sidebar` pull request cards reflect mergeable status through the card border
+  color (`Mergeable`, `Conflicts` or `Checking`) with semantic theme tokens, and include
+  the status in the accessible card name.
 - `desktop-sidebar` pull request cards show the pull request icon before the title and the
   pull request number (`#number`) at the far right of each card, keeping the title
   truncated and including the number in the accessible name.

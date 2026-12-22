@@ -9,11 +9,11 @@ import {
   parseOpenPullRequests,
 } from "../src/logic.ts";
 
-const STATUS_COLOR = {
+const STATUS_BORDER = {
   success: "status-success",
   danger: "status-danger",
   warning: "status-warning",
-  neutral: "text-muted",
+  neutral: "border-weak",
 };
 
 interface PullRequestsDeps {
@@ -190,7 +190,7 @@ export function createPullRequests({
             px: 10,
             py: 8,
             radius: 6,
-            border: "border-weak",
+            border: STATUS_BORDER[status.tone],
             fill: "surface-1",
             hover: "surface-hover",
             press: "surface-press",
@@ -199,26 +199,23 @@ export function createPullRequests({
             onPress: () => switchPullRequest(directory, item),
           },
           [
-            ui.col({ w: "full", gap: 4 }, [
-              ui.row({ w: "full", gap: 8, align: "center", justify: "between" }, [
-                ui.row({ gap: 6, align: "center", grow: 1 }, [
-                  ui.icon("pull-request", { size: 12, color: "text-weak" }),
-                  ui.text(item.title, {
-                    size: 12,
-                    weight: "medium",
-                    color: "text-base",
-                    truncate: true,
-                    grow: 1,
-                  }),
-                ]),
-                ui.text(`#${item.number}`, {
+            ui.row({ w: "full", gap: 8, align: "center", justify: "between" }, [
+              ui.row({ gap: 6, align: "center", grow: 1 }, [
+                ui.icon("pull-request", { size: 12, color: "text-weak" }),
+                ui.text(item.title, {
                   size: 12,
-                  color: "text-weak",
-                  tabular: true,
-                  shrink: false,
+                  weight: "medium",
+                  color: "text-base",
+                  truncate: true,
+                  grow: 1,
                 }),
               ]),
-              ui.text(status.label, { size: 11, color: STATUS_COLOR[status.tone] }),
+              ui.text(`#${item.number}`, {
+                size: 12,
+                color: "text-weak",
+                tabular: true,
+                shrink: false,
+              }),
             ]),
           ],
         );
