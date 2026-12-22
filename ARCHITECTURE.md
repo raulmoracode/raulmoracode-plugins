@@ -27,6 +27,7 @@ copying shared tooling into every project that uses it.
 │   ├── check-gui.mjs              # esbuild check for Desktop GUI entries
 │   ├── check-manifests.mjs        # plugin manifest and config consistency check
 │   ├── check-release.mjs          # release metadata, tag and published version guard
+│   ├── check-tla.mjs              # pinned TLC model check for specs/SkillGate.tla
 │   └── sync-gui-shared.mjs        # syncs canonical GUI helpers into self-contained plugins
 ├── specs/                         # formal TLA+ models and TLC configuration
 ├── package.json                   # workspace scripts and shared dev tooling
@@ -349,7 +350,10 @@ synced from `packages/gui-shared/src/desktop.ts`, `pnpm check:manifests` validat
 manifests, entrypoints, `files`, Desktop `plugin.toml` files, unique plugin ids and the
 `.opencode/opencode.json` plugin list, `pnpm check:release` validates published plugin
 versions and `repository` metadata, and `pnpm build` bundles the plugins. `pnpm check`
-runs all seven. `node scripts/check-release.mjs [<plugin>-v<semver> | --plugin <name>]`
+runs all seven. `pnpm check:tla` runs TLC on `specs/SkillGate.tla` after downloading the
+pinned TLA+ tools v1.8.0 jar into `node_modules/.cache` and verifying its SHA-256
+checksum; it accepts `JAVA_BIN` (Java 21+) and `TLA2TOOLS_JAR` overrides and is not part
+of `pnpm check` because Java is an optional local prerequisite. `node scripts/check-release.mjs [<plugin>-v<semver> | --plugin <name>]`
 validates every published plugin and, when given a `<plugin>-v<semver>` tag or
 `--plugin <name>`, selects one published plugin and requires its version to match the
 tag; `--print-package` prints only the selected npm package name.
@@ -376,9 +380,10 @@ characters.
 
 ## CI/CD
 
-CI runs `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`,
-`pnpm check:gui`, `pnpm check:manifests`, `pnpm check:release` and `pnpm build` on every
-pull request and on `main`. The workflow is `.github/workflows/ci.yml`.
+CI sets up Temurin Java 21 and runs `pnpm install --frozen-lockfile`, `pnpm lint`,
+`pnpm typecheck`, `pnpm test`, `pnpm check:gui`, `pnpm check:manifests`,
+`pnpm check:release`, `pnpm check:tla` and `pnpm build` on every pull request and on
+`main`. The workflow is `.github/workflows/ci.yml`.
 
 Releases are per-plugin and tag-driven. A `<plugin>-v<semver>` tag (for example
 `require-v0.1.0`) runs `scripts/check-release.mjs <tag>` so the tag must match the

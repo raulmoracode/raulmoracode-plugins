@@ -7,12 +7,19 @@ calls reserve a skill in `pending` before checks await, prompt-selected skills v
 against loaded and in-flight skills, and `execute.after` promotes loaded skills or releases
 failed calls.
 
-Run with TLC (the TLA+ tools jar is not vendored):
+Run the model with TLC through the workspace script:
 
 ```sh
-java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC \
-  -config specs/SkillGate.cfg specs/SkillGate.tla
+pnpm check:tla
 ```
+
+The script downloads the pinned TLA+ tools v1.8.0 jar from GitHub into
+`node_modules/.cache/tla2tools-v1.8.0.jar` and verifies its SHA-256 checksum before
+running TLC; a verified cache is reused and a corrupted one is downloaded again.
+It requires Java 21 or newer on `PATH` (set `JAVA_BIN` to use another Java
+executable), or point `TLA2TOOLS_JAR` at an existing tools jar to skip the download.
+`pnpm check:tla` is not part of `pnpm check` because Java is an optional local
+prerequisite; CI runs it as a separate step after setting up Java 21.
 
 The checked configuration bounds the model to six skills (two orchestrators and four
 support skills), a support limit of two and two concurrent calls, so the support budget
