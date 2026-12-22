@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -6,6 +7,13 @@ import { isSemVer, parseReleaseArgs, splitReleaseTag } from "./check-release.mjs
 
 const scriptPath = join(dirname(fileURLToPath(import.meta.url)), "check-release.mjs");
 const repoRoot = resolve(dirname(scriptPath), "..");
+
+function runReleaseScript(args) {
+  return spawnSync(process.execPath, [scriptPath, ...args], {
+    cwd: repoRoot,
+    encoding: "utf8",
+  });
+}
 
 describe("release SemVer validation", () => {
   const validVersions = ["0.1.0", "1.2.3", "1.0.0-v1", "1.0.0-beta.1+build.2"];
@@ -121,5 +129,45 @@ describe("release argument parsing", () => {
     expect(result.stdout).toBe("");
     expect(result.stderr).toContain("Release check failed: Release tag must not be empty.");
     expect(result.stderr).not.toContain("TypeError");
+  });
+});
+
+describe("check-release CLI", () => {
+  it("validates all published packages when no target is provided", () => {
+    const result = runReleaseScript([]);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("validating all published package versions");
+  });
+
+  it("prints the selected package name with --plugin and --print-package", () => {
+    const result = runReleaseScript(["--plugin", "require", "--print-package"]);
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe("@raulmoracode/opencode-require");
+  });
+
+  it("accepts a release tag matching the current require version", async () => {
+    const manifest = JSON.parse(
+      await readFile(join(repoRoot, "plugins", "require", "package.json"), "utf8"),
+    );
+    const tag = `require-v${manifest.version}`;
+    const result = runReleaseScript([tag]);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(`Release tag ${tag} matches @raulmoracode/opencode-require`);
+  });
+
+  it("rejects a release tag whose version does not match package.json", async () => {
+    const manifest = JSON.parse(
+      await readFile(join(repoRoot, "plugins", "require", "package.json"), "utf8"),
+    );
+    const mismatch = manifest.version === "0.0.0" ? "0.0.1" : "0.0.0";
+    const result = runReleaseScript([`require-v${mismatch}`]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("does not match release tag");
+  });
+
+  it("rejects an unknown plugin name", () => {
+    const result = runReleaseScript(["--plugin", "unknown"]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('--plugin "unknown" is not a published plugin under plugins/.');
   });
 });

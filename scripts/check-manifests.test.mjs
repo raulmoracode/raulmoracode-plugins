@@ -1,6 +1,8 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   directoryExists,
@@ -10,6 +12,49 @@ import {
   pathExists,
   validateGuiToml,
 } from "./check-manifests.mjs";
+
+const scriptPath = join(dirname(fileURLToPath(import.meta.url)), "check-manifests.mjs");
+const repoRoot = resolve(dirname(scriptPath), "..");
+
+async function writeServerPlugin(root, name) {
+  const dir = join(root, "plugins", name);
+  await mkdir(join(dir, "src"), { recursive: true });
+  await writeFile(
+    join(dir, "package.json"),
+    JSON.stringify({
+      name: `@example/${name}`,
+      version: "0.1.0",
+      license: "MIT",
+      type: "module",
+      exports: { ".": "./dist/index.js" },
+      files: ["dist"],
+      scripts: { typecheck: "tsc --project tsconfig.json" },
+    }),
+  );
+  await writeFile(join(dir, "src", "index.ts"), "export default {};\n");
+}
+
+async function writeConfig(root, names) {
+  await mkdir(join(root, ".opencode"), { recursive: true });
+  await writeFile(
+    join(root, ".opencode", "opencode.json"),
+    JSON.stringify({ plugins: names.map((name) => `../plugins/${name}`) }),
+  );
+}
+
+async function createWorkspace(root, options = {}) {
+  const names = options.names ?? ["require", "policy", "path", "doctor"];
+  for (const name of names) {
+    await writeServerPlugin(root, name);
+  }
+  if (!options.skipConfig) {
+    await writeConfig(root, options.order ?? names);
+  }
+}
+
+function runManifestScript(cwd) {
+  return spawnSync(process.execPath, [scriptPath], { cwd, encoding: "utf8" });
+}
 
 describe("SemVer validation", () => {
   const validVersions = [
@@ -247,5 +292,88 @@ describe("filesystem existence helpers", () => {
     await expect(fileExists(invalidChild)).rejects.toMatchObject({ code: "ENOTDIR" });
     await expect(directoryExists(invalidChild)).rejects.toMatchObject({ code: "ENOTDIR" });
     await expect(pathExists(invalidChild)).rejects.toMatchObject({ code: "ENOTDIR" });
+  });
+});
+
+describe("check-manifests CLI", () => {
+  let tempDir;
+
+  beforeEach(async () => {
+    tempDir = await mkdtemp(join(tmpdir(), "check-manifests-cli-"));
+  });
+
+  afterEach(async () => {
+    await rm(tempDir, { recursive: true, force: true });
+  });
+
+  it("passes against the repository workspace", () => {
+    const result = runManifestScript(repoRoot);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Checked ");
+    expect(result.stdout).toContain("plugin manifests and .opencode/opencode.json.");
+  });
+
+  it("passes for a valid minimal workspace", async () => {
+    await createWorkspace(tempDir);
+
+    const result = runManifestScript(tempDir);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Checked 4 plugin manifests and .opencode/opencode.json.");
+  });
+
+  it("fails when .opencode/opencode.json is missing", async () => {
+    await createWorkspace(tempDir, { skipConfig: true });
+
+    const result = runManifestScript(tempDir);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      "Manifest check failed: .opencode/opencode.json: missing config file",
+    );
+  });
+
+  it("fails when a plugin is listed more than once", async () => {
+    await createWorkspace(tempDir, {
+      order: ["require", "require", "policy", "path", "doctor"],
+    });
+
+    const result = runManifestScript(tempDir);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('plugin "require" is listed more than once');
+  });
+
+  it("fails when plugin ordering constraints are violated", async () => {
+    await createWorkspace(tempDir);
+
+    await writeConfig(tempDir, ["policy", "require", "path", "doctor"]);
+    const requireFirst = runManifestScript(tempDir);
+    expect(requireFirst.status).toBe(1);
+    expect(requireFirst.stderr).toContain(
+      '"require" must be the first plugin in the "plugins" list',
+    );
+
+    await writeConfig(tempDir, ["require", "doctor", "policy", "path"]);
+    const doctorOrder = runManifestScript(tempDir);
+    expect(doctorOrder.status).toBe(1);
+    expect(doctorOrder.stderr).toContain('"doctor" must be listed after "policy" and "path"');
+  });
+
+  it("fails with useful errors when a package manifest is invalid", async () => {
+    await createWorkspace(tempDir);
+
+    const manifestPath = join(tempDir, "plugins", "policy", "package.json");
+    await writeFile(manifestPath, "{ invalid json");
+    const invalidJson = runManifestScript(tempDir);
+    expect(invalidJson.status).toBe(1);
+    expect(invalidJson.stderr).toContain(
+      "Manifest check failed: plugins/policy: invalid package.json",
+    );
+
+    await writeFile(manifestPath, JSON.stringify({ name: "@example/policy" }));
+    const incomplete = runManifestScript(tempDir);
+    expect(incomplete.status).toBe(1);
+    expect(incomplete.stderr).toContain(
+      'plugins/policy: package.json "version" must be a semantic version',
+    );
+    expect(incomplete.stderr).toContain('plugins/policy: package.json "exports" must be an object');
   });
 });
