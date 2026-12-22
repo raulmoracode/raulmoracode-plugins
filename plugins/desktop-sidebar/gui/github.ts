@@ -388,7 +388,7 @@ export function createGitHub({
         if (isDisposed() || epoch !== epochFor(directory)) {
           return;
         }
-        if (output?.ok) {
+        if (output?.ok && typeof output.stdout === "string") {
           const previous = branches.get(directory);
           const branch = output.stdout.trim() || null;
           branches.set(directory, branch);
