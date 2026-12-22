@@ -175,7 +175,7 @@ export function createPullRequests({
           {
             key: `pr-card:${item.number}`,
             role: "button",
-            label: item.title,
+            label: `#${item.number} ${item.title}`,
             disabled: switchingNumber !== null,
             w: "full",
             px: 10,
@@ -190,12 +190,20 @@ export function createPullRequests({
             onPress: () => switchPullRequest(directory, item),
           },
           [
-            ui.text(item.title, {
-              size: 12,
-              weight: "medium",
-              color: "text-base",
-              truncate: true,
-            }),
+            ui.row({ w: "full", gap: 8, align: "center", justify: "between" }, [
+              ui.text(item.title, {
+                size: 12,
+                weight: "medium",
+                color: "text-base",
+                truncate: true,
+                grow: 1,
+              }),
+              ui.text(`#${item.number}`, {
+                size: 12,
+                color: "text-weak",
+                tabular: true,
+              }),
+            ]),
           ],
         ),
       );

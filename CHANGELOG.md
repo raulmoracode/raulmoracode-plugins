@@ -9,6 +9,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- `desktop-sidebar` pull request cards show the pull request number (`#number`) at the far
+  right of each card, keeping the title truncated and including the number in the
+  accessible name.
 - `pnpm check:manifests` validates plugin manifests, entrypoints, packaged `files`,
   Desktop `plugin.toml` fields and unique plugin ids, plus the `.opencode/opencode.json`
   plugin list. `pnpm check:release` and `scripts/check-release.mjs` validate every
