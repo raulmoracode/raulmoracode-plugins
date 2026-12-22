@@ -100,10 +100,12 @@ runtime is not Node). Seven packages export `"./gui-experimental"`: `terminal`, 
 `src/logic.ts` (unit tested in `test/logic.test.ts`); `desktop-sidebar` splits its helpers
 into section modules under `src/` re-exported through `src/logic.ts` and tested per
 section. Seven GUI packages (`terminal`, `vscode`, `pull-requests`, `issues`,
-`repository`, `desktop-sidebar` and `links`) import a generated `src/desktop.ts` copy of
-`packages/gui-shared/src/desktop.ts` for shared pure helpers such as remote parsing, the
-timeout budget, action-slot registration and external-open safety; `pnpm sync:gui-shared`
-generates the copies and `pnpm check:gui` fails when one is out of date. Keeping committed
+`repository`, `desktop-sidebar` and `links`) import a generated `src/desktop.ts` barrel
+and generated `src/desktop/*.ts` helper modules copied from
+`packages/gui-shared/src/desktop.ts` and `packages/gui-shared/src/desktop/*.ts` for shared
+pure helpers such as remote parsing, the timeout budget, action-slot registration and
+external-open safety; `pnpm sync:gui-shared` generates the copies and `pnpm check:gui`
+fails when one is out of date. Keeping committed
 copies inside each plugin folder preserves the
 Desktop self-containment rule; never edit a generated copy by hand. The GUI code stays
 self-contained in its plugin folder because Desktop reads only that folder.
@@ -308,7 +310,8 @@ and GUI code.
   self-contained plugin folders cannot import from a shared package at runtime, including
   remote parsing, timeout budgets, shared repository/launch action slots and safe
   external-open handling. `scripts/sync-gui-shared.mjs` writes the generated
-  `src/desktop.ts` copies and `pnpm check:gui` rejects drift.
+  `src/desktop.ts` barrel and `src/desktop/*.ts` module copies and `pnpm check:gui`
+  rejects drift.
 - The root package stays private. Plugin packages are versioned and published
   independently, and every published plugin declares `repository` metadata (`type`, the
   repository URL and its `plugins/<name>` directory) so npm provenance binds the package
@@ -346,7 +349,8 @@ applies safe fixes and `pnpm format` rewrites formatting. `pnpm typecheck` check
 workspace including `plugins/*/gui` against `types/desktop-gui.d.ts`, `pnpm test` runs
 the Vitest suite, `pnpm check:gui` bundles every `plugins/*/gui/init.ts` with esbuild
 for the browser without writing output and verifies the generated GUI shared helpers are
-synced from `packages/gui-shared/src/desktop.ts`, `pnpm check:manifests` validates plugin
+synced from `packages/gui-shared/src/desktop.ts` and
+`packages/gui-shared/src/desktop/*.ts`, `pnpm check:manifests` validates plugin
 manifests, entrypoints, `files`, Desktop `plugin.toml` files, unique plugin ids and the
 `.opencode/opencode.json` plugin list, `pnpm check:release` validates published plugin
 versions and `repository` metadata, and `pnpm build` bundles the plugins. `pnpm check`

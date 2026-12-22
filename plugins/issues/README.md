@@ -26,6 +26,6 @@ session folder and opens the project's issues page in the system browser.
 - Name: `@raulmoracode/opencode-issues`
 - Plugin ID: `raulmoracode-issues`
 - Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
-- Pure helpers live in `src/logic.ts` and the generated `src/desktop.ts` (shared remote
-  parsing and timeout budget synced from `packages/gui-shared`), unit tested in
-  `test/logic.test.ts`.
+- Pure helpers live in `src/logic.ts` and the generated `src/desktop.ts` barrel plus
+  `src/desktop/*.ts` modules (shared remote parsing and timeout budget synced from
+  `packages/gui-shared`), unit tested in `test/logic.test.ts`.

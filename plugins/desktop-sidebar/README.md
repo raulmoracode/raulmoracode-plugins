@@ -130,5 +130,7 @@ those option diagnostics are not visible to the server `/doctor` command.
 - Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
 - Pure helpers live in `src/` split by section (`shared.ts`, `usage.ts`, `skills.ts`,
   `github.ts`, `pull-requests.ts`), with `src/logic.ts` as the barrel; they are unit
-  tested per section under `test/`. `src/desktop.ts` is a generated shared helper synced
-  from `packages/gui-shared/src/desktop.ts`; do not edit it by hand.
+  tested per section under `test/`. The generated `src/desktop.ts` barrel and
+  `src/desktop/*.ts` modules are shared helpers synced from
+  `packages/gui-shared/src/desktop.ts` and `packages/gui-shared/src/desktop/*.ts`; do not
+  edit them by hand.

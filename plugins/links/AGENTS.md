@@ -12,17 +12,20 @@ session sidebar header (`session.panel.end`). Each click opens its URL with
 - Plugin ID: `raulmoracode-links`
 - Desktop GUI: `plugin.toml` -> `gui/init.ts`, contract `1.22`, no capabilities.
 - Package entrypoint: `plugin.toml` (`./gui-experimental`)
-- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts`, tested in
-  `test/logic.test.ts`.
+- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts` barrel plus
+  `src/desktop/*.ts` modules, tested in `test/logic.test.ts`.
 
 ## Invariants
 
 - Keep the plugin self-contained in `gui/` plus pure helpers in `src/logic.ts` and the
-  generated `src/desktop.ts`; do not import `packages/core` or another plugin package.
-- Edit shared helpers in `packages/gui-shared/src/desktop.ts` and run `pnpm sync:gui-shared`;
-  never edit the generated `src/desktop.ts` copy by hand.
+  generated `src/desktop.ts` barrel plus `src/desktop/*.ts` modules; do not import
+  `packages/core` or another plugin package.
+- Edit shared helpers in `packages/gui-shared/src/desktop.ts` or
+  `packages/gui-shared/src/desktop/*.ts` and run `pnpm sync:gui-shared`; never edit the
+  generated `src/desktop.ts` or `src/desktop/*.ts` copies by hand.
 - Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/logic.ts`
-  and the generated `src/desktop.ts` and are unit tested.
+  and the generated `src/desktop.ts` barrel plus `src/desktop/*.ts` modules and are unit
+  tested.
 - Contribute one direct icon button per configured link to `session.panel.end` in slot
   order 40; never open a nested menu or dialog.
 - Accept only absolute `http:` and `https:` URLs. Reject credentials, other schemes and
