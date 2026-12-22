@@ -63,6 +63,47 @@ describe("launch steps", () => {
     expect(launched).toBe(false);
   });
 
+  it("shares one total timeout budget across launch attempts", async () => {
+    let now = 0;
+    const calls: Array<{ program: string; timeout: number }> = [];
+    const launched = await launchWithFallback(
+      "/Users/me/project",
+      async (step, timeoutSeconds) => {
+        calls.push({ program: step.program, timeout: timeoutSeconds });
+        if (step.program === "code") {
+          now += 7000;
+        }
+        return { ok: false };
+      },
+      10,
+      () => now,
+    );
+
+    expect(launched).toBe(false);
+    expect(calls).toEqual([
+      { program: "code", timeout: 10 },
+      { program: "open", timeout: 3 },
+    ]);
+  });
+
+  it("skips the fallback when the shared budget is exhausted", async () => {
+    let now = 0;
+    const calls: string[] = [];
+    const launched = await launchWithFallback(
+      "/Users/me/project",
+      async (step, timeoutSeconds) => {
+        calls.push(`${step.program}:${timeoutSeconds}`);
+        now += 10000;
+        return { ok: false };
+      },
+      10,
+      () => now,
+    );
+
+    expect(launched).toBe(false);
+    expect(calls).toEqual(["code:10"]);
+  });
+
   it("propagates a rejected launch without trying the fallback", async () => {
     const calls: string[] = [];
     await expect(

@@ -16,15 +16,18 @@ contains the current session folder.
 
 ## Invariants
 
-- Keep the plugin self-contained in `gui/` plus pure helpers in `src/logic.ts`; do not
-  import `packages/core` or another plugin package.
+- Keep the plugin self-contained in `gui/` plus pure helpers in `src/logic.ts` and the
+  generated `src/desktop.ts`; do not import `packages/core` or another plugin package.
+- Edit shared helpers in `packages/gui-shared/src/desktop.ts` and run `pnpm sync:gui-shared`;
+  never edit the generated `src/desktop.ts` copy by hand.
 - Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/logic.ts`
   and are unit tested.
 - Contribute a direct repository icon button to `session.panel.end` in slot order 50;
   never open a nested panel or menu.
 - Render the button when the session directory and session id are known; resolve the
   repository from the session directory, never from the process cwd.
-- Keep remote parsing in `src/logic.ts` and unit tested. SSH, `ssh://`, `git://` and HTTPS
+- Keep remote parsing in the generated `src/desktop.ts` re-exported by `src/logic.ts` and
+  unit tested. SSH, `ssh://`, `git://` and HTTPS
   remotes must normalize to the same `https://host/owner/repo` URL.
 - Never let credentials from an HTTPS remote reach the URL, a log or an error. The parser
   strips the userinfo component.
@@ -35,8 +38,9 @@ contains the current session folder.
   generic error toast instead of reporting "No web remote found".
 - Map failures to a short generic actionable user message (`formatError`); never include
   raw exception messages or stderr text in toasts.
-- Run `git`/`gh` through `Process.RunAsync` with argument arrays and a bounded timeout
-  (8 seconds); never build a shell string. Show a toast when no web remote is found.
+- Run `git`/`gh` through `Process.RunAsync` with argument arrays and one shared 8-second
+  total timeout budget across both commands; never build a shell string. Show a toast when
+  no web remote is found.
 - Open the validated web URL with `System.OpenExternal`; show an error toast if opening
   fails.
 - Keep a per-session, per-directory busy guard so a double click cannot start two

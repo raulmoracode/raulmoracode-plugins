@@ -16,7 +16,8 @@ back to Terminal, from the session sidebar header with one click.
   creating a window. When it creates one, it uses the default profile through AppleScript
   (`osascript`) and writes `cd <quoted path>` into the new session; falls back to
   `open -a Terminal <path>` only when the iTerm2 command returns a non-ok result. Both run
-  through `Process.RunAsync` with argument arrays and a 10-second timeout.
+  through `Process.RunAsync` with argument arrays and share one 10-second total timeout
+  budget across launch attempts.
 - A rejected `Process.RunAsync` call is not retried with the fallback; it is reported as
   an error toast.
 - Shows a generic actionable error toast when the folder cannot be resolved or both
@@ -43,8 +44,9 @@ id `raulmoracode-terminal`, the `process` capability and `os = ["macos"]`. `plug
 declares only `process` as a capability and restricts the plugin to macOS; the button uses
 the local `icons/terminal.svg` icon and semantic theme tokens.
 The GUI code avoids Node built-ins and `Intl` and stays self-contained in the plugin
-folder. Path resolution, launch step ordering and error formatting are pure functions in
-`src/logic.ts`, unit tested in `test/logic.test.ts`.
+folder. Path resolution, launch step ordering, timeout budgeting and error formatting are
+pure functions in `src/logic.ts` and the generated `src/desktop.ts`, unit tested in
+`test/logic.test.ts`.
 
 ## Install
 
@@ -64,4 +66,5 @@ The published package is `@raulmoracode/opencode-terminal`.
 - Plugin ID: `raulmoracode-terminal`
 - Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
 - Capabilities: `process`
-- Pure helpers: `src/logic.ts`, tested in `test/logic.test.ts`
+- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts`, tested in
+  `test/logic.test.ts`

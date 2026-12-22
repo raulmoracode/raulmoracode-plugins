@@ -11,7 +11,8 @@ Code from the session sidebar header with one click.
 - Clicking it opens the session folder in Visual Studio Code on macOS.
 - Prefers the `code` CLI through `Process.RunAsync` and falls back to
   `open -a "Visual Studio Code" <path>` when the CLI is missing or returns a non-ok
-  result, passing arguments in an array. A rejected `Process.RunAsync` call is reported as
+  result, passing arguments in an array and sharing one 10-second total timeout budget
+  across both attempts. A rejected `Process.RunAsync` call is reported as
   an error toast instead of trying the fallback.
 - Shows a generic actionable error toast when the folder cannot be resolved, including a
   relative session directory or a non-POSIX path, or the launch fails; raw exception
@@ -37,8 +38,9 @@ id `raulmoracode-vscode`, the `process` capability and `os = ["macos"]`. `plugin
 declares only `process` as a capability and restricts the plugin to macOS; the button uses
 the local `icons/vscode.svg` icon and semantic theme tokens. The
 GUI code avoids Node built-ins and `Intl` and stays self-contained in the plugin folder.
-Path resolution, launch step ordering and error formatting are pure functions in
-`src/logic.ts`, unit tested in `test/logic.test.ts`.
+Path resolution, launch step ordering, timeout budgeting and error formatting are pure
+functions in `src/logic.ts` and the generated `src/desktop.ts`, unit tested in
+`test/logic.test.ts`.
 
 ## Install
 
@@ -58,7 +60,8 @@ The published package is `@raulmoracode/opencode-vscode`.
 - Plugin ID: `raulmoracode-vscode`
 - Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
 - Capabilities: `process`
-- Pure helpers: `src/logic.ts`, tested in `test/logic.test.ts`
+- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts`, tested in
+  `test/logic.test.ts`
 
 ## Derivative work
 
