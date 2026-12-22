@@ -10,15 +10,28 @@ export interface DiagnosticEntry {
   readonly lastAt: number;
 }
 
-function sanitize(text: string): string {
+interface ScopedDiagnosticEntry extends DiagnosticEntry {
+  readonly scope: string;
+}
+
+/**
+ * Redacts credentials, tokens and PEM private-key blocks and truncates the result
+ * to 200 characters. Shared by the diagnostics registry and the usage error log.
+ */
+export function redactSecrets(text: string): string {
   return text
+    .replace(
+      /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g,
+      "[redacted]",
+    )
     .replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, "$1[redacted]@")
     .replace(/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{16,}\b/g, "[redacted]")
     .replace(/\bgithub_pat_[A-Za-z0-9_]{16,}\b/g, "[redacted]")
     .replace(/\b(?:sk|pk|rk)-[A-Za-z0-9_-]{16,}\b/g, "[redacted]")
+    .replace(/\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g, "[redacted]")
     .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{4,}/gi, "$1 [redacted]")
     .replace(
-      /\b((?:[a-z0-9]+[_-])*(?:token|secret|password|passwd|api[_-]?key|authorization)\s*[=:]\s*)(?:(?:bearer|basic|token)\s+)?[^\s,;]+/gi,
+      /\b([a-z0-9_-]*(?:private[_-]?key|secret[_-]?access[_-]?key|secret[_-]?key|access[_-]?key|api[_-]?key|token|secret|password|passwd|authorization|credentials?)\s*[=:]\s*)(?:(?:bearer|basic|token)\s+)?[^\s,;]+/gi,
       "$1[redacted]",
     )
     .slice(0, MAX_MESSAGE_LENGTH);
@@ -35,15 +48,19 @@ function errorDetail(error: unknown): string | null {
 }
 
 function diagnosticKey(scope: string, pluginID: string, message: string): string {
-  return `${scope}\0${pluginID}\0${message}`;
+  return JSON.stringify([scope, pluginID, message]);
+}
+
+function scopeEntries(runtime: ReturnType<typeof coreRuntime>, scope: string) {
+  return [...runtime.diagnostics.entries()].filter(
+    (entry): entry is [string, ScopedDiagnosticEntry] =>
+      (entry[1] as Partial<ScopedDiagnosticEntry>).scope === scope,
+  );
 }
 
 function trimScope(scope: string): void {
   const runtime = coreRuntime();
-  const prefix = `${scope}\0`;
-  const entries = [...runtime.diagnostics.entries()].filter(([, entry]) =>
-    entry.pluginID.startsWith(prefix),
-  );
+  const entries = scopeEntries(runtime, scope);
   if (entries.length <= MAX_DIAGNOSTICS_PER_SCOPE) {
     return;
   }
@@ -66,39 +83,45 @@ export function recordDiagnostic(
 ): void {
   const runtime = coreRuntime();
   const detail = errorDetail(error);
-  const text = sanitize(detail ? `${message.trim()}: ${detail}` : message.trim());
+  const text = redactSecrets(detail ? `${message.trim()}: ${detail}` : message.trim());
   if (!text) {
     return;
   }
 
   const storedKey = diagnosticKey(scope, pluginID, text);
-  const scopeMarker = `${scope}\0${pluginID}`;
   const existing = runtime.diagnostics.get(storedKey);
   const now = Date.now();
   if (existing) {
-    runtime.diagnostics.set(storedKey, {
-      pluginID: scopeMarker,
+    const updated: ScopedDiagnosticEntry = {
+      scope,
+      pluginID,
       message: existing.message,
       count: existing.count + 1,
       lastAt: now,
-    });
+    };
+    runtime.diagnostics.set(storedKey, updated);
     return;
   }
 
-  runtime.diagnostics.set(storedKey, {
-    pluginID: scopeMarker,
+  const entry: ScopedDiagnosticEntry = {
+    scope,
+    pluginID,
     message: text,
     count: 1,
     lastAt: now,
-  });
+  };
+  runtime.diagnostics.set(storedKey, entry);
   trimScope(scope);
 }
 
 export function getDiagnostics(scope = ""): DiagnosticEntry[] {
-  const prefix = `${scope}\0`;
-  return [...coreRuntime().diagnostics.values()]
-    .filter((entry) => entry.pluginID.startsWith(prefix))
-    .map((entry) => ({ ...entry, pluginID: entry.pluginID.slice(prefix.length) }))
+  return scopeEntries(coreRuntime(), scope)
+    .map(([, entry]) => ({
+      pluginID: entry.pluginID,
+      message: entry.message,
+      count: entry.count,
+      lastAt: entry.lastAt,
+    }))
     .sort((left, right) => right.lastAt - left.lastAt);
 }
 

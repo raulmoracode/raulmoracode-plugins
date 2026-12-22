@@ -259,13 +259,41 @@ describe("usage plugin", () => {
     );
   });
 
-  it("reports discarded option values and storage failures as diagnostics", async () => {
+  it("redacts new credential patterns from recorded tool errors", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await runToolAfter(mock, {
+      tool: "bash",
+      sessionID: "s1",
+      status: "error",
+      input: {},
+      error: {
+        message:
+          "_token=fake-underscore AWS_SECRET_ACCESS_KEY=fake-aws-secret SECRET_KEY=fake-secret-key PRIVATE_KEY=fake-private-key AKIAFAKEKEY000000000",
+      },
+    });
+
+    const command = mock.commands.get("usage");
+    await command?.execute({ sessionID: "s1" });
+    const message = mock.messages[0] ?? "";
+    expect(message).not.toContain("fake-underscore");
+    expect(message).not.toContain("fake-aws-secret");
+    expect(message).not.toContain("fake-secret-key");
+    expect(message).not.toContain("fake-private-key");
+    expect(message).not.toContain("AKIAFAKEKEY000000000");
+    expect(message).toContain("[redacted]");
+  });
+
+  it("reports discarded option values and read failures as diagnostics", async () => {
     const mock = createMock({ enabled: "no", retentionDays: 0, maxEvents: -1 });
+    let setCalls = 0;
     Object.assign(mock.ctx.storage, {
       get: async () => {
         throw new Error("read failed");
       },
       set: async () => {
+        setCalls += 1;
         throw new Error("write failed");
       },
     });
@@ -285,8 +313,48 @@ describe("usage plugin", () => {
     expect(messages).toContain(
       'Discarded invalid option "maxEvents" (expected a positive integer); using 1000.',
     );
-    expect(messages).toContain("Usage storage read failed; using an empty log: read failed");
-    expect(messages).toContain("Usage storage write failed; event was not recorded: write failed");
+    expect(messages).toContain("Usage storage read failed: read failed");
+    expect(messages).not.toContain(
+      "Usage storage write failed; event was not recorded: write failed",
+    );
+    expect(setCalls).toBe(0);
+    expect(mock.messages[mock.messages.length - 1]).toContain("could not be read");
+  });
+
+  it("does not write a truncated log after a storage read failure", async () => {
+    const existing = {
+      at: Date.now(),
+      sessionID: "s1",
+      type: "skill",
+      skill: "existing",
+      source: "tool",
+    };
+    const mock = createMock();
+    let failGet = true;
+    let setCalls = 0;
+    let persisted: unknown;
+    Object.assign(mock.ctx.storage, {
+      get: async () => {
+        if (failGet) {
+          failGet = false;
+          throw new Error("read failed");
+        }
+        return [existing];
+      },
+      set: async (_key: string, value: unknown) => {
+        setCalls += 1;
+        persisted = value;
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    await runPromptHook(mock, { sessionID: "s1", prompt: { skills: [{ id: "code" }] } });
+    expect(setCalls).toBe(0);
+
+    await runPromptHook(mock, { sessionID: "s1", prompt: { skills: [{ id: "code" }] } });
+    expect(setCalls).toBe(1);
+    expect(JSON.stringify(persisted)).toContain("existing");
+    expect(JSON.stringify(persisted)).toContain("code");
   });
 
   it("applies retention when reporting from cache", async () => {
@@ -336,10 +404,42 @@ describe("usage plugin", () => {
 
     await runPromptHook(mock, { sessionID: "s1", prompt: { skills: [{ id: "code" }] } });
     expect(mock.storage.has("events")).toBe(false);
+    expect(getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message)).toContain(
+      "Usage storage write failed; event was not recorded: disk full",
+    );
 
     await runPromptHook(mock, { sessionID: "s1", prompt: { skills: [{ id: "code" }] } });
     expect(setCalls).toBe(2);
     expect(mock.storage.has("events")).toBe(true);
+
+    const command = mock.commands.get("usage");
+    await command?.execute({ sessionID: "s1" });
+    expect(mock.messages[0]).toContain("code: 1");
+  });
+
+  it("retries a concurrent skill event when the first write fails", async () => {
+    const mock = createMock();
+    let setCalls = 0;
+    let failNext = true;
+    Object.assign(mock.ctx.storage, {
+      set: async (key: string, value: unknown) => {
+        setCalls += 1;
+        if (failNext) {
+          failNext = false;
+          throw new Error("disk full");
+        }
+        mock.storage.set(key, value);
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    await Promise.all([
+      runPromptHook(mock, { sessionID: "s1", prompt: { skills: [{ id: "code" }] } }),
+      runPromptHook(mock, { sessionID: "s1", prompt: { skills: [{ id: "code" }] } }),
+    ]);
+
+    expect(setCalls).toBe(2);
+    expect(JSON.stringify(mock.storage.get("events"))).toContain("code");
 
     const command = mock.commands.get("usage");
     await command?.execute({ sessionID: "s1" });

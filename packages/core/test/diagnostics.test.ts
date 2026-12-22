@@ -57,6 +57,45 @@ describe("diagnostics registry", () => {
     expect(entry?.message.length).toBeLessThanOrEqual(200);
   });
 
+  it("redacts underscore-prefixed tokens, secret keys and AWS access key IDs", () => {
+    recordDiagnostic(
+      "raulmoracode.usage",
+      "request failed",
+      new Error(
+        "_token=fake-underscore AWS_SECRET_ACCESS_KEY=fake-aws-secret SECRET_KEY=fake-secret-key PRIVATE_KEY=fake-private-key AKIAFAKEKEY000000000",
+      ),
+    );
+
+    const [entry] = getDiagnostics();
+    expect(entry?.message).not.toContain("fake-underscore");
+    expect(entry?.message).not.toContain("fake-aws-secret");
+    expect(entry?.message).not.toContain("fake-secret-key");
+    expect(entry?.message).not.toContain("fake-private-key");
+    expect(entry?.message).not.toContain("AKIAFAKEKEY000000000");
+    expect(entry?.message).toContain("[redacted]");
+  });
+
+  it("redacts PEM private-key blocks", () => {
+    recordDiagnostic(
+      "raulmoracode.usage",
+      "Failed to load key: -----BEGIN RSA PRIVATE KEY-----\nMIIFAKEprivatekeymaterial\n-----END RSA PRIVATE KEY-----",
+    );
+
+    const [entry] = getDiagnostics();
+    expect(entry?.message).not.toContain("MIIFAKEprivatekeymaterial");
+    expect(entry?.message).not.toContain("PRIVATE KEY");
+    expect(entry?.message).toContain("[redacted]");
+  });
+
+  it("isolates diagnostics for scopes that begin with NUL", () => {
+    const nestedScope = locationScope({ location: { directory: "/repo" } });
+    recordDiagnostic("raulmoracode.usage", "nested message", undefined, nestedScope);
+    recordDiagnostic("raulmoracode.usage", "default message");
+
+    expect(getDiagnostics().map((entry) => entry.message)).toEqual(["default message"]);
+    expect(getDiagnostics(nestedScope).map((entry) => entry.message)).toEqual(["nested message"]);
+  });
+
   it("bounds the number of entries per scope", () => {
     vi.useFakeTimers();
     for (let index = 0; index < MAX_DIAGNOSTICS_PER_SCOPE + 5; index += 1) {
@@ -69,6 +108,20 @@ describe("diagnostics registry", () => {
     const messages = entries.map((entry) => entry.message);
     expect(messages).toContain(`message ${MAX_DIAGNOSTICS_PER_SCOPE + 4}`);
     expect(messages).not.toContain("message 0");
+  });
+
+  it("bounds a nested location scope without trimming the default scope", () => {
+    vi.useFakeTimers();
+    const nestedScope = locationScope({ location: { directory: "/repo" } });
+    for (let index = 0; index < MAX_DIAGNOSTICS_PER_SCOPE + 5; index += 1) {
+      vi.setSystemTime(1000 + index);
+      recordDiagnostic("raulmoracode.path", `nested ${index}`, undefined, nestedScope);
+    }
+    vi.setSystemTime(5000);
+    recordDiagnostic("raulmoracode.path", "default message");
+
+    expect(getDiagnostics().map((entry) => entry.message)).toEqual(["default message"]);
+    expect(getDiagnostics(nestedScope)).toHaveLength(MAX_DIAGNOSTICS_PER_SCOPE);
   });
 
   it("derives a stable location scope from project, workspace and directory", () => {

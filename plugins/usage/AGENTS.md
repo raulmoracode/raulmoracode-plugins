@@ -23,12 +23,15 @@ machine.
 
 ## Invariants
 
-- Never record prompt text, file content, credentials or full tool output. Redact URL
-  credentials, bearer/Basic authorization values, underscore-prefixed token/secret keys
-  and common token/key patterns in error messages before truncating to 200 characters.
+- Never record prompt text, file content, credentials or full tool output. Redact error
+  messages with the shared `redactSecrets` helper from `@raulmoracode/opencode-core`
+  (URL credentials, bearer/Basic authorization values, underscore-prefixed token/secret
+  keys, AWS key IDs, PEM private-key blocks and common token/key patterns) before
+  truncating to 200 characters.
 - Deduplicate skill events per session so a prompt mention and a tool load count once.
-  Mark the dedupe key only after the write succeeds so a failed write can retry. Bound the
-  dedupe cache with the retention window.
+  Mark the dedupe key only after the write succeeds and share the in-flight attempt so a
+  concurrent event retries when the first write fails. Bound the dedupe cache with the
+  retention window.
 - Serialize writes through one promise chain; do not interleave read-modify-write cycles.
   Share one in-flight load promise and wait for pending writes before reporting.
 - A storage failure must not fail the tool call. Usage is advisory. Handle missing error
@@ -37,7 +40,8 @@ machine.
   non-integer limits fall back to defaults and are recorded with `recordDiagnostic` and
   `locationScope(ctx)`.
 - Storage read/write and report failures are advisory: record a diagnostic with
-  `recordDiagnostic` and still never throw from a hook or command.
+  `recordDiagnostic` and still never throw from a hook or command. A failed storage read
+  is not an empty log and must not overwrite stored events with a partial write.
 - `enabled: false` disables recording and makes `/usage` say so.
 
 ## Testing
