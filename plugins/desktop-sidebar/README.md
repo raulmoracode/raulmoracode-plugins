@@ -15,9 +15,9 @@ clicking cards.
   change size, commits ahead/behind the base branch, issue number/state/title and
   separate `PR tags` and `Issue tags` rows rendered in their GitHub label colors. Pull
   request and issue titles are bold in the primary text color; the branch name wraps
-  in full and is right-aligned in its row, and the Issue row places the issue
-  number/state beside the `Issue` label while right-aligning the bold issue title at the
-  far right where the number used to sit. Issue
+  in full and is right-aligned in its row, and the Pull request and Issue rows keep their
+  number/state beside the row label while right-aligning the bold title at the far right
+  where the number used to sit. Issue
   state shows `loading` or `unknown` until a state is known instead of assuming `open`,
   and failed branch or pull request queries show `Unavailable` instead of `detached` or
   `None`; a loading branch also shows loading on the Issue row. The `Branch`, `Pull request`, `Issue` and `Merge` rows show the local

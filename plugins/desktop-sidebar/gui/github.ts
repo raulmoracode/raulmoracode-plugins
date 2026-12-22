@@ -553,6 +553,7 @@ export function createGitHub({
             ]),
             ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
               renderRowLabel("pull-request", "Pull request"),
+              ui.text(pullRequestText, { size: 12 }),
               ...(pullRequestTitle
                 ? [
                     ui.text(pullRequestTitle, {
@@ -561,10 +562,12 @@ export function createGitHub({
                       color: "text-base",
                       truncate: true,
                       grow: 1,
+                      shrink: true,
+                      minW: 0,
+                      textAlign: "end",
                     }),
                   ]
                 : []),
-              ui.text(pullRequestText, { size: 12 }),
             ]),
             ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
               renderRowLabel("issue", "Issue"),
