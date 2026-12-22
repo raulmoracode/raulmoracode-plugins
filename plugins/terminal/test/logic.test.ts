@@ -34,6 +34,10 @@ describe("terminal helpers", () => {
     expect(args).toEqual(["-e", ITERM_SCRIPT, "/Users/raul/my project"]);
     expect(ITERM_SCRIPT).toContain("quoted form of targetPath");
     expect(ITERM_SCRIPT).toContain('tell application "iTerm"');
+    expect(ITERM_SCRIPT).toContain('variable "path"');
+    expect(ITERM_SCRIPT).toContain("tell w to select");
+    expect(ITERM_SCRIPT).toContain("tell t to select");
+    expect(ITERM_SCRIPT).toContain("tell s to select");
     expect(ITERM_SCRIPT).toContain("create window with default profile");
     expect(ITERM_SCRIPT).toContain('write text ("cd " & quoted form of targetPath)');
   });

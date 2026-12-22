@@ -8,9 +8,13 @@ back to Terminal, from the session sidebar header with one click.
 - Adds a direct terminal icon button (`icons/terminal.svg`) to the Desktop session
   sidebar header (`session.panel.end`), in slot order 20, immediately to the left of the
   VS Code button (slot order 30).
-- Clicking it opens a new session folder window in iTerm2, falling back to macOS Terminal.
-- Creates an iTerm2 window with its default profile through AppleScript (`osascript`),
-  then writes `cd <quoted path>` into the new session; falls back to
+- Clicking it focuses an existing iTerm2 session whose current working directory matches the
+  session folder, bringing its window, tab and session to the front; only when no matching
+  session exists does it open a new session folder window in iTerm2, falling back to macOS
+  Terminal.
+- Searches iTerm2 windows, tabs and sessions for a matching session `path` variable before
+  creating a window. When it creates one, it uses the default profile through AppleScript
+  (`osascript`) and writes `cd <quoted path>` into the new session; falls back to
   `open -a Terminal <path>` when iTerm2 is missing, rejects or fails. Both run through
   `Process.RunAsync` with argument arrays and a 10-second timeout.
 - Shows an error toast when the folder cannot be resolved or both launches fail.

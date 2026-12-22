@@ -29,11 +29,13 @@ Terminal.
   only POSIX absolute paths starting with `/`; reject Windows drive and UNC paths. Show an
   error toast when the folder cannot be resolved.
 - Launch through `Process.RunAsync` with argument arrays and a bounded timeout (10
-  seconds); never build a shell string in plugin TypeScript. Open a new iTerm2 window
-  with its default profile via AppleScript `osascript` and send `cd <quoted path>` with
-  `write text` and `quoted form of`; fall back to `open -a Terminal <path>` when iTerm2
-  is missing, rejects or fails; show an error toast when both launches fail. Missing
-  output fields must not throw.
+  seconds); never build a shell string in plugin TypeScript. Search iTerm2 windows, tabs
+  and sessions for one whose `path` variable matches the target folder and focus that
+  window, tab and session instead of opening another; only when none matches, open a new
+  iTerm2 window with its default profile via AppleScript `osascript` and send
+  `cd <quoted path>` with `write text` and `quoted form of`. Fall back to
+  `open -a Terminal <path>` when iTerm2 is missing, rejects or fails; show an error toast
+  when both launches fail. Missing output fields must not throw.
 - Keep a per-session, per-directory busy guard so a double click cannot start two
   launches; disable the button while launching and always release the guard in `finally`.
 - Keep the scope to macOS, iTerm2 and Terminal.app. No Linux or Windows paths.
