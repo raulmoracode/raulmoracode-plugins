@@ -45,8 +45,12 @@ pnpm build
 
 `pnpm check` runs all seven. `pnpm check:manifests` validates every plugin manifest, its
 `files` and entrypoints, Desktop `plugin.toml` files and the `.opencode/opencode.json`
-plugin list. `pnpm check:release` validates published plugin versions and `repository`
-metadata. Biome uses the shared `biome.json`; run `pnpm lint:fix` to apply safe fixes.
+plugin list. `pnpm check:desktop` is a separate native macOS smoke check, not part of
+`pnpm check` or Linux CI: it requires OpenCode Desktop and loads each GUI plugin through
+the app's `--plugin-index`, validating the plugin, contract and panel/slot entries. It
+honors `OPENCODE_DESKTOP_BIN` and `OPENCODE_DESKTOP_TIMEOUT_MS`. `pnpm check:release`
+validates published plugin versions and `repository` metadata. Biome uses the shared
+`biome.json`; run `pnpm lint:fix` to apply safe fixes.
 
 `pnpm check:tla` runs TLC on `specs/SkillGate.tla`, downloading the pinned TLA+ tools
 v1.8.0 jar into `node_modules/.cache` and verifying its SHA-256 checksum first. It needs
@@ -96,9 +100,9 @@ sidebar-header buttons, ordered by their GUI slot `order` values.
 Desktop GUI actions run in the Desktop window through Desktop services and do not pass
 through the server tool hooks (`require`, `policy`, `path`, `git`). Do not assume a GUI
 action is gated by those hooks or rely on them to enforce it; those hooks guard model
-tool calls, and the git gate is a guardrail, not a security boundary. Verify loading with
-`opencode-desktop --plugin-dir <folder> --plugin-index` and the Desktop app. Without
-`opencode-desktop` on `PATH`, run `/Applications/OpenCode.app/Contents/MacOS/OpenCode`.
+tool calls, and the git gate is a guardrail, not a security boundary. On macOS, verify
+loading with `pnpm check:desktop`, an automated plugin-index smoke check that requires
+OpenCode Desktop; actual UI interaction may still need the Desktop app.
 
 ## Commits
 
