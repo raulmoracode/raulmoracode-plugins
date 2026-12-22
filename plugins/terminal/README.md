@@ -8,12 +8,16 @@ back to Terminal, from the session sidebar header with one click.
 - Adds a direct terminal icon button (`icons/terminal.svg`) to the Desktop session
   sidebar header (`session.panel.end`), in slot order 20, immediately to the left of the
   VS Code button (slot order 30).
-- Clicking it focuses an existing iTerm2 session whose current working directory matches the
-  session folder, bringing its window, tab and session to the front; only when no matching
-  session exists does it open a new session folder window in iTerm2, falling back to macOS
-  Terminal.
-- Searches iTerm2 windows, tabs and sessions for a matching session `path` variable before
-  creating a window. When it creates one, it uses the default profile through AppleScript
+- Clicking it focuses an existing iTerm2 session whose current working directory and
+  git branch match the session folder and current branch, bringing its window, tab and
+  session to the front; when the branch changes, or no matching branch session exists, it
+  opens a new iTerm2 session folder window for that branch. Non-git or detached folders
+  keep folder-only matching. It falls back to macOS Terminal when iTerm2 fails.
+- Searches iTerm2 windows, tabs and sessions for a matching session `path` variable and a
+  custom branch variable before creating a window. It computes the current branch inside
+  AppleScript with a quoted `git -C <folder> branch --show-current` call, records it on
+  the new session, and lets untagged sessions match only when no branch is available.
+  When it creates one, it uses the default profile through AppleScript
   (`osascript`) and writes `cd <quoted path>` into the new session; falls back to
   `open -a Terminal <path>` only when the iTerm2 command returns a non-ok result. Both run
   through `Process.RunAsync` with argument arrays and share one 10-second total timeout

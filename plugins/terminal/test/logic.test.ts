@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buttonHelp,
   formatError,
+  ITERM_BRANCH_VARIABLE,
   ITERM_SCRIPT,
   iTermLaunchArgs,
   LABEL,
@@ -36,14 +37,29 @@ describe("terminal helpers", () => {
     expect(resolveTargetPath(42)).toBeUndefined();
   });
 
-  it("builds the iTerm2 AppleScript arguments with quoted paths", () => {
+  it("builds the iTerm2 AppleScript arguments with quoted paths and branch matching", () => {
     const args = iTermLaunchArgs("/Users/raul/my project");
     expect(args).toEqual(["-e", ITERM_SCRIPT, "/Users/raul/my project"]);
+    expect(ITERM_BRANCH_VARIABLE).toBe("RAULMORACODE_BRANCH");
     expect(ITERM_SCRIPT).toContain("quoted form of targetPath");
     expect(ITERM_SCRIPT).toContain('tell application "iTerm"');
     expect(ITERM_SCRIPT).toContain('variable named "path"');
     expect(ITERM_SCRIPT).not.toContain('variable "path"');
     expect(ITERM_SCRIPT).toContain('application "iTerm" is running');
+    expect(ITERM_SCRIPT).toContain(
+      'do shell script "git -C " & quoted form of targetPath & " branch --show-current"',
+    );
+    expect(ITERM_SCRIPT).toContain('set targetBranch to ""');
+    expect(ITERM_SCRIPT).toContain("on error");
+    expect(ITERM_SCRIPT).toContain('set branchMatches to (targetBranch is "")');
+    expect(ITERM_SCRIPT).toContain(
+      `set sessionBranch to (variable named "${ITERM_BRANCH_VARIABLE}")`,
+    );
+    expect(ITERM_SCRIPT).toContain("set branchMatches to (sessionBranch is targetBranch)");
+    expect(ITERM_SCRIPT).toContain('if targetBranch is not "" then');
+    expect(ITERM_SCRIPT).toContain(`set variable named "${ITERM_BRANCH_VARIABLE}" to targetBranch`);
+    expect(ITERM_SCRIPT.split(`variable named "${ITERM_BRANCH_VARIABLE}"`).length - 1).toBe(2);
+    expect(ITERM_SCRIPT).not.toContain(`variable "${ITERM_BRANCH_VARIABLE}"`);
     expect(ITERM_SCRIPT).toContain("tell w to select");
     expect(ITERM_SCRIPT).toContain("tell t to select");
     expect(ITERM_SCRIPT).toContain("tell s to select");

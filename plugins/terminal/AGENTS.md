@@ -34,11 +34,17 @@ Terminal.
   budget (10 seconds shared across iTerm2 and the Terminal fallback); never build a shell
   string in plugin TypeScript. Search iTerm2 windows, tabs
   and sessions for one whose `path` variable matches the target folder (AppleScript
-  getter: `variable named "path"`) and focus that window, tab and session instead of
-  opening another; only when none matches, open a new iTerm2 window with its default
-  profile via AppleScript `osascript` and send `cd <quoted path>` with `write text` and
+  getter: `variable named "path"`) and whose custom `RAULMORACODE_BRANCH` session variable
+  matches the current branch computed inside AppleScript with a quoted
+  `git -C <folder> branch --show-current` call; focus that window, tab and session
+  instead of opening another. Treat a failed or empty branch lookup (non-git/detached)
+  as folder-only matching; untagged existing sessions must not match a non-empty branch.
+  Only when none matches, open a new iTerm2 window with its default
+  profile via AppleScript `osascript`, set the custom branch variable when the branch is
+  non-empty, and send `cd <quoted path>` with `write text` and
   `quoted form of`. When iTerm was not running or had no windows, reuse the fresh default
-  window created by launch/activate instead of opening a second window. Fall back to
+  window created by launch/activate instead of opening a second window (setting its branch
+  variable too). Fall back to
   `open -a Terminal <path>` only when the iTerm2 result is non-ok; a rejected
   `Process.RunAsync` call propagates to the error toast without trying the fallback. Show
   an error toast when both launches fail. Missing output fields must not throw.
