@@ -376,6 +376,33 @@ async function checkGuiPlugin(label, dir, manifest, files) {
   }
 }
 
+async function checkLicense(label, dir, files) {
+  const licensePath = join(dir, "LICENSE");
+  if (!(await fileExists(licensePath))) {
+    errors.push(`${label}: missing LICENSE file`);
+    return;
+  }
+  if (!filesCoverFile(files, "LICENSE")) {
+    errors.push(`${label}: package.json "files" must include "LICENSE"`);
+  }
+
+  let expected;
+  try {
+    expected = await readFile(join(root, "LICENSE"), "utf8");
+  } catch (error) {
+    if (!isNotFound(error)) {
+      throw error;
+    }
+    errors.push(`${label}: repository root LICENSE is missing`);
+    return;
+  }
+
+  const actual = await readFile(licensePath, "utf8");
+  if (actual !== expected) {
+    errors.push(`${label}: LICENSE content must match the repository root LICENSE`);
+  }
+}
+
 async function checkServerPlugin(label, dir, files, serverExport) {
   if (serverExport !== "./dist/index.js") {
     errors.push(
@@ -487,6 +514,8 @@ async function checkPlugin(label, dir) {
     }
   }
   const files = Array.isArray(manifest.files) ? manifest.files : [];
+
+  await checkLicense(label, dir, files);
 
   if (hasServer) {
     await checkServerPlugin(label, dir, files, manifest.exports["."]);

@@ -9,6 +9,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- Every published plugin package now ships the root MIT `LICENSE`, `check:manifests`
+  requires it in `package.json` `files` and verifies its content matches the repository
+  root license.
 - `pnpm check:tla` runs TLC on `specs/SkillGate.tla` using the pinned TLA+ tools v1.8.0
   jar downloaded into `node_modules/.cache` with SHA-256 verification (corrupted caches
   are replaced), with `JAVA_BIN` (Java 21+) and `TLA2TOOLS_JAR` overrides. CI sets up
