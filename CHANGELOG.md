@@ -76,6 +76,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- `desktop-sidebar` GitHub Issue row keeps the issue number/state beside the `Issue`
+  label and right-aligns the bold issue title at the far right, where the number used to
+  sit; the Branch row stays right-aligned.
 - The `terminal` plugin focuses an existing iTerm2 session whose working directory matches
   the session folder instead of opening another window, and creates a new iTerm2 window
   only when no matching session exists.

@@ -81,6 +81,22 @@ function rowValue(node: MockNode, label: string): string | undefined {
   return undefined;
 }
 
+function findRow(node: MockNode, label: string): MockNode | undefined {
+  if (node.kind === "row") {
+    const texts = collectTexts(node);
+    if (texts[0] === label) {
+      return node;
+    }
+  }
+  for (const child of node.children ?? []) {
+    const found = findRow(child, label);
+    if (found) {
+      return found;
+    }
+  }
+  return undefined;
+}
+
 interface FakeGitHubOverrides {
   readonly System?: GuiServices["System"];
   readonly Toast?: GuiServices["Toast"];
@@ -611,14 +627,15 @@ describe("branch helpers", () => {
     const before = renderSection(github, "/repo");
     expect(rowValue(before, "Branch")).toBe("feat/1-sidebar");
     expect(rowValue(before, "Pull request")).toBe("#5 (open)");
-    expect(rowValue(before, "Issue")).toBe("#1 (open)");
+    expect(rowValue(before, "Issue")).toBe("First issue");
+    expect(collectTexts(findRow(before, "Issue") ?? before)).toContain("#1 (open)");
 
     fail = true;
     await github.refreshDirectory("/repo");
     const after = renderSection(github, "/repo");
     expect(rowValue(after, "Branch")).toBe("feat/1-sidebar");
     expect(rowValue(after, "Pull request")).toBe("#5 (open)");
-    expect(rowValue(after, "Issue")).toBe("#1 (open)");
+    expect(rowValue(after, "Issue")).toBe("First issue");
     expect(collectTexts(after)).toContain("First PR");
     expect(collectTexts(after)).toContain("First issue");
   });
@@ -634,15 +651,16 @@ describe("branch helpers", () => {
     });
     await github.refreshDirectory("/repo");
     const first = renderSection(github, "/repo");
-    expect(rowValue(first, "Issue")).toBe("#1 (open)");
-    expect(collectTexts(first)).toContain("First issue");
+    expect(rowValue(first, "Issue")).toBe("First issue");
+    expect(collectTexts(first)).toContain("#1 (open)");
 
     branch = "feat/2-other";
     await github.refreshDirectory("/repo");
     const second = renderSection(github, "/repo");
     expect(rowValue(second, "Branch")).toBe("feat/2-other");
     expect(rowValue(second, "Pull request")).toBe("#6 (open)");
-    expect(rowValue(second, "Issue")).toBe("#2 (open)");
+    expect(rowValue(second, "Issue")).toBe("Second issue");
+    expect(collectTexts(second)).toContain("#2 (open)");
     expect(collectTexts(second)).toContain("Second PR");
     expect(collectTexts(second)).not.toContain("First PR");
     expect(collectTexts(second)).not.toContain("First issue");
@@ -815,6 +833,46 @@ describe("branch helpers", () => {
     const known = github.knownDirectories();
     expect(known.has("/failed")).toBe(true);
     expect(known.has("/routed")).toBe(true);
+  });
+
+  it("shows the issue title on the right with the issue number and state on the left", async () => {
+    const titled = fakeGitHub((program, args) => githubResponse(program, args, "feat/1-sidebar"));
+    await titled.refreshDirectory("/repo");
+    const titledRow = findRow(renderSection(titled, "/repo"), "Issue");
+    expect(titledRow).toBeDefined();
+    const titledRowNodes = titledRow?.children ?? [];
+    const titleNode = titledRowNodes[titledRowNodes.length - 1];
+    expect(collectTexts(titledRow ?? { kind: "root" })).toEqual([
+      "Issue",
+      "#1 (open)",
+      "First issue",
+    ]);
+    expect(titleNode?.kind).toBe("text");
+    expect(titleNode?.text).toBe("First issue");
+    expect(titleNode?.props).toMatchObject({
+      size: 11,
+      weight: "bold",
+      color: "text-base",
+      truncate: true,
+      grow: 1,
+      shrink: true,
+      minW: 0,
+      textAlign: "end",
+    });
+
+    const untitled = fakeGitHub((program, args) => {
+      if (program === "gh" && args[0] === "issue") {
+        return { ok: true, stdout: JSON.stringify({ state: "OPEN", title: "", labels: [] }) };
+      }
+      return githubResponse(program, args, "feat/1-sidebar");
+    });
+    await untitled.refreshDirectory("/repo");
+    const untitledSection = renderSection(untitled, "/repo");
+    expect(collectTexts(findRow(untitledSection, "Issue") ?? untitledSection)).toEqual([
+      "Issue",
+      "#1 (open)",
+    ]);
+    expect(rowValue(untitledSection, "Issue")).toBe("#1 (open)");
   });
 
   it("renders loading, unavailable and action rows", async () => {
