@@ -37,8 +37,9 @@ without extra clicks.
 - Read messages through `Server.Resource` with the API limit `200` (the maximum); use
   session totals for token totals and newest-page rows for per-model breakdown.
 - Read pull request metadata with `gh pr list --json number,url,state,labels,title,isDraft,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,commits,baseRefName,headRefName`; read ahead/behind counts from `gh api repos/<owner>/<repo>/compare/<base>...<head>` and issue data with `gh issue view --json state,labels,title`.
-- Show pull request and issue titles in bold and truncated; show the branch name in full
-  and right-aligned, wrapping within the row instead of truncating; in the Pull request
+- Show pull request, issue and branch titles in the same bold, truncated, right-aligned
+  style (`size: 11`, `weight: bold`, `color: text-base`, `grow`, `shrink`, `minW: 0`,
+  `truncate`, `textAlign: end`); in the Pull request
   and Issue rows keep the number/state beside the row label and right-align the bold title
   at the far right (grow, shrink, truncate, textAlign end); open PR/issue states show only
   `#N` (draft `#N (draft)`), while closed/loading/unknown states keep their suffix; show

@@ -927,6 +927,29 @@ describe("branch helpers", () => {
     expect(rowValue(untitledSection, "Pull request")).toBe("#5");
   });
 
+  it("uses the same bold, truncated, right-aligned style for the branch name", async () => {
+    const github = fakeGitHub((program, args) => githubResponse(program, args, "feat/1-sidebar"));
+    await github.refreshDirectory("/repo");
+    const branchRow = findRow(renderSection(github, "/repo"), "Branch");
+    expect(branchRow).toBeDefined();
+    const branchNodes = branchRow?.children ?? [];
+    const branchNode = branchNodes[branchNodes.length - 1];
+    expect(collectTexts(branchRow ?? { kind: "root" })).toEqual(["Branch", "feat/1-sidebar"]);
+    expect(branchNode?.kind).toBe("text");
+    expect(branchNode?.text).toBe("feat/1-sidebar");
+    expect(branchNode?.props).toMatchObject({
+      size: 11,
+      weight: "bold",
+      color: "text-base",
+      truncate: true,
+      grow: 1,
+      shrink: true,
+      minW: 0,
+      textAlign: "end",
+    });
+    expect(branchNode?.props?.wrap).toBeUndefined();
+  });
+
   it("renders loading, unavailable and action rows", async () => {
     const idle = fakeGitHub(() => ({ ok: true, stdout: "" }));
     const loading = renderSection(idle, "/fresh");

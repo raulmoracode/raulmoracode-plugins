@@ -14,8 +14,9 @@ clicking cards.
 - GitHub: branch, pull request number/state/title, checks summary, merge/review status,
   change size, commits ahead/behind the base branch, issue number/state/title and
   separate `PR tags` and `Issue tags` rows rendered in their GitHub label colors. Pull
-  request and issue titles are bold in the primary text color; the branch name wraps
-  in full and is right-aligned in its row, and the Pull request and Issue rows keep their
+  request and issue titles are bold in the primary text color; the branch name is
+  right-aligned in its row with the same bold, truncated style so it collapses with an
+  ellipsis when the sidebar narrows, and the Pull request and Issue rows keep their
   number/state beside the row label while right-aligning the bold title at the far right
   where the number used to sit. Open states display just `#N` (drafts `#N (draft)`), while
   closed, loading and unknown states keep their parenthesized state. Issue
