@@ -140,31 +140,103 @@ report it instead of skipping it silently.
 
 ## Releases
 
-Each plugin is versioned and released independently. Before tagging a plugin release:
+Each plugin is versioned and released independently. Published versions and tags are
+immutable. The accountable release owner is `raulmoracode`.
+
+### Pre-tag verification
+
+Before tagging a plugin release, start from a clean, updated `main` whose exact commit
+passed CI:
 
 1. Update `CHANGELOG.md` and the affected plugin's version in
    `plugins/<name>/package.json` (and `plugin.toml` for a Desktop GUI plugin).
-2. Run `pnpm check` and `node scripts/check-release.mjs <name>-v<version>` to verify the
-   selected plugin's version and repository metadata.
-3. Tag the merge commit as `<name>-v<version>` (for example `require-v0.1.0`) and push
-   the tag.
-4. The release workflow validates the tag and repository metadata, runs `pnpm check`
-   (lint, typecheck, tests, GUI check, manifest check, release check and build) plus
-   `pnpm check:tla` (with Temurin Java 21) and publishes only that plugin to npm using the
-   `NPM_TOKEN` repository secret. The private `packages/core` is bundled into each server
-   plugin and is not published.
+2. Run the local checks:
 
-The release sequence is: run the local checks (`pnpm check`, `pnpm check:tla`, and on
-macOS `pnpm check:desktop`), dry-run the release workflow for a server plugin and a GUI
-plugin, publish a pilot plugin with a `<plugin>-v<version>` tag and verify a clean
-install, then publish the remaining plugin tags. Do not tag a commit that has not passed
-CI. A manual dispatch takes a plugin directory name, validated by
-`scripts/check-release.mjs --plugin` (the plugin list lives only in
+   ```sh
+   git switch main
+   git pull --ff-only
+   pnpm install --frozen-lockfile
+   pnpm check
+   pnpm check:tla
+   ```
+
+   With Java 21+ available for `pnpm check:tla`. On macOS, also run
+   `pnpm check:desktop` and smoke-test the Desktop UI: Sidebar panel sections
+   (Context, Tokens, Skills, GitHub, PR cards) and the Terminal, VS Code, Links,
+   Pull requests, Issues and Repository header buttons.
+3. Verify the release metadata:
+   `node scripts/check-release.mjs <name>-v<version>`.
+4. Inspect the 13 package tarballs with
+   `pnpm --filter @raulmoracode/opencode-<name> pack --pack-destination <tmp>` and confirm
+   each contains `LICENSE`, `README.md` and the expected entrypoint files.
+5. Dry-run the release workflow for one server plugin and one GUI plugin, for example:
+
+   ```sh
+   gh workflow run release.yml -f plugin=require -f dry_run=true
+   gh workflow run release.yml -f plugin=links -f dry_run=true
+   ```
+
+   Confirm the verify job runs `pnpm check` and `pnpm check:tla`, the artifact uploads
+   and extracts, and `publish --dry-run` succeeds without publishing to npm.
+
+`pnpm check:desktop` is a separate native macOS smoke check with OpenCode Desktop, not
+part of `pnpm check`, the release workflow or Linux CI. `pnpm check:tla` is run by CI and
+the release workflow with Temurin Java 21; Java is an optional local prerequisite.
+
+### Publishing
+
+1. Tag the verified commit with an annotated tag named `<name>-v<version>` and push it:
+
+   ```sh
+   git tag -a require-v0.1.0 -m "require v0.1.0"
+   git push origin require-v0.1.0
+   ```
+2. Publish one pilot plugin first (`require-v0.1.0`), watch the release workflow, check
+   npm metadata and provenance, then install it in a clean temporary directory with the
+   documented OpenCode configuration and skills catalog. Confirm `opencode plugin list`
+   shows the expected plugin ID and the behavior works.
+3. If the pilot fails, fix forward with a PR before continuing; never move tags or
+   reuse a published version.
+4. Tag and publish the remaining plugins on the same verified commit. For each tag, wait
+   for the release workflow to succeed, verify `npm view`, and create the GitHub Release
+   using the plugin's block from `CHANGELOG.md`.
+5. Verify a clean install of all 13 packages, `opencode plugin list`, and on macOS the
+   seven Desktop GUI plugins from a clean project.
+6. Record the release in `docs/releases/<version>.md` through a docs PR: commit SHA,
+   date, tags, versions, CI/release run URLs, npm integrity data, local check results and
+   the rollback pointer.
+
+The release workflow validates the tag and repository metadata, runs `pnpm check`
+(lint, typecheck, tests, GUI check, manifest check, release check and build) plus
+`pnpm check:tla` with Temurin Java 21, and publishes only that plugin to npm using the
+`NPM_TOKEN` repository secret. The private `packages/core` is bundled into each server
+plugin and is not published. A manual dispatch takes a plugin directory name, validated
+by `scripts/check-release.mjs --plugin` (the plugin list lives only in
 `.opencode/opencode.json` and `plugins/`); set `dry_run` to validate and pack without
 publishing. Publishing uses npm provenance, so every published plugin declares its
-`repository` metadata (`type`, `url` and `directory`). `pnpm check:desktop` is a separate
-native macOS smoke check with OpenCode Desktop, not part of `pnpm check`, the release
-workflow or Linux CI; run it locally before tagging.
+`repository` metadata (`type`, `url` and `directory`).
+
+### Rollback
+
+Never rewrite history, move or delete a tag, force-push, or publish the same version
+twice. If a published plugin has a defect:
+
+1. Land the fix through a normal PR and bump only the affected plugin to the next patch
+   version (`package.json`, plus `plugin.toml` for a Desktop GUI plugin), update
+   `CHANGELOG.md`, tag `<plugin>-v<next-patch>` and publish through the release workflow.
+2. Deprecate the bad version so consumers see the warning:
+
+   ```sh
+   npm deprecate @raulmoracode/opencode-<plugin>@<bad> "Known issue; use <good>"
+   ```
+3. Update the affected GitHub Release with a warning and a link to the fixed version.
+4. If `NPM_TOKEN` compromise is suspected, revoke and rotate the token in npm, update
+   the `NPM_TOKEN` GitHub secret, and audit recent release workflow runs.
+5. `npm unpublish` is only an explicit owner decision, within npm's unpublish window,
+   and must be recorded because it breaks existing lockfiles. It is never the routine
+   rollback path.
+6. Verify `npm view` shows the expected version, install in a clean directory, and
+   confirm `opencode plugin list`; record the incident and the replacement version.
 
 ## Security
 
