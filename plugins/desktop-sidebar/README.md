@@ -16,7 +16,9 @@ clicking cards.
   separate `PR tags` and `Issue tags` rows rendered in their GitHub label colors. Pull
   request and issue titles are bold in the primary text color and right-aligned in their
   rows; the Pull request and Issue rows keep their number/state beside the row label
-  while the bold title truncates at the far right where the number used to sit. The branch
+  while the bold title truncates at the far right where the number used to sit. Open PR
+  and issue labels show just `#N` (drafts `#N (draft)`), while closed/loading/unknown
+  states keep their suffix. The branch
   name wraps in full within the row instead of truncating. Issue
   state shows `loading` or `unknown` until a state is known instead of assuming `open`,
   and failed branch or pull request queries show `Unavailable` instead of `detached` or
