@@ -168,8 +168,7 @@ export function parseIssueNumber(branch: unknown): number | null {
 }
 
 function cleanRepo(owner: string, name: string): string | null {
-  const repoName = name.endsWith(".git") ? name.slice(0, -4) : name;
-  return normalizeGitHubRepo(`${owner}/${repoName}`);
+  return normalizeGitHubRepo(`${owner}/${name}`);
 }
 
 function normalizeRepoPath(rawPath: string): string | null {
