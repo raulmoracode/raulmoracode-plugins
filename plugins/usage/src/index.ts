@@ -291,31 +291,69 @@ export default Plugin.define({
     }
 
     await ctx.session.hook("prompt", async (event) => {
-      for (const skill of getPromptSkillIDs(event.prompt.skills)) {
-        await recordSkill(event.sessionID, skill, "prompt");
+      try {
+        const prompt = (event as { prompt?: { skills?: unknown } } | null | undefined)?.prompt;
+        const sessionID = (event as { sessionID?: unknown } | null | undefined)?.sessionID;
+        if (!prompt || typeof prompt !== "object" || typeof sessionID !== "string" || !sessionID) {
+          return;
+        }
+        for (const skill of getPromptSkillIDs(prompt.skills)) {
+          await recordSkill(sessionID, skill, "prompt");
+        }
+      } catch (error) {
+        recordDiagnostic(
+          PLUGIN_ID,
+          "Usage prompt hook failed; event was not recorded",
+          error,
+          scope,
+        );
       }
     });
 
     await ctx.tool.hook("execute.after", async (event) => {
-      if (event.status === "completed" && event.tool === "skill") {
-        const skill = getSkillID(event.input);
-        if (skill) {
-          await recordSkill(event.sessionID, skill, "tool");
+      try {
+        const toolEvent = event as
+          | {
+              sessionID?: unknown;
+              status?: unknown;
+              tool?: unknown;
+              input?: unknown;
+              error?: unknown;
+            }
+          | null
+          | undefined;
+        const sessionID = toolEvent?.sessionID;
+        if (
+          !toolEvent ||
+          typeof toolEvent !== "object" ||
+          typeof sessionID !== "string" ||
+          !sessionID
+        ) {
+          return;
         }
-        return;
-      }
 
-      if (event.status === "error") {
-        const rawMessage = (event.error as { message?: unknown } | undefined)?.message;
-        const message =
-          typeof rawMessage === "string" && rawMessage.trim() ? rawMessage : "Tool failed";
-        await record({
-          at: Date.now(),
-          sessionID: event.sessionID,
-          type: "error",
-          tool: event.tool,
-          message: redactSecrets(message),
-        });
+        if (toolEvent.status === "completed" && toolEvent.tool === "skill") {
+          const skill = getSkillID(toolEvent.input);
+          if (skill) {
+            await recordSkill(sessionID, skill, "tool");
+          }
+          return;
+        }
+
+        if (toolEvent.status === "error") {
+          const rawMessage = (toolEvent.error as { message?: unknown } | undefined)?.message;
+          const message =
+            typeof rawMessage === "string" && rawMessage.trim() ? rawMessage : "Tool failed";
+          await record({
+            at: Date.now(),
+            sessionID,
+            type: "error",
+            tool: typeof toolEvent.tool === "string" ? toolEvent.tool : undefined,
+            message: redactSecrets(message),
+          });
+        }
+      } catch (error) {
+        recordDiagnostic(PLUGIN_ID, "Usage tool hook failed; event was not recorded", error, scope);
       }
     });
 
