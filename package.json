@@ -14,6 +14,7 @@
     "check:gui": "node scripts/check-gui.mjs && node scripts/sync-gui-shared.mjs --check",
     "check:manifests": "node scripts/check-manifests.mjs",
     "check:release": "node scripts/check-release.mjs",
+    "check:tla": "node scripts/check-tla.mjs",
     "typecheck": "pnpm --recursive typecheck",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",

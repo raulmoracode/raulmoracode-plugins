@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, typecheck, test, GUI check, manifest check, release check and build
+    name: Lint, typecheck, test, GUI check, manifest check, release check, TLA+ check and build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -33,6 +33,12 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -54,6 +60,9 @@ jobs:
 
       - name: Check release
         run: pnpm check:release
+
+      - name: Check TLA+
+        run: pnpm check:tla
 
       - name: Build
         run: pnpm build
