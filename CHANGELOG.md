@@ -81,6 +81,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- `desktop-sidebar` pull request cards keep the icon and `#number` visible while the title
+  collapses with an ellipsis when the sidebar narrows.
 - Core plugin option and diagnostic registries are scoped by `locationScope(ctx)` so
   multiple OpenCode locations in one server process do not overwrite each other; per-
   session state stays keyed by session ID.
