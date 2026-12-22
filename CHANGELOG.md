@@ -153,6 +153,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Check and release scripts fail on non-`ENOENT` errors, parse `-v` SemVer tags and
   trailing newlines, validate `plugin.toml` contract/entry, add parser tests, and
   workflows pin actions to commit SHAs and scope OIDC permissions to publishing.
+- Desktop GUI plugins now vendor canonical `src/desktop.ts` copies from
+  `packages/gui-shared` via `pnpm sync:gui-shared`, removing duplicated remote parsers;
+  `pnpm check:gui` fails when a copy drifts. `terminal`, `vscode`, `pull-requests`,
+  `issues` and `repository` share one total 10-second or 8-second timeout budget across
+  sequential attempts, and action plugins await rejected `System.OpenExternal` promises.
 - `desktop-sidebar` pull request cards keep the icon and `#number` visible while the title
   collapses with an ellipsis when the sidebar narrows.
 - Core plugin option and diagnostic registries are scoped by `locationScope(ctx)` so

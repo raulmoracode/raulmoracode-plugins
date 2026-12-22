@@ -29,7 +29,9 @@ loading model. Read [CONTRIBUTING.md](CONTRIBUTING.md) before preparing a change
   tests.
 - Commit messages are validated by commitlint. Use one of the 16 workflow prefixes and keep
   the header at most 100 characters.
-- Put shared runtime code in `packages/core`; do not duplicate it across plugins.
+- Put shared server runtime code in `packages/core`; put shared Desktop GUI pure helpers
+  in `packages/gui-shared` and vendor them with `pnpm sync:gui-shared`. Do not duplicate
+  helpers across plugins or edit generated `src/desktop.ts` copies by hand.
 - Update `CHANGELOG.md` for user-visible changes.
 - Update the plugin's `AGENTS.md` when its behavior, entrypoint or invariants change.
 

@@ -19,13 +19,15 @@ copying shared tooling into every project that uses it.
 ├── commitlint.config.mjs          # commit-msg validation
 ├── docs/adr/                      # architecture decision records and template
 ├── packages/
-│   └── core/                      # shared runtime for the plugin suite
+│   ├── core/                      # shared runtime for the plugin suite
+│   └── gui-shared/                # canonical helpers vendored into Desktop GUI plugins
 ├── plugins/                       # one package per plugin (server and Desktop GUI)
 ├── scripts/
 │   ├── build.mjs                  # esbuild plugin bundles
 │   ├── check-gui.mjs              # esbuild check for Desktop GUI entries
 │   ├── check-manifests.mjs        # plugin manifest and config consistency check
-│   └── check-release.mjs          # release metadata, tag and published version guard
+│   ├── check-release.mjs          # release metadata, tag and published version guard
+│   └── sync-gui-shared.mjs        # syncs canonical GUI helpers into self-contained plugins
 ├── package.json                   # workspace scripts and shared dev tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
 ├── tsconfig.base.json             # shared TypeScript compiler options
@@ -95,8 +97,12 @@ runtime is not Node). Seven packages export `"./gui-experimental"`: `terminal`, 
 `links`, `pull-requests`, `issues`, `repository` and `desktop-sidebar`. Pure logic lives in
 `src/logic.ts` (unit tested in `test/logic.test.ts`); `desktop-sidebar` splits its helpers
 into section modules under `src/` re-exported through `src/logic.ts` and tested per
-section. The GUI code stays self-contained in its plugin folder because Desktop reads
-only that folder.
+section. Six GUI packages import a generated `src/desktop.ts` copy of
+`packages/gui-shared/src/desktop.ts` for shared pure helpers such as remote parsing and
+the timeout budget; `pnpm sync:gui-shared` generates the copies and `pnpm check:gui` fails
+when one is out of date. Keeping committed copies inside each plugin folder preserves the
+Desktop self-containment rule; never edit a generated copy by hand. The GUI code stays
+self-contained in its plugin folder because Desktop reads only that folder.
 
 The Desktop parts live in the session side sidebar. `plugins/desktop-sidebar` contributes
 one `Sidebar` panel with Context usage, Session Tokens, Skills, GitHub details and cards
@@ -217,8 +223,9 @@ existing iTerm2 session whose current working directory matches the session fold
 reuses the startup window when iTerm2 was not running, and opens a new iTerm2 window
 (default profile, then `cd <quoted path>`) only when no matching session exists, with
 AppleScript via `osascript`, falling back to macOS Terminal with `open -a Terminal
-<path>` when the iTerm2 command returns non-ok, through `Process.RunAsync` and a
-10-second timeout; it shows a generic error toast when the folder is missing or both
+<path>` when the iTerm2 command returns non-ok, through `Process.RunAsync` with a
+10-second total timeout budget shared across both launch attempts; it shows a generic
+error toast when the folder is missing or both
 launches fail. It declares the `process` capability and holds a per-session busy guard
 while launching. Target path resolution, launch arguments and fallback ordering, button
 labels and error formatting are pure functions in `src/logic.ts`, unit tested in
@@ -291,6 +298,10 @@ and GUI code.
   and the optional peer keeps npm/pnpm from installing the SDK tree for consumers.
   `packages/core` declares the same shape because it imports SDK types. Desktop GUI-only
   packages rely on the Desktop runtime and declare no SDK dependency.
+- `packages/gui-shared` is a private canonical source for pure Desktop GUI helpers that
+  copies into self-contained plugin folders cannot import from a shared package at
+  runtime. `scripts/sync-gui-shared.mjs` writes the generated `src/desktop.ts` copies and
+  `pnpm check:gui` rejects drift.
 - The root package stays private. Plugin packages are versioned and published
   independently, and every published plugin declares `repository` metadata (`type`, the
   repository URL and its `plugins/<name>` directory) so npm provenance binds the package
@@ -327,7 +338,8 @@ Biome is the formatter and linter. `pnpm lint` checks the repository, `pnpm lint
 applies safe fixes and `pnpm format` rewrites formatting. `pnpm typecheck` checks the
 workspace including `plugins/*/gui` against `types/desktop-gui.d.ts`, `pnpm test` runs
 the Vitest suite, `pnpm check:gui` bundles every `plugins/*/gui/init.ts` with esbuild
-for the browser without writing output, `pnpm check:manifests` validates plugin
+for the browser without writing output and verifies the generated GUI shared helpers are
+synced from `packages/gui-shared/src/desktop.ts`, `pnpm check:manifests` validates plugin
 manifests, entrypoints, `files`, Desktop `plugin.toml` files, unique plugin ids and the
 `.opencode/opencode.json` plugin list, `pnpm check:release` validates published plugin
 versions and `repository` metadata, and `pnpm build` bundles the plugins. `pnpm check`

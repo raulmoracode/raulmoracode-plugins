@@ -22,7 +22,9 @@ Desktop GUI parts export `./gui-experimental` pointing at the package-root
 `node:*` built-ins and `Intl` in the code the GUI imports, use semantic theme tokens and
 Desktop services, declare required capabilities in `plugin.toml`, and keep the GUI part
 self-contained in the package folder. Pure helpers live in `src/logic.ts` and are covered
-by the existing tests.
+by the existing tests. Shared pure helpers come from `packages/gui-shared/src/desktop.ts`
+and are vendored into each consumer plugin's `src/desktop.ts` with
+`pnpm sync:gui-shared`; edit the canonical file and never a generated copy.
 
 After changing a server plugin's source, run `pnpm build` and `opencode reload`. Desktop
 reloads changed GUI files on save or from Settings › Extensions › Plugins.
@@ -68,12 +70,13 @@ metadata. Biome uses the shared `biome.json`; run `pnpm lint:fix` to apply safe 
    `opencode plugin list`. A new plugin directory needs a service restart before the
    loader discovers it.
 
-Keep one behavior per plugin. Do not import another plugin package; put shared code in
-`packages/core`.
+Keep one behavior per plugin. Do not import another plugin package; put shared server
+code in `packages/core` and shared Desktop GUI helpers in `packages/gui-shared`.
 
 A Desktop GUI-only package adds `plugin.toml` at the package root, `gui/init.ts` and
 `"./gui-experimental": "./plugin.toml"` to `exports`, and includes `gui`, `plugin.toml`
-and `src/logic.ts` in `files`. It declares no `@opencode/plugin` dependency. Its
+and `src` (or `src/logic.ts` plus any generated `src/desktop.ts`) in `files`. It declares
+no `@opencode/plugin` dependency. Its
 `tsconfig.json` includes `gui` and the shared `types/desktop-gui.d.ts` so
 `pnpm typecheck` checks GUI code under strict settings, and `pnpm check:gui` validates
 the GUI bundle. Desktop discovers GUI plugins from the active

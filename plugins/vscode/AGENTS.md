@@ -17,8 +17,10 @@ on macOS.
 
 ## Invariants
 
-- Keep the plugin self-contained in `gui/` plus pure helpers in `src/logic.ts`; do not
-  import `packages/core` or another plugin package.
+- Keep the plugin self-contained in `gui/` plus pure helpers in `src/logic.ts` and the
+  generated `src/desktop.ts`; do not import `packages/core` or another plugin package.
+- Edit shared helpers in `packages/gui-shared/src/desktop.ts` and run `pnpm sync:gui-shared`;
+  never edit the generated `src/desktop.ts` copy by hand.
 - Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/logic.ts`
   and are unit tested.
 - Contribute a direct VS Code icon button to `session.panel.end` in slot order 30 using
@@ -28,8 +30,9 @@ on macOS.
   POSIX absolute paths starting with `/` and reject Windows drive and UNC paths. Path
   resolution and error formatting are pure functions in `src/logic.ts`; show an error toast
   when the folder cannot be resolved.
-- Launch through `Process.RunAsync` with argument arrays and a bounded timeout (10
-  seconds); never build a shell string. Try the `code` CLI first and fall back to
+- Launch through `Process.RunAsync` with argument arrays and a bounded total timeout
+  budget (10 seconds shared across the `code` CLI and the application fallback); never
+  build a shell string. Try the `code` CLI first and fall back to
   `open -a "Visual Studio Code" <path>` only when the CLI result is non-ok. A rejected
   `Process.RunAsync` call propagates to the error toast without trying the fallback, and
   missing output fields must not throw.

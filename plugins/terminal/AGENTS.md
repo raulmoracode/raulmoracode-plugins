@@ -18,8 +18,10 @@ Terminal.
 
 ## Invariants
 
-- Keep the plugin self-contained in `gui/` plus pure helpers in `src/logic.ts`; do not
-  import `packages/core` or another plugin package.
+- Keep the plugin self-contained in `gui/` plus pure helpers in `src/logic.ts` and the
+  generated `src/desktop.ts`; do not import `packages/core` or another plugin package.
+- Edit shared helpers in `packages/gui-shared/src/desktop.ts` and run `pnpm sync:gui-shared`;
+  never edit the generated `src/desktop.ts` copy by hand.
 - Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/logic.ts`
   and are unit tested.
 - Contribute a direct terminal icon button to `session.panel.end` in slot order 20 using
@@ -28,8 +30,9 @@ Terminal.
 - Resolve the folder from the session directory, never from the process cwd, and accept
   only POSIX absolute paths starting with `/`; reject Windows drive and UNC paths. Show an
   error toast when the folder cannot be resolved.
-- Launch through `Process.RunAsync` with argument arrays and a bounded timeout (10
-  seconds); never build a shell string in plugin TypeScript. Search iTerm2 windows, tabs
+- Launch through `Process.RunAsync` with argument arrays and a bounded total timeout
+  budget (10 seconds shared across iTerm2 and the Terminal fallback); never build a shell
+  string in plugin TypeScript. Search iTerm2 windows, tabs
   and sessions for one whose `path` variable matches the target folder (AppleScript
   getter: `variable named "path"`) and focus that window, tab and session instead of
   opening another; only when none matches, open a new iTerm2 window with its default

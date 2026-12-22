@@ -162,7 +162,7 @@ interface GuiServices {
     OpenPanel(panelId: string, options: { readonly sessionId: string }): void;
   };
   System: {
-    OpenExternal(url: string): void;
+    OpenExternal(url: string): void | Promise<void>;
   };
   Toast: {
     Show(options: { title: string; description: string; variant?: string }): void;
