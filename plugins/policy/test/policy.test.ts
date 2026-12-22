@@ -497,4 +497,42 @@ describe("policy plugin", () => {
       runToolBefore(mock, { tool: "subagent", sessionID: "s1", input: { prompt: "review" } }),
     ).resolves.toBeUndefined();
   });
+
+  it("fails open on depth when a later parent lookup rejects", async () => {
+    const mock = createMock({ maxDepth: 1 }, { sessionParents: { s1: "root" } });
+    Object.assign(mock.ctx.session, {
+      get: async ({ sessionID }: { sessionID: string }) => {
+        if (sessionID === "s1") {
+          return { id: "s1", parentID: "root" };
+        }
+        throw new Error("parent lookup failed");
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, { tool: "subagent", sessionID: "s1", input: { prompt: "review" } }),
+    ).resolves.toBeUndefined();
+    expect(getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message)).toContain(
+      "Session lookup failed while checking subagent depth; failing open: parent lookup failed",
+    );
+  });
+
+  it("does not fail a skill load when storing the policy warning fails", async () => {
+    const mock = createMock();
+    Object.assign(mock.ctx.session.instructions.entry, {
+      put: async () => {
+        throw new Error("storage unavailable");
+      },
+    });
+    await plugin.setup(mock.ctx);
+    primeBudget("s1");
+
+    await expect(
+      runToolBefore(mock, { tool: "skill", sessionID: "s1", input: { id: "git-merge" } }),
+    ).resolves.toBeUndefined();
+    expect(getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message)).toContain(
+      "Could not store policy warning instruction: storage unavailable",
+    );
+  });
 });

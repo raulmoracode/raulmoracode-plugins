@@ -42,16 +42,33 @@ supports: [git-branch, git-pr]
     expect(composition?.supports).toEqual(["git-branch", "git-pr"]);
   });
 
+  it("parses backtick-quoted inline supports", () => {
+    const composition = parseComposition(`## Composition
+
+\`\`\`yaml
+role: specialist
+supports: [\`understand-before-acting\`, \`follow-project-conventions\`]
+\`\`\`
+`);
+    expect(composition?.supports).toEqual([
+      "understand-before-acting",
+      "follow-project-conventions",
+    ]);
+  });
+
   it("parses multiline supports", () => {
     const composition = parseComposition(`## Composition
 
 \`\`\`yaml
 supports:
-  - git-branch
-  - git-pr
+  - \`understand-before-acting\`
+  - follow-project-conventions
 \`\`\`
 `);
-    expect(composition?.supports).toEqual(["git-branch", "git-pr"]);
+    expect(composition?.supports).toEqual([
+      "understand-before-acting",
+      "follow-project-conventions",
+    ]);
   });
 
   it("returns null without a composition block", () => {

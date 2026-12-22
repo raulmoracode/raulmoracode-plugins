@@ -129,7 +129,7 @@ export default Plugin.define({
       return orchestrators;
     }
 
-    async function sessionDepth(sessionID: string): Promise<number> {
+    async function sessionDepth(sessionID: string): Promise<number | null> {
       let depth = 0;
       let current = sessionID;
       const seen = new Set<string>();
@@ -152,7 +152,7 @@ export default Plugin.define({
             error,
             scope,
           );
-          return depth;
+          return null;
         }
 
         if (!parentID) {
@@ -304,7 +304,7 @@ export default Plugin.define({
         const limit = await maxDepth();
         const depth = await sessionDepth(event.sessionID);
 
-        if (depth + 1 > limit) {
+        if (depth !== null && depth + 1 > limit) {
           throw new Error(
             `This session is at depth ${depth}; max-depth is ${limit}. ` +
               "Do not launch another subagent from this session.",

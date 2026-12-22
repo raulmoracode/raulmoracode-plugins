@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getFilePath,
+  getShellCommand,
   getSkillID,
   mentionsSkill,
   prefixTextFields,
@@ -24,6 +25,15 @@ describe("tool input", () => {
     expect(getSkillID({ id: "code" })).toBe("code");
     expect(getSkillID({ skill: "code" })).toBe("code");
     expect(getSkillID({})).toBeNull();
+  });
+
+  it("reads shell commands", () => {
+    expect(getShellCommand({ command: "pnpm check" })).toBe("pnpm check");
+    expect(getShellCommand({ cmd: "git status" })).toBe("git status");
+    expect(getShellCommand({ command: "", cmd: "git status" })).toBe("git status");
+    expect(getShellCommand({ command: 42 })).toBeNull();
+    expect(getShellCommand({})).toBeNull();
+    expect(getShellCommand(null)).toBeNull();
   });
 
   it("prefixes text fields once", () => {

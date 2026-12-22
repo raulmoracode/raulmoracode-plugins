@@ -15,6 +15,10 @@ export interface SessionState {
   updatedAt: number;
 }
 
+function isExpired(state: SessionState, now: number): boolean {
+  return now - state.updatedAt > SESSION_TTL_MS;
+}
+
 function prune(now: number): void {
   const runtime = coreRuntime();
   if (now - runtime.lastPrune < PRUNE_INTERVAL_MS) {
@@ -22,26 +26,36 @@ function prune(now: number): void {
   }
   runtime.lastPrune = now;
   for (const [sessionID, state] of runtime.sessions) {
-    if (now - state.updatedAt > SESSION_TTL_MS) {
+    if (isExpired(state, now)) {
       runtime.sessions.delete(sessionID);
     }
   }
 }
 
 function peekSessionState(sessionID: string): SessionState | undefined {
-  prune(Date.now());
-  return coreRuntime().sessions.get(sessionID);
+  const now = Date.now();
+  prune(now);
+  const runtime = coreRuntime();
+  const state = runtime.sessions.get(sessionID);
+  if (state && isExpired(state, now)) {
+    runtime.sessions.delete(sessionID);
+    return undefined;
+  }
+  return state;
 }
 
-export function getSessionState(sessionID: string): SessionState {
+function getSessionState(sessionID: string): SessionState {
   const now = Date.now();
   prune(now);
   const runtime = coreRuntime();
 
   const existing = runtime.sessions.get(sessionID);
-  if (existing) {
+  if (existing && !isExpired(existing, now)) {
     existing.updatedAt = now;
     return existing;
+  }
+  if (existing) {
+    runtime.sessions.delete(sessionID);
   }
 
   const state: SessionState = {
@@ -77,12 +91,14 @@ export function getPromptSkillIDs(skills: unknown): string[] {
   const ids: string[] = [];
   for (const skill of skills) {
     if (typeof skill === "string") {
-      ids.push(skill);
+      if (skill) {
+        ids.push(skill);
+      }
       continue;
     }
     if (skill && typeof skill === "object") {
       const id = (skill as { id?: unknown }).id;
-      if (typeof id === "string") {
+      if (typeof id === "string" && id) {
         ids.push(id);
       }
     }

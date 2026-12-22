@@ -253,4 +253,66 @@ describe("require plugin", () => {
     ).resolves.toBeUndefined();
     expect(isApproved("s10")).toBe(false);
   });
+
+  it("does not prefix a prompt that selects the orchestrator by string id", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    const event = {
+      sessionID: "s11",
+      prompt: { text: "fix it", skills: ["raulmoracode-mode"] },
+    };
+    await runPromptHook(mock, event);
+
+    expect(event.prompt.text).toBe("fix it");
+    expect(isApproved("s11")).toBe(true);
+  });
+
+  it("handles non-array prompt skills without throwing", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    const event = {
+      sessionID: "s12",
+      prompt: { text: "fix it", skills: "raulmoracode-mode" },
+    };
+    await expect(runPromptHook(mock, event)).resolves.toBeUndefined();
+    expect(event.prompt.text).toBe("@raulmoracode-mode\n\nfix it");
+    expect(isApproved("s12")).toBe(true);
+  });
+
+  it("refreshes cached orchestrator content on each prompt", async () => {
+    let content = "# Skill: raulmoracode-mode v1";
+    let calls = 0;
+    const mock = createMock();
+    Object.assign(mock.ctx.skill, {
+      list: async () => {
+        calls += 1;
+        return {
+          location: { directory: "/repo" },
+          data: [{ id: "raulmoracode-mode", content }],
+        };
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    const firstContext = { sessionID: "s13", system: [] as Array<{ type: string; text: string }> };
+    await runContextHook(mock, firstContext);
+    expect(firstContext.system[0]?.text).toContain("v1");
+
+    content = "# Skill: raulmoracode-mode v2";
+    await runPromptHook(mock, {
+      sessionID: "s14",
+      prompt: { text: "fix it", skills: [] },
+    });
+    expect(calls).toBe(2);
+
+    const secondContext = {
+      sessionID: "s15",
+      system: [] as Array<{ type: string; text: string }>,
+    };
+    await runContextHook(mock, secondContext);
+    expect(secondContext.system[0]?.text).toContain("v2");
+    expect(calls).toBe(2);
+  });
 });
