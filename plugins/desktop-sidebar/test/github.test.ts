@@ -487,7 +487,7 @@ describe("branch helpers", () => {
       ]),
     );
     expect(pullRequest).not.toBeNull();
-    expect(pullRequestLabel(pullRequest)).toBe("#71 (open · draft)");
+    expect(pullRequestLabel(pullRequest)).toBe("#71 (draft)");
     expect(mergeStatusLabel(pullRequest)).toBe("Draft");
     expect(mergeStatusTone(pullRequest)).toBe("warning");
     expect(formatFileCount(1)).toBe("1 file");
@@ -524,6 +524,14 @@ describe("branch helpers", () => {
     expect(mergeStatusLabel(null)).toBe("None");
     expect(pullRequestLabel(null)).toBe("None");
     expect(pullRequestLabel(null, true)).toBe("Unavailable");
+    const prWithState = (fields: Record<string, unknown>) =>
+      parsePullRequest(
+        JSON.stringify([{ url: "https://github.com/owner/repo/pull/71", ...fields }]),
+      );
+    expect(pullRequestLabel(prWithState({ state: "OPEN", isDraft: false }))).toBe("#71");
+    expect(pullRequestLabel(prWithState({ state: "OPEN", isDraft: true }))).toBe("#71 (draft)");
+    expect(pullRequestLabel(prWithState({ state: "CLOSED" }))).toBe("#71 (closed)");
+    expect(pullRequestLabel(prWithState({ state: "MERGED" }))).toBe("#71 (merged)");
     expect(mergeStatusLabel(null, true)).toBe("Unavailable");
     expect(isPullRequestQueryUnavailable(false, false)).toBe(false);
     expect(isPullRequestQueryUnavailable(true, false)).toBe(true);
@@ -534,7 +542,7 @@ describe("branch helpers", () => {
     expect(formatIssueLabel(12, null)).toBe("#12 (loading)");
     expect(formatIssueLabel(12, null, true)).toBe("Unavailable");
     expect(formatIssueLabel(12, { closed: null, title: "", labels: [] })).toBe("#12 (unknown)");
-    expect(formatIssueLabel(12, { closed: false, title: "", labels: [] })).toBe("#12 (open)");
+    expect(formatIssueLabel(12, { closed: false, title: "", labels: [] })).toBe("#12");
     expect(formatIssueLabel(12, { closed: true, title: "", labels: [] })).toBe("#12 (closed)");
   });
 
@@ -610,15 +618,15 @@ describe("branch helpers", () => {
     await github.refreshDirectory("/repo");
     const before = renderSection(github, "/repo");
     expect(rowValue(before, "Branch")).toBe("feat/1-sidebar");
-    expect(rowValue(before, "Pull request")).toBe("#5 (open)");
-    expect(rowValue(before, "Issue")).toBe("#1 (open)");
+    expect(rowValue(before, "Pull request")).toBe("#5");
+    expect(rowValue(before, "Issue")).toBe("#1");
 
     fail = true;
     await github.refreshDirectory("/repo");
     const after = renderSection(github, "/repo");
     expect(rowValue(after, "Branch")).toBe("feat/1-sidebar");
-    expect(rowValue(after, "Pull request")).toBe("#5 (open)");
-    expect(rowValue(after, "Issue")).toBe("#1 (open)");
+    expect(rowValue(after, "Pull request")).toBe("#5");
+    expect(rowValue(after, "Issue")).toBe("#1");
     expect(collectTexts(after)).toContain("First PR");
     expect(collectTexts(after)).toContain("First issue");
   });
@@ -634,15 +642,15 @@ describe("branch helpers", () => {
     });
     await github.refreshDirectory("/repo");
     const first = renderSection(github, "/repo");
-    expect(rowValue(first, "Issue")).toBe("#1 (open)");
+    expect(rowValue(first, "Issue")).toBe("#1");
     expect(collectTexts(first)).toContain("First issue");
 
     branch = "feat/2-other";
     await github.refreshDirectory("/repo");
     const second = renderSection(github, "/repo");
     expect(rowValue(second, "Branch")).toBe("feat/2-other");
-    expect(rowValue(second, "Pull request")).toBe("#6 (open)");
-    expect(rowValue(second, "Issue")).toBe("#2 (open)");
+    expect(rowValue(second, "Pull request")).toBe("#6");
+    expect(rowValue(second, "Issue")).toBe("#2");
     expect(collectTexts(second)).toContain("Second PR");
     expect(collectTexts(second)).not.toContain("First PR");
     expect(collectTexts(second)).not.toContain("First issue");
@@ -693,7 +701,7 @@ describe("branch helpers", () => {
     await github.refreshDirectory("/repo");
     const initial = renderSection(github, "/repo");
     expect(rowValue(initial, "Branch")).toBe("fix/258-align-plugin-contracts");
-    expect(rowValue(initial, "Pull request")).toBe("#258 (open)");
+    expect(rowValue(initial, "Pull request")).toBe("#258");
     expect(collectTexts(initial)).toContain("Align plugin contracts");
 
     const readsBefore = branchReads;
@@ -703,7 +711,7 @@ describe("branch helpers", () => {
     expect(branchReads).toBeGreaterThan(readsBefore);
     const refreshed = renderSection(github, "/repo");
     expect(rowValue(refreshed, "Branch")).toBe("feat/300-next-sidebar");
-    expect(rowValue(refreshed, "Pull request")).toBe("#300 (open)");
+    expect(rowValue(refreshed, "Pull request")).toBe("#300");
     expect(collectTexts(refreshed)).toContain("Next sidebar change");
     expect(collectTexts(refreshed)).not.toContain("Align plugin contracts");
   });
@@ -758,7 +766,7 @@ describe("branch helpers", () => {
 
     const refreshed = renderSection(github, "/repo");
     expect(rowValue(refreshed, "Branch")).toBe("feat/301-fresh");
-    expect(rowValue(refreshed, "Pull request")).toBe("#301 (open)");
+    expect(rowValue(refreshed, "Pull request")).toBe("#301");
     expect(collectTexts(refreshed)).toContain("Fresh branch change");
     expect(collectTexts(refreshed)).not.toContain("Merged change");
   });
