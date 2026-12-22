@@ -29,9 +29,9 @@ folder and opens the project's pull requests page.
   the generic error toast instead of reporting "No web remote found".
 - Map failures to a short generic actionable user message (`formatError`); never include
   raw exception messages or stderr text in toasts.
-- Open the project pull requests page by appending `/pulls` to the normalized repository
-  URL; reject missing, credential-bearing, Windows drive-path or invalid URLs and show a
-  toast.
+- Open the project pull requests page with `/pulls` for GitHub-style hosts and
+  `/-/merge_requests` for GitLab hosts (a `gitlab` hostname label); reject missing,
+  credential-bearing, Windows drive-path or invalid URLs and show a toast.
 - Keep a per-session/per-directory busy guard so a double click cannot start two launches;
   always release it in `finally`.
 - Track disposal through `ctx.Disposing.Connect`: after disposal, do not fire the change

@@ -195,10 +195,19 @@ describe("repositoryPageUrl", () => {
       "https://github.com/owner/repo/issues",
     );
     expect(repositoryPageUrl("https://gitlab.example.com/group/sub/repo", "pulls")).toBe(
-      "https://gitlab.example.com/group/sub/repo/pulls",
+      "https://gitlab.example.com/group/sub/repo/-/merge_requests",
     );
     expect(repositoryPageUrl("http://gitlab.example.com:8443/group/repo//", "pulls")).toBe(
-      "http://gitlab.example.com:8443/group/repo/pulls",
+      "http://gitlab.example.com:8443/group/repo/-/merge_requests",
+    );
+    expect(repositoryPageUrl("https://gitlab.com/group/repo", "issues")).toBe(
+      "https://gitlab.com/group/repo/-/issues",
+    );
+    expect(repositoryPageUrl("https://code.gitlab.example.com/group/repo", "issues")).toBe(
+      "https://code.gitlab.example.com/group/repo/-/issues",
+    );
+    expect(repositoryPageUrl("https://mygitlab.example.com/owner/repo", "issues")).toBe(
+      "https://mygitlab.example.com/owner/repo/issues",
     );
   });
 

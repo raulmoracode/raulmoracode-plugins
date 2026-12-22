@@ -156,16 +156,19 @@ describe("issuesUrl", () => {
       "https://github.com/owner/repo/issues",
     );
     expect(issuesUrl("https://gitlab.example.com/group/repo")).toBe(
-      "https://gitlab.example.com/group/repo/issues",
+      "https://gitlab.example.com/group/repo/-/issues",
     );
   });
 
   it("supports nested GitLab groups", () => {
     expect(issuesUrl("https://gitlab.com/group/sub/repo")).toBe(
-      "https://gitlab.com/group/sub/repo/issues",
+      "https://gitlab.com/group/sub/repo/-/issues",
     );
     expect(issuesUrl("https://gitlab.com/group/sub/repo/")).toBe(
-      "https://gitlab.com/group/sub/repo/issues",
+      "https://gitlab.com/group/sub/repo/-/issues",
+    );
+    expect(issuesUrl("https://code.gitlab.company.com/group/sub/repo")).toBe(
+      "https://code.gitlab.company.com/group/sub/repo/-/issues",
     );
   });
 

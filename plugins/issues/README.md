@@ -8,8 +8,10 @@ session folder and opens the project's issues page in the system browser.
 
 - Resolves the repository from `git remote get-url origin`, falling back to
   `gh repo view --json url`.
-- Opens `<repository-url>/issues` with `System.OpenExternal`; rejects missing, invalid,
-  Windows drive-path or credential-bearing repository URLs.
+- Opens the project issues page with `System.OpenExternal`: GitHub-style hosts use
+  `<repository-url>/issues`, while GitLab hosts (a `gitlab` hostname label) use
+  `<repository-url>/-/issues`. Rejects missing, invalid, Windows drive-path or
+  credential-bearing repository URLs.
 - Uses `Process.RunAsync` with argument arrays and one shared 8-second total timeout
   budget across `git` and `gh`.
 - Shows a toast when no web remote is found; a rejected `Process.RunAsync` call is

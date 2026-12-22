@@ -158,16 +158,19 @@ describe("pullRequestsUrl", () => {
       "https://github.com/owner/repo/pulls",
     );
     expect(pullRequestsUrl("https://gitlab.example.com/group/repo")).toBe(
-      "https://gitlab.example.com/group/repo/pulls",
+      "https://gitlab.example.com/group/repo/-/merge_requests",
     );
   });
 
   it("supports nested GitLab groups", () => {
     expect(pullRequestsUrl("https://gitlab.com/group/sub/repo")).toBe(
-      "https://gitlab.com/group/sub/repo/pulls",
+      "https://gitlab.com/group/sub/repo/-/merge_requests",
     );
     expect(pullRequestsUrl("https://gitlab.com/group/sub/repo/")).toBe(
-      "https://gitlab.com/group/sub/repo/pulls",
+      "https://gitlab.com/group/sub/repo/-/merge_requests",
+    );
+    expect(pullRequestsUrl("https://code.gitlab.company.com/group/sub/repo")).toBe(
+      "https://code.gitlab.company.com/group/sub/repo/-/merge_requests",
     );
   });
 

@@ -8,8 +8,10 @@ the session folder and opens the project's pull requests page in the system brow
 
 - Resolves the repository from `git remote get-url origin`, falling back to
   `gh repo view --json url`.
-- Opens `<repository-url>/pulls` with `System.OpenExternal`; rejects missing, invalid,
-  Windows drive-path or credential-bearing repository URLs.
+- Opens the project pull requests page with `System.OpenExternal`: GitHub-style hosts use
+  `<repository-url>/pulls`, while GitLab hosts (a `gitlab` hostname label) use
+  `<repository-url>/-/merge_requests`. Rejects missing, invalid, Windows drive-path or
+  credential-bearing repository URLs.
 - Uses `Process.RunAsync` with argument arrays and one shared 8-second total timeout
   budget across `git` and `gh`.
 - Shows a toast when no web remote is found; a rejected `Process.RunAsync` call is

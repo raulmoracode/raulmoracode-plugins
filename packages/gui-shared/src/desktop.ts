@@ -102,10 +102,25 @@ export function parseRemoteUrl(remote: unknown): string | null {
   return `https://${rawHost}/${path}`;
 }
 
+function isGitLabHost(host: string): boolean {
+  const hostname = host.toLowerCase().replace(/:\d+$/, "");
+  return hostname.split(".").includes("gitlab");
+}
+
+function repositoryPagePath(host: string, page: string): string {
+  if (!isGitLabHost(host)) {
+    return page;
+  }
+  return `-/${page === "pulls" ? "merge_requests" : page}`;
+}
+
 /**
  * Appends a single page segment to an absolute http/https repository URL.
  * Credentials, queries, fragments, whitespace and `.`/`..` path segments are
  * rejected, and at least an owner and repository segment are required.
+ *
+ * GitLab hosts (a `gitlab` hostname label) use GitLab's `/-/` project routes
+ * and map `pulls` to `merge_requests`; other hosts keep GitHub-style paths.
  */
 export function repositoryPageUrl(repositoryUrl: unknown, page: string): string | null {
   if (typeof repositoryUrl !== "string") {
@@ -136,7 +151,7 @@ export function repositoryPageUrl(repositoryUrl: unknown, page: string): string 
     return null;
   }
 
-  return `${protocol}://${host}${path}/${page}`;
+  return `${protocol}://${host}${path}/${repositoryPagePath(host, page)}`;
 }
 
 /** Reads `url` from `gh repo view --json url` output. */

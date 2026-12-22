@@ -29,8 +29,9 @@ and opens the project's issues page.
   the generic error toast instead of reporting "No web remote found".
 - Map failures to a short generic actionable user message (`formatError`); never include
   raw exception messages or stderr text in toasts.
-- Open the project issues page by appending `/issues` to the normalized repository URL;
-  reject missing, credential-bearing, Windows drive-path or invalid URLs and show a toast.
+- Open the project issues page with `/issues` for GitHub-style hosts and `/-/issues` for
+  GitLab hosts (a `gitlab` hostname label); reject missing, credential-bearing, Windows
+  drive-path or invalid URLs and show a toast.
 - Keep a per-session/per-directory busy guard so a double click cannot start two launches;
   always release it in `finally`.
 - Track disposal through `ctx.Disposing.Connect`: after disposal, do not fire the change
