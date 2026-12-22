@@ -72,6 +72,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- The `terminal` plugin focuses an existing iTerm2 session whose working directory matches
+  the session folder instead of opening another window, and creates a new iTerm2 window
+  only when no matching session exists.
 - Releases are per plugin: tags use `<plugin>-v<semver>`, the release workflow validates
   and publishes only the selected plugin, and manual dispatch accepts a plugin directory
   and a `dry_run` input that runs `pnpm publish --dry-run --provenance` without publishing.
