@@ -36,7 +36,7 @@ export default plugin.defineWindow((ctx) => {
     Toast.Show({
       title: "Sidebar",
       description: `${shown}${extra}`,
-      variant: "default",
+      variant: "warning",
     });
   }
   const changed = ctx.CreateSignal();

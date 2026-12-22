@@ -16,7 +16,7 @@
     "plugin.toml",
     "icons",
     "gui",
-    "src/logic.ts",
+    "src",
     "README.md"
   ],
   "scripts": {

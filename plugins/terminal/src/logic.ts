@@ -1,5 +1,8 @@
+import { createTimeoutBudget } from "./desktop";
+
 export const LABEL = "Open in Terminal";
 export const LABEL_BUSY = "Opening…";
+export const COMMAND_TIMEOUT_SECONDS = 10;
 export const ITERM_SCRIPT = [
   "on run argv",
   "  set targetPath to item 1 of argv",
@@ -41,7 +44,10 @@ export interface LaunchStep {
   readonly args: readonly string[];
 }
 
-export type LaunchRunner = (step: LaunchStep) => Promise<{ readonly ok: boolean }>;
+export type LaunchRunner = (
+  step: LaunchStep,
+  timeoutSeconds: number,
+) => Promise<{ readonly ok: boolean }>;
 
 function isAbsolutePath(value: string): boolean {
   return value.startsWith("/");
@@ -82,12 +88,23 @@ export function launchSteps(targetPath: string): readonly LaunchStep[] {
 }
 
 /**
- * Runs the launch steps in order until one succeeds. A rejected step propagates
- * instead of triggering the fallback, which is reserved for non-ok results.
+ * Runs the launch steps in order until one succeeds, sharing one total timeout
+ * budget across attempts. A rejected step propagates instead of triggering the
+ * fallback, which is reserved for non-ok results.
  */
-export async function launchWithFallback(targetPath: string, run: LaunchRunner): Promise<boolean> {
+export async function launchWithFallback(
+  targetPath: string,
+  run: LaunchRunner,
+  totalTimeoutSeconds = COMMAND_TIMEOUT_SECONDS,
+  now: () => number = Date.now,
+): Promise<boolean> {
+  const budget = createTimeoutBudget(totalTimeoutSeconds, now);
   for (const step of launchSteps(targetPath)) {
-    const result = await run(step);
+    const timeoutSeconds = budget.remaining();
+    if (timeoutSeconds === null) {
+      return false;
+    }
+    const result = await run(step, timeoutSeconds);
     if (result.ok) {
       return true;
     }

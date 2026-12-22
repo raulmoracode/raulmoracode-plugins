@@ -8,8 +8,6 @@ import {
   resolveTargetPath,
 } from "../src/logic.ts";
 
-const COMMAND_TIMEOUT_SECONDS = 10;
-
 export default plugin.defineWindow((ctx) => {
   const Process = ctx.GetService("Process");
   const Toast = ctx.GetService("Toast");
@@ -28,11 +26,11 @@ export default plugin.defineWindow((ctx) => {
   }
 
   async function launch(targetPath: string) {
-    const launched = await launchWithFallback(targetPath, (step) =>
+    const launched = await launchWithFallback(targetPath, (step, timeoutSeconds) =>
       Process.RunAsync({
         program: step.program,
         args: step.args,
-        timeout: COMMAND_TIMEOUT_SECONDS,
+        timeout: timeoutSeconds,
       }),
     );
     if (!launched) {

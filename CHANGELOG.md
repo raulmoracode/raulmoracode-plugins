@@ -124,6 +124,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Desktop GUI plugins now vendor canonical `src/desktop.ts` copies from
+  `packages/gui-shared` via `pnpm sync:gui-shared`, removing duplicated remote parsers;
+  `pnpm check:gui` fails when a copy drifts. `terminal`, `vscode`, `pull-requests`,
+  `issues` and `repository` share one total 10-second or 8-second timeout budget across
+  sequential attempts, await rejected `System.OpenExternal` promises, and `links` and
+  `desktop-sidebar` report option diagnostics with a warning toast.
+- `policy` registers only normalized effective options instead of leaking an invalid raw
+  `maxDepth`; `require` and `usage` hooks tolerate malformed events, and `require`
+  recovers from synchronous catalog failures without poisoning its cached load.
+- `desktop-sidebar` renders the `Merge`, `Checks` and `Commits` rows as `Unavailable` on
+  failed GitHub queries and documents that seeded skill state stays in memory per session.
 - `git` command classification marks `git checkout` paths and `git switch` force/discard
   flags as destructive, handles shell command introducers, wrappers and attached
   redirections, treats bare `gh`/help as read-only, keeps credentials out of error

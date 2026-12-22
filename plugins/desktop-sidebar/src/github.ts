@@ -1,3 +1,4 @@
+import { parseRemoteUrl as parseGenericRemoteUrl } from "./desktop";
 import { isRecord, readString, safeNumber } from "./shared";
 import { formatInt } from "./usage";
 
@@ -113,8 +114,6 @@ export function labelTextColor(color: string | null): string {
 const ISSUE_BRANCH = /^[a-z][a-z0-9-]*\/(\d+)-[a-z0-9][a-z0-9._-]*$/;
 const REPO_SEGMENT = /^[A-Za-z0-9_.-]+$/;
 const GITHUB_PR_URL = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)$/;
-const SCHEME_REMOTE = /^(?:git\+)?(https?|ssh|git):\/\/(?:[^@/]+@)?([^/]+)\/(.+)$/i;
-const SCP_REMOTE = /^(?:[^@/]+@)?github\.com:(.+)$/i;
 const GITHUB_PULL_PATH = /^\/([^/]+)\/([^/]+)\/pull\/[1-9]\d*$/;
 const GITHUB_ISSUE_PATH = /^\/([^/]+)\/([^/]+)\/issues\/[1-9]\d*$/;
 
@@ -167,53 +166,21 @@ export function parseIssueNumber(branch: unknown): number | null {
   return Number.isSafeInteger(number) && number > 0 ? number : null;
 }
 
-function cleanRepo(owner: string, name: string): string | null {
-  return normalizeGitHubRepo(`${owner}/${name}`);
-}
-
-function normalizeRepoPath(rawPath: string): string | null {
-  const path = rawPath
-    .replace(/[?#].*$/, "")
-    .replace(/\/+$/, "")
-    .replace(/\.git$/i, "")
-    .replace(/^\/+/, "");
-  const segments = path.split("/").filter(Boolean);
+export function parseRemoteUrl(remote: unknown): string | null {
+  const url = parseGenericRemoteUrl(remote);
+  if (!url?.startsWith("https://")) {
+    return null;
+  }
+  const hostAndPath = url.slice("https://".length);
+  const slash = hostAndPath.indexOf("/");
+  if (slash <= 0 || hostAndPath.slice(0, slash) !== "github.com") {
+    return null;
+  }
+  const segments = hostAndPath.slice(slash + 1).split("/");
   if (segments.length !== 2) {
     return null;
   }
-  if (segments.some((segment) => segment === "." || segment === ".." || /\s|\\/.test(segment))) {
-    return null;
-  }
-  return cleanRepo(segments[0], segments[1]);
-}
-
-export function parseRemoteUrl(remote: unknown): string | null {
-  if (typeof remote !== "string") {
-    return null;
-  }
-  const value = remote.trim();
-  if (!value) {
-    return null;
-  }
-  const scheme = SCHEME_REMOTE.exec(value);
-  if (scheme) {
-    const protocol = scheme[1]?.toLowerCase();
-    const rawHost = scheme[2]?.toLowerCase();
-    if (!protocol || !rawHost) {
-      return null;
-    }
-    const host =
-      protocol === "https" || protocol === "http" ? rawHost : rawHost.replace(/:\d+$/, "");
-    if (host !== "github.com") {
-      return null;
-    }
-    return normalizeRepoPath(scheme[3]);
-  }
-  const scp = SCP_REMOTE.exec(value);
-  if (!scp) {
-    return null;
-  }
-  return normalizeRepoPath(scp[1]);
+  return normalizeGitHubRepo(segments.join("/"));
 }
 
 export function issueUrl(repo: string, number: number): string {

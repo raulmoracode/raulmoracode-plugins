@@ -24,13 +24,16 @@ A pnpm workspace of OpenCode plugins.
 ├── biome.json                     # formatter and linter
 ├── commitlint.config.mjs          # commit-msg validation
 ├── docs/adr/                      # architecture decision records and template
-├── packages/core/                 # shared runtime, bundled into each plugin
+├── packages/
+│   ├── core/                      # shared runtime, bundled into each plugin
+│   └── gui-shared/                # canonical GUI helpers vendored into GUI plugins
 ├── plugins/                       # one package per plugin (server and Desktop GUI)
 ├── scripts/
 │   ├── build.mjs                  # esbuild bundles for the plugins
 │   ├── check-gui.mjs              # esbuild check for Desktop GUI entries
 │   ├── check-manifests.mjs        # plugin manifest and config consistency check
-│   └── check-release.mjs          # release metadata, tag and published version guard
+│   ├── check-release.mjs          # release metadata, tag and published version guard
+│   └── sync-gui-shared.mjs        # syncs canonical GUI helpers into GUI plugins
 ├── package.json                   # workspace scripts and shared tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
 ├── tsconfig.base.json             # shared TypeScript settings
@@ -127,8 +130,10 @@ pnpm check
 ```
 
 `pnpm check` runs Biome, the workspace type check, the tests, the Desktop GUI bundle
-check, the plugin manifest check, the release metadata check and the plugin build. Run
-`pnpm build` alone after changing a server plugin source file, then reload OpenCode.
+check (including the generated shared-helper sync check), the plugin manifest check, the
+release metadata check and the plugin build. Run `pnpm build` alone after changing a
+server plugin source file, then reload OpenCode. Edit shared Desktop GUI helpers in
+`packages/gui-shared/src/desktop.ts` and run `pnpm sync:gui-shared`.
 
 OpenCode reloads project config and local files when watched files change. Use
 `opencode reload` after changing a server plugin. Desktop reloads GUI source on save or

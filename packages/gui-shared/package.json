@@ -1,0 +1,15 @@
+{
+  "name": "@raulmoracode/opencode-gui-shared",
+  "version": "0.1.0",
+  "description": "Canonical pure helpers vendored into the self-contained OpenCode Desktop GUI plugins.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  }
+}

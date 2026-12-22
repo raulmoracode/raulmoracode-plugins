@@ -10,7 +10,8 @@
   "scripts": {
     "prepare": "husky && pnpm build",
     "build": "node scripts/build.mjs",
-    "check:gui": "node scripts/check-gui.mjs",
+    "sync:gui-shared": "node scripts/sync-gui-shared.mjs",
+    "check:gui": "node scripts/check-gui.mjs && node scripts/sync-gui-shared.mjs --check",
     "check:manifests": "node scripts/check-manifests.mjs",
     "check:release": "node scripts/check-release.mjs",
     "typecheck": "pnpm --recursive typecheck",

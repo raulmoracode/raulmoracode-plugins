@@ -15,8 +15,10 @@ folder and opens the project's pull requests page.
 
 ## Invariants
 
-- Keep the plugin self-contained in `gui/` plus pure helpers in `src/logic.ts`; do not
-  import `packages/core` or another plugin package.
+- Keep the plugin self-contained in `gui/` plus pure helpers in `src/logic.ts` and the
+  generated `src/desktop.ts`; do not import `packages/core` or another plugin package.
+- Edit shared helpers in `packages/gui-shared/src/desktop.ts` and run `pnpm sync:gui-shared`;
+  never edit the generated `src/desktop.ts` copy by hand.
 - Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/logic.ts` and
   are unit tested.
 - Keep only `process` as a capability; run `git`/`gh` only through `Process.RunAsync` with

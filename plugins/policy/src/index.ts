@@ -96,7 +96,6 @@ export default Plugin.define({
     registerPluginOptions(
       PLUGIN_ID,
       {
-        ...options,
         mode,
         defaultSupportLimit,
         enforceDepth,

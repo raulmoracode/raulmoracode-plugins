@@ -8,8 +8,6 @@ import {
   resolveRepositoryUrl,
 } from "../src/logic.ts";
 
-const COMMAND_TIMEOUT_SECONDS = 8;
-
 export default plugin.defineWindow((ctx) => {
   const Process = ctx.GetService("Process");
   const System = ctx.GetService("System");
@@ -28,12 +26,12 @@ export default plugin.defineWindow((ctx) => {
     }
   }
 
-  function run(program: string, args: readonly string[], cwd: string) {
+  function run(program: string, args: readonly string[], cwd: string, timeoutSeconds: number) {
     return Process.RunAsync({
       program,
       args,
       cwd,
-      timeout: COMMAND_TIMEOUT_SECONDS,
+      timeout: timeoutSeconds,
     });
   }
 
@@ -59,7 +57,7 @@ export default plugin.defineWindow((ctx) => {
         });
         return;
       }
-      System.OpenExternal(url);
+      await System.OpenExternal(url);
     } catch (error) {
       if (!disposed) {
         Toast.Show({
