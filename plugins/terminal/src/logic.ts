@@ -3,7 +3,7 @@ import { createTimeoutBudget } from "./desktop";
 export const LABEL = "Open in Terminal";
 export const LABEL_BUSY = "Opening…";
 export const COMMAND_TIMEOUT_SECONDS = 10;
-export const ITERM_BRANCH_VARIABLE = "RAULMORACODE_BRANCH";
+export const ITERM_BRANCH_VARIABLE = "user.RAULMORACODE_BRANCH";
 export const ITERM_SCRIPT = [
   "on run argv",
   "  set targetPath to item 1 of argv",

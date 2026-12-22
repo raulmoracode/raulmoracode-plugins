@@ -34,7 +34,7 @@ Terminal.
   budget (10 seconds shared across iTerm2 and the Terminal fallback); never build a shell
   string in plugin TypeScript. Search iTerm2 windows, tabs
   and sessions for one whose `path` variable matches the target folder (AppleScript
-  getter: `variable named "path"`) and whose custom `RAULMORACODE_BRANCH` session variable
+  getter: `variable named "path"`) and whose custom `user.RAULMORACODE_BRANCH` session variable
   matches the current branch computed inside AppleScript with a quoted
   `git -C <folder> branch --show-current` call; focus that window, tab and session
   instead of opening another. Treat a failed or empty branch lookup (non-git/detached)
