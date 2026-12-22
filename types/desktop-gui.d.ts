@@ -6,7 +6,7 @@ interface GuiNode {
   readonly __guiNode?: never;
 }
 
-type GuiProps = Record<string, unknown> & {
+type GuiProps = {
   readonly key?: string;
   readonly gap?: number;
   readonly align?: string;
