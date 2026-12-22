@@ -78,7 +78,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - `desktop-sidebar` GitHub Pull request and Issue rows keep their number/state beside the
   row label and right-align the bold title at the far right, where the number used to
-  sit; the Branch row stays right-aligned.
+  sit; the Branch row stays right-aligned. Open PR and issue labels omit the `(open)`
+  suffix (`#N`, or `#N (draft)` for drafts) while closed/loading/unknown states keep it.
 - The `terminal` plugin focuses an existing iTerm2 session whose working directory matches
   the session folder instead of opening another window, and creates a new iTerm2 window
   only when no matching session exists.

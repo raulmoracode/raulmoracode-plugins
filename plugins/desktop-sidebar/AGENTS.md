@@ -40,7 +40,9 @@ without extra clicks.
 - Show pull request and issue titles in bold and truncated; show the branch name in full
   and right-aligned, wrapping within the row instead of truncating; in the Pull request
   and Issue rows keep the number/state beside the row label and right-align the bold title
-  at the far right (grow, shrink, truncate, textAlign end); show checks (`✓ N/N`, `× N failing`,
+  at the far right (grow, shrink, truncate, textAlign end); open PR/issue states show only
+  `#N` (draft `#N (draft)`), while closed/loading/unknown states keep their suffix; show
+  checks (`✓ N/N`, `× N failing`,
   `… N pending`), merge/review status, change size and commits ahead/behind when a PR
   exists. Issue state must render as loading/unknown when not known, never as `open`;
   failed branch/PR queries must not render as `detached`/`None` when avoidable. A failed

@@ -17,7 +17,8 @@ clicking cards.
   request and issue titles are bold in the primary text color; the branch name wraps
   in full and is right-aligned in its row, and the Pull request and Issue rows keep their
   number/state beside the row label while right-aligning the bold title at the far right
-  where the number used to sit. Issue
+  where the number used to sit. Open states display just `#N` (drafts `#N (draft)`), while
+  closed, loading and unknown states keep their parenthesized state. Issue
   state shows `loading` or `unknown` until a state is known instead of assuming `open`,
   and failed branch or pull request queries show `Unavailable` instead of `detached` or
   `None`; a loading branch also shows loading on the Issue row. The `Branch`, `Pull request`, `Issue` and `Merge` rows show the local
