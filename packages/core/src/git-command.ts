@@ -50,18 +50,6 @@ const GIT_OPTIONS_WITH_VALUE = new Set([
   "--config-env",
 ]);
 
-const GIT_FLAGS = new Set([
-  "--no-pager",
-  "--paginate",
-  "-p",
-  "--bare",
-  "--literal-pathspecs",
-  "--no-optional-locks",
-  "--version",
-  "--help",
-  "-h",
-]);
-
 const ENV_ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const RESERVED_COMMAND_PREFIXES = new Set([
   "if",
@@ -196,6 +184,34 @@ const CONFIG_READ_FLAGS = new Set([
   "--show-scope",
 ]);
 
+const CONFIG_VALUE_FLAGS = new Set(["-f", "--file", "--blob", "--type", "--default", "--comment"]);
+
+const BRANCH_READ_ONLY_QUERY_FLAGS = [
+  "--contains",
+  "--no-contains",
+  "--merged",
+  "--no-merged",
+  "--points-at",
+  "--format",
+];
+
+const GH_BOOLEAN_FLAGS = new Set([
+  "--help",
+  "-h",
+  "--version",
+  "--draft",
+  "--fill",
+  "--web",
+  "--verbose",
+  "--silent",
+  "--force",
+  "--paginate",
+  "--include",
+  "--confirm",
+  "--required",
+  "--watch",
+]);
+
 function baseName(token: string): string {
   return token.split("/").pop() ?? token;
 }
@@ -207,6 +223,7 @@ function stripCommandPrefixes(tokens: string[]): string[] {
   while (changed && result.length > 0) {
     changed = false;
     const first = result[0];
+    const prefix = baseName(first);
 
     if (ENV_ASSIGNMENT.test(first) || RESERVED_COMMAND_PREFIXES.has(first)) {
       result.shift();
@@ -214,11 +231,10 @@ function stripCommandPrefixes(tokens: string[]): string[] {
       continue;
     }
 
-    if (!COMMAND_PREFIXES.has(first)) {
+    if (!COMMAND_PREFIXES.has(prefix)) {
       continue;
     }
 
-    const prefix = first;
     result.shift();
     changed = true;
     const valueOptions = PREFIX_OPTIONS_WITH_VALUE[prefix] ?? new Set<string>();
@@ -232,6 +248,18 @@ function stripCommandPrefixes(tokens: string[]): string[] {
       }
       if (token.startsWith("-") && token !== "-") {
         result.shift();
+        const splitString =
+          prefix === "env" && (token === "-S" || token === "--split-string")
+            ? result.shift()
+            : prefix === "env" && token.startsWith("--split-string=")
+              ? token.slice("--split-string=".length)
+              : prefix === "env" && token.startsWith("-S") && token.length > 2
+                ? token.slice(2)
+                : undefined;
+        if (splitString !== undefined) {
+          result.unshift(...tokenize(splitString));
+          continue;
+        }
         if (valueOptions.has(token) && result.length > 0) {
           result.shift();
         }
@@ -570,29 +598,15 @@ function classifyGit(
         hasShortFlag(args, "c") ||
         hasShortFlag(args, "C") ||
         hasShortFlag(args, "u");
-      const readOnlyOption = args.some((arg) =>
-        [
-          "-a",
-          "--all",
-          "-r",
-          "--remotes",
-          "-v",
-          "-vv",
-          "--verbose",
-          "--list",
-          "-l",
-          "--show-current",
-        ].includes(arg),
-      );
+      const readOnlyOption =
+        args.some((arg) =>
+          ["--all", "--remotes", "--verbose", "--list", "-l", "--show-current"].includes(arg),
+        ) ||
+        hasShortFlag(args, "a") ||
+        hasShortFlag(args, "r") ||
+        hasShortFlag(args, "v");
       const readOnlyQuery = args.some((arg) =>
-        [
-          "--contains",
-          "--no-contains",
-          "--merged",
-          "--no-merged",
-          "--points-at",
-          "--format",
-        ].includes(arg),
+        BRANCH_READ_ONLY_QUERY_FLAGS.some((flag) => arg === flag || arg.startsWith(`${flag}=`)),
       );
       const readOnly = args.length === 0 || ((readOnlyOption || readOnlyQuery) && !mutating);
       return { readOnly, destructive: deleteForce && !readOnly };
@@ -651,9 +665,20 @@ function classifyGit(
           arg.startsWith("--remove-section") ||
           arg.startsWith("--rename-section"),
       );
+      const positional: string[] = [];
+      for (let index = 0; index < args.length; index += 1) {
+        const arg = args[index];
+        if (CONFIG_VALUE_FLAGS.has(arg)) {
+          index += 1;
+          continue;
+        }
+        if (arg.startsWith("-")) {
+          continue;
+        }
+        positional.push(arg);
+      }
       const readOnly =
-        !write &&
-        (args.length === 0 || args.length === 1 || args.some((arg) => CONFIG_READ_FLAGS.has(arg)));
+        !write && (positional.length <= 1 || args.some((arg) => CONFIG_READ_FLAGS.has(arg)));
       return { readOnly, destructive: false };
     }
     case "worktree": {
@@ -675,8 +700,10 @@ function classifyGit(
       const destructive = args.some((arg) => ["--hard", "--merge", "--keep"].includes(arg));
       return { readOnly: false, destructive };
     }
-    case "clean":
-      return { readOnly: false, destructive: hasForceFlag(args) };
+    case "clean": {
+      const dryRun = args.includes("--dry-run") || hasShortFlag(args, "n");
+      return { readOnly: false, destructive: hasForceFlag(args) && !dryRun };
+    }
     case "push": {
       const destructive =
         args.some(
@@ -751,7 +778,7 @@ function parseGit(args: readonly string[], raw: string): GitCommandInfo {
       continue;
     }
 
-    if (GIT_FLAGS.has(arg) || arg.startsWith("-")) {
+    if (arg.startsWith("-")) {
       index += 1;
       continue;
     }
@@ -790,11 +817,6 @@ function parseGh(args: readonly string[], raw: string): GitCommandInfo {
       continue;
     }
 
-    if (arg === "--help" || arg === "-h" || arg === "--version") {
-      index += 1;
-      continue;
-    }
-
     if (arg.startsWith("-")) {
       index += 1;
       continue;
@@ -807,7 +829,21 @@ function parseGh(args: readonly string[], raw: string): GitCommandInfo {
   const action = args[index + 1] ?? "";
   const rest = args.slice(index + 2);
   const subcommand = `${namespace} ${action}`.trim();
-  const helpOrVersion = args.some((arg) => arg === "--help" || arg === "-h" || arg === "--version");
+  const helpOrVersion = args.some((arg, argIndex) => {
+    if (arg !== "--help" && arg !== "-h" && arg !== "--version") {
+      return false;
+    }
+    const previous = argIndex > 0 ? args[argIndex - 1] : undefined;
+    if (
+      previous?.startsWith("-") &&
+      previous !== "-" &&
+      !previous.includes("=") &&
+      !GH_BOOLEAN_FLAGS.has(previous)
+    ) {
+      return false;
+    }
+    return true;
+  });
 
   if (helpOrVersion || namespace === "" || action === "") {
     return {
@@ -822,22 +858,36 @@ function parseGh(args: readonly string[], raw: string): GitCommandInfo {
   }
 
   if (namespace === "api") {
-    const hasWrite = args.some(
-      (arg) =>
-        arg === "-f" ||
-        arg === "--field" ||
-        arg === "-F" ||
-        arg === "--raw-field" ||
-        arg === "--input" ||
-        arg.startsWith("--field=") ||
-        arg.startsWith("--raw-field=") ||
-        arg.startsWith("--input=") ||
-        /^-[fF].+/.test(arg) ||
-        arg === "-X" ||
-        arg === "--method" ||
-        arg.startsWith("--method=") ||
-        /^-X.+/.test(arg),
-    );
+    let method: string | null = null;
+    for (let index = 0; index < args.length; index += 1) {
+      const arg = args[index];
+      if (arg === "-X" || arg === "--method") {
+        method = args[index + 1] ?? "";
+        index += 1;
+        continue;
+      }
+      if (arg.startsWith("--method=")) {
+        method = arg.slice("--method=".length);
+        continue;
+      }
+      if (arg.startsWith("-X") && arg.length > 2) {
+        method = arg.slice(2);
+      }
+    }
+    const hasWrite =
+      args.some(
+        (arg) =>
+          arg === "-f" ||
+          arg === "--field" ||
+          arg === "-F" ||
+          arg === "--raw-field" ||
+          arg === "--input" ||
+          arg.startsWith("--field=") ||
+          arg.startsWith("--raw-field=") ||
+          arg.startsWith("--input=") ||
+          /^-[fF].+/.test(arg),
+      ) ||
+      (method !== null && method.toUpperCase() !== "GET" && method.toUpperCase() !== "HEAD");
     return {
       kind: "gh",
       subcommand,

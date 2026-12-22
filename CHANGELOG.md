@@ -136,6 +136,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- `git` command classification no longer treats `--help`/`--version` option values as
+  help, recognizes `gh api --method GET`/`-X GET` as read-only, handles absolute-path and
+  `env -S`/`--split-string` wrapper prefixes, treats scoped/file `git config` reads,
+  branch listing queries, and dry-run `git clean` correctly.
 - `desktop-sidebar` shows only skills active in the current execution, clears the list
   when the session becomes idle or execution completes/fails/is interrupted, guards
   against re-seeding a stale turn after execution starts, and sweeps inactive session

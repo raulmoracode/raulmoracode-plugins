@@ -148,12 +148,132 @@ describe("parseGitCommands", () => {
       readOnly: false,
     });
     expect(parse("gh api --method GET repos/owner/repo")).toMatchObject({
-      mutating: true,
-      readOnly: false,
+      mutating: false,
+      readOnly: true,
     });
     expect(parse("git branch -a -df old")).toMatchObject({
       subcommand: "branch",
       readOnly: false,
+      mutating: true,
+      destructive: true,
+    });
+  });
+
+  it("treats gh help and version tokens as flags only when not option values", () => {
+    expect(parse('gh issue create --title "--help"')).toMatchObject({
+      subcommand: "issue create",
+      readOnly: false,
+      mutating: true,
+    });
+    expect(parse('gh pr create --body "--version"')).toMatchObject({
+      subcommand: "pr create",
+      readOnly: false,
+      mutating: true,
+    });
+    expect(parse("gh pr create --draft --help")).toMatchObject({
+      subcommand: "pr create",
+      readOnly: true,
+      mutating: false,
+    });
+  });
+
+  it("classifies gh api read methods versus write fields and non-GET methods", () => {
+    for (const command of [
+      "gh api --method GET repos/owner/repo",
+      "gh api --method=GET repos/owner/repo",
+      "gh api -X GET repos/owner/repo",
+      "gh api -XGET repos/owner/repo",
+      "gh api --method HEAD repos/owner/repo",
+    ]) {
+      expect(parse(command)).toMatchObject({
+        kind: "gh",
+        readOnly: true,
+        mutating: false,
+      });
+    }
+    for (const command of [
+      "gh api --method=POST repos/owner/repo",
+      "gh api --method POST repos/owner/repo",
+      "gh api -X POST repos/owner/repo",
+      "gh api -f key=value repos/owner/repo",
+      "gh api --field key=value repos/owner/repo",
+      "gh api -F key=value repos/owner/repo",
+      "gh api --raw-field key=value repos/owner/repo",
+      "gh api --input body.json repos/owner/repo",
+      "gh api --method GET -f key=value repos/owner/repo",
+    ]) {
+      expect(parse(command)).toMatchObject({
+        kind: "gh",
+        readOnly: false,
+        mutating: true,
+      });
+    }
+  });
+
+  it("classifies config scopes, files, and branch listings as read-only", () => {
+    for (const command of [
+      "git config --global user.name",
+      "git config --local user.name",
+      "git config --system user.name",
+      "git config --file .gitconfig user.name",
+      "git config -f .gitconfig user.name",
+      "git config --get user.name",
+      "git config --list",
+    ]) {
+      expect(parse(command)).toMatchObject({
+        subcommand: "config",
+        readOnly: true,
+        mutating: false,
+      });
+    }
+    for (const command of [
+      "git config --global user.name value",
+      "git config --global --unset user.name",
+      "git config --add user.name value",
+    ]) {
+      expect(parse(command)).toMatchObject({
+        subcommand: "config",
+        readOnly: false,
+        mutating: true,
+      });
+    }
+    for (const command of [
+      "git branch -avv",
+      "git branch -vv",
+      "git branch --merged=origin/main",
+      "git branch --no-merged=origin/main",
+      "git branch --contains=HEAD",
+      "git branch --points-at=HEAD",
+      "git branch --format=%(refname:short)",
+    ]) {
+      expect(parse(command)).toMatchObject({
+        subcommand: "branch",
+        readOnly: true,
+        mutating: false,
+      });
+    }
+  });
+
+  it("treats dry-run git clean as mutating but not destructive", () => {
+    expect(parse("git clean -n --force")).toMatchObject({
+      subcommand: "clean",
+      readOnly: false,
+      mutating: true,
+      destructive: false,
+    });
+    expect(parse("git clean -nf")).toMatchObject({
+      subcommand: "clean",
+      readOnly: false,
+      mutating: true,
+      destructive: false,
+    });
+    expect(parse("git clean --dry-run --force")).toMatchObject({
+      subcommand: "clean",
+      mutating: true,
+      destructive: false,
+    });
+    expect(parse("git clean -fd")).toMatchObject({
+      subcommand: "clean",
       mutating: true,
       destructive: true,
     });
@@ -216,6 +336,30 @@ describe("parseGitCommands", () => {
       subcommand: "reset",
       destructive: true,
     });
+    expect(parse("/usr/bin/sudo git reset --hard")).toMatchObject({
+      subcommand: "reset",
+      mutating: true,
+      destructive: true,
+    });
+    expect(parse("/usr/bin/env -i git commit -m x")).toMatchObject({
+      subcommand: "commit",
+      mutating: true,
+    });
+    expect(parse("sudo -S git reset --hard")).toMatchObject({
+      subcommand: "reset",
+      destructive: true,
+    });
+    for (const command of [
+      'env -S "git reset --hard"',
+      'env --split-string "git reset --hard"',
+      'env --split-string="git reset --hard"',
+    ]) {
+      expect(parse(command)).toMatchObject({
+        subcommand: "reset",
+        mutating: true,
+        destructive: true,
+      });
+    }
   });
 
   it("finds commands inside subshells and command substitutions", () => {
