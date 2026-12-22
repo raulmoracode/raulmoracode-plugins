@@ -8,7 +8,8 @@ session sidebar header.
 - Adds one direct icon button per configured link to the Desktop session sidebar header
   (`session.panel.end`), in slot order 40. There is no intermediate panel or menu.
 - Clicking a button opens its URL with `System.OpenExternal`.
-- Shows an error toast if opening the link fails.
+- Shows an error toast if opening the link fails while the plugin is active; no error
+  toast is shown after the plugin is disposed.
 - Declares no capabilities.
 
 ## Defaults
