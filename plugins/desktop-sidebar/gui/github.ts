@@ -537,6 +537,38 @@ export function createGitHub({
                   ]),
                 ]
               : []),
+            ...(pullRequest || pullRequestUnavailable
+              ? [
+                  ui.row({ w: "full", gap: 12, justify: "between" }, [
+                    renderRowLabel("merge", "Merge"),
+                    ui.text(mergeText, { size: 12, color: mergeColor }),
+                  ]),
+                  ...(pullRequest
+                    ? [
+                        ui.row({ w: "full", gap: 12, justify: "between" }, [
+                          renderRowLabel("changes", "Changes"),
+                          ui.row({ gap: 4, align: "center" }, [
+                            ui.text(`+${formatInt(pullRequest.additions)}`, {
+                              size: 12,
+                              color: "status-success",
+                              tabular: true,
+                            }),
+                            ui.text(`−${formatInt(pullRequest.deletions)}`, {
+                              size: 12,
+                              color: "status-danger",
+                              tabular: true,
+                            }),
+                            ui.text(`· ${formatFileCount(pullRequest.changedFiles)}`, {
+                              size: 12,
+                              color: "text-weak",
+                              tabular: true,
+                            }),
+                          ]),
+                        ]),
+                      ]
+                    : []),
+                ]
+              : []),
             ui.row({ w: "full", gap: 12, justify: "between" }, [
               renderRowLabel("branch", "Branch"),
               ui.text(branchLabel, {
@@ -586,38 +618,6 @@ export function createGitHub({
                   ]
                 : []),
             ]),
-            ...(pullRequest || pullRequestUnavailable
-              ? [
-                  ui.row({ w: "full", gap: 12, justify: "between" }, [
-                    renderRowLabel("merge", "Merge"),
-                    ui.text(mergeText, { size: 12, color: mergeColor }),
-                  ]),
-                  ...(pullRequest
-                    ? [
-                        ui.row({ w: "full", gap: 12, justify: "between" }, [
-                          renderRowLabel("changes", "Changes"),
-                          ui.row({ gap: 4, align: "center" }, [
-                            ui.text(`+${formatInt(pullRequest.additions)}`, {
-                              size: 12,
-                              color: "status-success",
-                              tabular: true,
-                            }),
-                            ui.text(`−${formatInt(pullRequest.deletions)}`, {
-                              size: 12,
-                              color: "status-danger",
-                              tabular: true,
-                            }),
-                            ui.text(`· ${formatFileCount(pullRequest.changedFiles)}`, {
-                              size: 12,
-                              color: "text-weak",
-                              tabular: true,
-                            }),
-                          ]),
-                        ]),
-                      ]
-                    : []),
-                ]
-              : []),
             ui.row({ w: "full", gap: 12, justify: "between", align: "start", mt: 4 }, [
               renderRowLabel("tag", "PR tags"),
               ui.row(
