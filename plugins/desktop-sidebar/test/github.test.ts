@@ -122,6 +122,32 @@ function rowValue(node: MockNode, label: string): string | undefined {
   return texts[texts.length - 1];
 }
 
+const SECTION_ROW_LABELS = new Set([
+  "Checks",
+  "Commits",
+  "Merge",
+  "Changes",
+  "Branch",
+  "Pull request",
+  "Issue",
+  "PR tags",
+  "Issue tags",
+]);
+
+function collectRowLabels(node: MockNode): string[] {
+  const labels: string[] = [];
+  if (node.kind === "row") {
+    const texts = collectTexts(node);
+    if (texts.length > 1 && texts[0] !== undefined && SECTION_ROW_LABELS.has(texts[0])) {
+      labels.push(texts[0]);
+    }
+  }
+  for (const child of node.children ?? []) {
+    labels.push(...collectRowLabels(child));
+  }
+  return labels;
+}
+
 interface FakeGitHubOverrides {
   readonly System?: GuiServices["System"];
   readonly Toast?: GuiServices["Toast"];
@@ -925,6 +951,40 @@ describe("branch helpers", () => {
     expect(issueRow?.children?.[1]?.text).toBe("#1");
     expect(issueRow?.children?.[2]?.text).toBe("First issue");
     expect(issueRow?.children?.[2]?.props).toEqual(titleProps);
+  });
+
+  it("renders merge and changes rows above the branch row", async () => {
+    const github = fakeGitHub((program, args) => githubResponse(program, args, "feat/1-sidebar"));
+    await github.refreshDirectory("/repo");
+    expect(collectRowLabels(renderSection(github, "/repo"))).toEqual([
+      "Checks",
+      "Commits",
+      "Merge",
+      "Changes",
+      "Branch",
+      "Pull request",
+      "Issue",
+      "PR tags",
+      "Issue tags",
+    ]);
+
+    const unavailable = fakeGitHub((program, args) => {
+      if (program === "gh" && args[0] === "pr") {
+        return { ok: false, stdout: "" };
+      }
+      return githubResponse(program, args, "feat/1-sidebar");
+    });
+    await unavailable.refreshDirectory("/repo");
+    expect(collectRowLabels(renderSection(unavailable, "/repo"))).toEqual([
+      "Checks",
+      "Commits",
+      "Merge",
+      "Branch",
+      "Pull request",
+      "Issue",
+      "PR tags",
+      "Issue tags",
+    ]);
   });
 
   it("keeps numbers on the right when row titles are missing", async () => {

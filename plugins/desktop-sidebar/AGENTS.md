@@ -37,6 +37,9 @@ without extra clicks.
 - Read messages through `Server.Resource` with the API limit `200` (the maximum); use
   session totals for token totals and newest-page rows for per-model breakdown.
 - Read pull request metadata with `gh pr list --json number,url,state,labels,title,isDraft,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,commits,baseRefName,headRefName`; read ahead/behind counts from `gh api repos/<owner>/<repo>/compare/<base>...<head>` and issue data with `gh issue view --json state,labels,title`.
+- In the GitHub section, render the Merge and Changes rows above the Branch row (after
+  Checks/Commits); keep Merge visible when a PR exists or its query is unavailable and
+  Changes only for a real PR.
 - Show pull request and issue titles in bold and truncated, right-aligned at the far right
   of their rows (grow, shrink, minW: 0, truncate, textAlign: end) with the row
   number/state beside the row label; open PR and issue labels omit the `(open)` suffix
