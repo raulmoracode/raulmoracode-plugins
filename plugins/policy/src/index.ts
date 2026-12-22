@@ -178,21 +178,38 @@ export default Plugin.define({
 
     await ctx.session.hook("prompt", async (event) => {
       catalog.invalidate();
-      const selectedIDs = [...new Set(getPromptSkillIDs(event.prompt.skills))];
-      const current = getLoadedSkills(event.sessionID);
+      const promptEvent = event as
+        | { sessionID?: unknown; prompt?: { skills?: unknown } | null }
+        | null
+        | undefined;
+      const sessionID = promptEvent?.sessionID;
+      const prompt = promptEvent?.prompt;
+      if (
+        !promptEvent ||
+        typeof promptEvent !== "object" ||
+        typeof sessionID !== "string" ||
+        !sessionID ||
+        !prompt ||
+        typeof prompt !== "object"
+      ) {
+        return;
+      }
+
+      const selectedIDs = [...new Set(getPromptSkillIDs(prompt.skills))];
+      const current = getLoadedSkills(sessionID);
       const currentSet = new Set(current);
-      const known = new Set([...current, ...getPendingSkills(event.sessionID)]);
+      const known = new Set([...current, ...getPendingSkills(sessionID)]);
       const additions = selectedIDs.filter((id) => !currentSet.has(id));
 
       if (additions.length === 0) {
-        trackPromptSkills(event.sessionID, event.prompt.skills ?? []);
+        trackPromptSkills(sessionID, prompt.skills ?? []);
         return;
       }
 
       const releases: Array<() => void> = [];
       for (const id of additions) {
         if (!known.has(id)) {
-          releases.push(reserveSkill(event.sessionID, id));
+          releases.push(reserveSkill(sessionID, id));
           known.add(id);
         }
       }
@@ -200,7 +217,7 @@ export default Plugin.define({
       try {
         const planned: string[] = [];
         const seen = new Set<string>();
-        for (const id of [...current, ...getPendingSkills(event.sessionID)]) {
+        for (const id of [...current, ...getPendingSkills(sessionID)]) {
           if (!seen.has(id)) {
             seen.add(id);
             planned.push(id);
@@ -228,11 +245,11 @@ export default Plugin.define({
             if (mode === "block") {
               throw new Error(message);
             }
-            await warn(event.sessionID, message);
+            await warn(sessionID, message);
           }
         }
 
-        trackPromptSkills(event.sessionID, event.prompt.skills ?? []);
+        trackPromptSkills(sessionID, prompt.skills ?? []);
       } finally {
         for (const release of releases) {
           release();

@@ -136,6 +136,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- `policy`, `path` and `git` prompt hooks ignore malformed prompt events and invalid
+  session IDs instead of crashing; the `git` context hook also ignores malformed events.
+- `require` starts a fresh catalog load after each prompt invalidation so stale in-flight
+  loads cannot overwrite the cache, and records diagnostics for malformed catalog
+  responses while still failing closed.
+- `doctor` validates that skill content is a string before trimming, reporting a
+  per-entry error instead of aborting the report.
+- `usage` rejects malformed stored events before building `/usage` reports and simplifies
+  cold-load cache assignment.
+- `specs/SkillGate.cfg` includes four support skills so the bounded model covers exceeding
+  the support budget.
 - `desktop-sidebar` shows only skills active in the current execution, clears the list
   when the session becomes idle or execution completes/fails/is interrupted, guards
   against re-seeding a stale turn after execution starts, and sweeps inactive session

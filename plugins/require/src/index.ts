@@ -24,7 +24,14 @@ export default Plugin.define({
     const scope = locationScope(ctx);
     let orchestratorContent: string | null = null;
     let orchestratorPromise: Promise<string | null> | null = null;
+    let generation = 0;
     const injecting = new Set<string>();
+
+    function invalidateOrchestrator(): void {
+      generation += 1;
+      orchestratorContent = null;
+      orchestratorPromise = null;
+    }
 
     async function loadOrchestrator(): Promise<string | null> {
       if (orchestratorContent !== null) {
@@ -34,25 +41,43 @@ export default Plugin.define({
         return orchestratorPromise;
       }
 
+      const epoch = generation;
       const pending = (async () => {
         try {
           const skills = await ctx.skill.list();
-          const entries = Array.isArray(skills?.data) ? skills.data : [];
-          const skill = entries.find(
+          const data = skills?.data;
+          if (!Array.isArray(data)) {
+            recordDiagnostic(
+              PLUGIN_ID,
+              `Could not load the skill catalog for ${ORCHESTRATOR}; failing closed`,
+              new Error("catalog data is not an array"),
+              scope,
+            );
+            return null;
+          }
+          const skill = data.find(
             (entry) =>
               entry !== null &&
               typeof entry === "object" &&
               (entry as { id?: unknown }).id === ORCHESTRATOR,
           );
-          const content =
-            skill && typeof (skill as { content?: unknown }).content === "string"
-              ? (skill as { content: string }).content
-              : "";
-          if (content.length === 0) {
+          if (!skill) {
             return null;
           }
-          orchestratorContent = content;
-          return orchestratorContent;
+          const content = (skill as { content?: unknown }).content;
+          if (typeof content !== "string" || content.trim().length === 0) {
+            recordDiagnostic(
+              PLUGIN_ID,
+              `Could not load the skill catalog for ${ORCHESTRATOR}; failing closed`,
+              new Error("orchestrator skill has empty or invalid content"),
+              scope,
+            );
+            return null;
+          }
+          if (epoch === generation) {
+            orchestratorContent = content;
+          }
+          return content;
         } catch (error) {
           recordDiagnostic(
             PLUGIN_ID,
@@ -63,7 +88,9 @@ export default Plugin.define({
           return null;
         }
       })();
-      orchestratorPromise = pending;
+      if (epoch === generation) {
+        orchestratorPromise = pending;
+      }
       try {
         return await pending;
       } finally {
@@ -74,7 +101,7 @@ export default Plugin.define({
     }
 
     await ctx.session.hook("prompt", async (event) => {
-      orchestratorContent = null;
+      invalidateOrchestrator();
       const prompt = (event as { prompt?: { text?: unknown; skills?: unknown } } | null | undefined)
         ?.prompt;
       if (!prompt || typeof prompt !== "object") {

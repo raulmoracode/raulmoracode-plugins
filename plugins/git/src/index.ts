@@ -119,12 +119,36 @@ export default Plugin.define({
     }
 
     await ctx.session.hook("prompt", async (event) => {
-      trackPromptSkills(event.sessionID, event.prompt.skills ?? []);
-      await remind(event.sessionID);
+      const promptEvent = event as { sessionID?: unknown; prompt?: unknown } | null | undefined;
+      const sessionID = promptEvent?.sessionID;
+      if (
+        !promptEvent ||
+        typeof promptEvent !== "object" ||
+        typeof sessionID !== "string" ||
+        !sessionID
+      ) {
+        return;
+      }
+      const prompt = promptEvent.prompt;
+      if (!prompt || typeof prompt !== "object") {
+        return;
+      }
+      trackPromptSkills(sessionID, (prompt as { skills?: unknown }).skills ?? []);
+      await remind(sessionID);
     });
 
     await ctx.session.hook("context", async (event) => {
-      await remind(event.sessionID);
+      const sessionEvent = event as { sessionID?: unknown } | null | undefined;
+      const sessionID = sessionEvent?.sessionID;
+      if (
+        !sessionEvent ||
+        typeof sessionEvent !== "object" ||
+        typeof sessionID !== "string" ||
+        !sessionID
+      ) {
+        return;
+      }
+      await remind(sessionID);
     });
 
     await ctx.tool.hook("execute.before", (event) => {

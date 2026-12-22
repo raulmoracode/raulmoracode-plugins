@@ -12,7 +12,7 @@ It reports:
 - skills with no content;
 - malformed `## Composition` blocks;
 - required skills that are missing;
-- invalid `path` rule configuration and rules that reference unknown skills;
+- invalid `path` rule entries and rules that reference unknown skills as `[error]` entries;
 - discarded invalid plugin option values and recorded advisory failures as `[warn]`
   diagnostics, scoped to the current location;
 - active plugins, the normalized policy mode and the number of valid path rules.

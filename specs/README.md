@@ -14,7 +14,9 @@ java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC \
   -config specs/SkillGate.cfg specs/SkillGate.tla
 ```
 
-The checked configuration bounds the model to five skills (two orchestrators), a support
-limit of two and two concurrent calls. It checks `TypeOK`, `AtMostOneOrchestrator` and
-`SupportBudgetRespected`. It does not model `require` approval, warning-mode budget
-advisories, persistent session storage or the OpenCode runtime itself.
+The checked configuration bounds the model to six skills (two orchestrators and four
+support skills), a support limit of two and two concurrent calls, so the support budget
+can exceed `1 + SupportLimit` within the bounded state space. It checks `TypeOK`,
+`AtMostOneOrchestrator` and `SupportBudgetRespected`. The model corresponds to `policy`
+mode `"block"` admission semantics and does not model warning-mode advisories, depth
+enforcement, `require` approval, persistent storage or the OpenCode runtime.

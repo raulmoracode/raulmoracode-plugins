@@ -70,7 +70,7 @@ describe("doctor plugin", () => {
     );
 
     const report = await runDoctor(mock);
-    expect(report).toContain("references unknown skill missing");
+    expect(report).toContain("[error] Path rule **/*.kicad_pcb references unknown skill missing.");
   });
 
   it("reports a malformed composition block", async () => {
@@ -129,7 +129,7 @@ describe("doctor plugin", () => {
     );
 
     const report = await runDoctor(mock);
-    expect(report).toContain("Path rule #1 is invalid: expected an object.");
+    expect(report).toContain("[error] Path rule #1 is invalid: expected an object.");
   });
 
   it("reports the normalized policy mode", async () => {
@@ -238,6 +238,20 @@ describe("doctor plugin", () => {
     );
     expect(report).toContain("Skill empty has no content.");
     expect(report).not.toContain("[ok] No issues found.");
+  });
+
+  it("reports non-string skill content without aborting the report", async () => {
+    const report = await runDoctor(
+      createMock([
+        { id: "raulmoracode-mode", content: ORCHESTRATOR },
+        { id: "broken", content: 42 as unknown as string },
+        { id: "malformed", content: "# Skill: malformed\n\n## Composition\n\nNo fence." },
+      ]),
+    );
+    expect(report).toContain("[error] Skill broken has no content.");
+    expect(report).toContain("[error] Skill malformed has a malformed composition block.");
+    expect(report).not.toContain("[error] Doctor failed");
+    expect(report).toContain("Skills: 3.");
   });
 
   it("reports a malformed catalog response", async () => {
