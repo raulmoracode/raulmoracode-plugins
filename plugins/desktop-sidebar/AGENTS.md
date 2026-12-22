@@ -51,8 +51,10 @@ without extra clicks.
 - Treat a merged pull request as absent on its branch: hide the entire GitHub section
   including the branch row, PR and issue details, tags and action buttons, leaving only
   the open pull request cards.
-- Show the other open pull requests as simple title cards below the GitHub section, hiding
-  the current branch's PR card, read with
+- Show the other open pull requests as simple cards below the GitHub section, hiding
+  the current branch's PR card, showing the local `icons/pull-request.svg` icon before
+  the title on the left and `#<number>` at the far right, with the number included in
+  the accessible card name, read with
   `gh pr list --state open --limit 100 --json number,title,headRefName,isCrossRepository`,
   with loading, empty, error and refresh states. Hide a card by branch name only for
   same-repository PRs; hide a cross-repository (fork) PR card only by current PR number.
