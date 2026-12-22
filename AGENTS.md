@@ -46,7 +46,8 @@ pnpm check
 validation, release metadata validation and the plugin build. `pnpm check:tla` runs TLC
 on `specs/SkillGate.tla` with the pinned, checksum-verified TLA+ tools v1.8.0 jar; it
 requires Java 21+ (set `JAVA_BIN` to override or `TLA2TOOLS_JAR` for an existing jar) and
-is not part of `pnpm check`, but CI runs it as a separate step after setting up Java 21.
+is not part of `pnpm check`, but CI and the release workflow run it as a separate step
+after setting up Java 21.
 `pnpm check:desktop` is a separate native macOS plugin-index smoke check that requires
 OpenCode Desktop; it is not part of `pnpm check` or Linux CI. `opencode plugin list`
 should show all configured plugins. Editing a loaded server plugin needs `pnpm build` and
