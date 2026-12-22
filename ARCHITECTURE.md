@@ -357,7 +357,9 @@ versions and `repository` metadata, and `pnpm build` bundles the plugins. `pnpm 
 runs all seven. `pnpm check:tla` runs TLC on `specs/SkillGate.tla` after downloading the
 pinned TLA+ tools v1.8.0 jar into `node_modules/.cache` and verifying its SHA-256
 checksum; it accepts `JAVA_BIN` (Java 21+) and `TLA2TOOLS_JAR` overrides and is not part
-of `pnpm check` because Java is an optional local prerequisite. `node scripts/check-release.mjs [<plugin>-v<semver> | --plugin <name>]`
+of `pnpm check` because Java is an optional local prerequisite, but CI and the release
+workflow run it as a separate step after setting up Java 21.
+`node scripts/check-release.mjs [<plugin>-v<semver> | --plugin <name>]`
 validates every published plugin and, when given a `<plugin>-v<semver>` tag or
 `--plugin <name>`, selects one published plugin and requires its version to match the
 tag; `--print-package` prints only the selected npm package name.
@@ -392,11 +394,13 @@ CI sets up Temurin Java 21 and runs `pnpm install --frozen-lockfile`, `pnpm lint
 Releases are per-plugin and tag-driven. A `<plugin>-v<semver>` tag (for example
 `require-v0.1.0`) runs `scripts/check-release.mjs <tag>` so the tag must match the
 selected plugin's `package.json` version and repository metadata, then runs `pnpm check`
-and publishes only that plugin to npm with provenance. A manual dispatch chooses the
-plugin directory and validates it with `--plugin <name>`; setting `dry_run` runs
-`pnpm publish --dry-run --provenance` without writing to npm. The private `packages/core`
-is bundled into each plugin and is not published. Publishing requires the `NPM_TOKEN`
-repository secret. The workflow is `.github/workflows/release.yml`.
+and `pnpm check:tla` with Temurin Java 21 and publishes only that plugin to npm with
+provenance. A manual dispatch chooses the plugin directory and validates it with
+`--plugin <name>`; setting `dry_run` runs `pnpm publish --dry-run --provenance` without
+writing to npm. The private `packages/core` is bundled into each plugin and is not
+published. Publishing requires the `NPM_TOKEN` repository secret. The workflow is
+`.github/workflows/release.yml`. The native macOS `pnpm check:desktop` smoke check is
+local-only: it is not part of `pnpm check`, the release workflow or Linux CI.
 
 Dependabot checks npm dependencies and GitHub Actions weekly. It groups npm minor and
 patch updates into one pull request and keeps npm major updates separate; GitHub Actions

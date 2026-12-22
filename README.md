@@ -137,7 +137,8 @@ check (including the generated shared-helper sync check), the plugin manifest ch
 release metadata check and the plugin build. `pnpm check:tla` runs TLC on
 `specs/SkillGate.tla` using the pinned TLA+ tools v1.8.0 jar downloaded and
 checksum-verified into `node_modules/.cache`; it requires Java 21+ (or `JAVA_BIN`) and is
-not part of `pnpm check`, but CI runs it as a separate step. `pnpm check:desktop` is a
+not part of `pnpm check`, but CI and the release workflow run it as a separate step.
+`pnpm check:desktop` is a
 separate native macOS smoke check, not part of `pnpm check` or Linux CI, that loads every
 Desktop GUI plugin through the installed OpenCode Desktop app and validates its plugin
 index. Run `pnpm build` alone after changing a server plugin source file, then reload

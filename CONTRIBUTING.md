@@ -56,8 +56,8 @@ validates published plugin versions and `repository` metadata. Biome uses the sh
 v1.8.0 jar into `node_modules/.cache` and verifying its SHA-256 checksum first. It needs
 Java 21 or newer on `PATH` (set `JAVA_BIN` to override, or `TLA2TOOLS_JAR` to use an
 existing jar without downloading). Java is an optional local prerequisite, so
-`pnpm check:tla` is not part of `pnpm check`; CI sets up Temurin Java 21 and runs it as a
-separate step.
+`pnpm check:tla` is not part of `pnpm check`; CI and the release workflow set up Temurin
+Java 21 and run it as a separate step.
 
 ## Adding a plugin
 
@@ -149,15 +149,22 @@ Each plugin is versioned and released independently. Before tagging a plugin rel
 3. Tag the merge commit as `<name>-v<version>` (for example `require-v0.1.0`) and push
    the tag.
 4. The release workflow validates the tag and repository metadata, runs `pnpm check`
-   (lint, typecheck, tests, GUI check, manifest check, release check and build) and
-   publishes only that plugin to npm using the `NPM_TOKEN` repository secret. The private
-   `packages/core` is bundled into each server plugin and is not published.
+   (lint, typecheck, tests, GUI check, manifest check, release check and build) plus
+   `pnpm check:tla` (with Temurin Java 21) and publishes only that plugin to npm using the
+   `NPM_TOKEN` repository secret. The private `packages/core` is bundled into each server
+   plugin and is not published.
 
-Do not tag a commit that has not passed CI. A manual dispatch takes a plugin directory
-name, validated by `scripts/check-release.mjs --plugin` (the plugin list lives only in
+The release sequence is: run the local checks (`pnpm check`, `pnpm check:tla`, and on
+macOS `pnpm check:desktop`), dry-run the release workflow for a server plugin and a GUI
+plugin, publish a pilot plugin with a `<plugin>-v<version>` tag and verify a clean
+install, then publish the remaining plugin tags. Do not tag a commit that has not passed
+CI. A manual dispatch takes a plugin directory name, validated by
+`scripts/check-release.mjs --plugin` (the plugin list lives only in
 `.opencode/opencode.json` and `plugins/`); set `dry_run` to validate and pack without
 publishing. Publishing uses npm provenance, so every published plugin declares its
-`repository` metadata (`type`, `url` and `directory`).
+`repository` metadata (`type`, `url` and `directory`). `pnpm check:desktop` is a separate
+native macOS smoke check with OpenCode Desktop, not part of `pnpm check`, the release
+workflow or Linux CI; run it locally before tagging.
 
 ## Security
 

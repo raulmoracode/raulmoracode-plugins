@@ -9,6 +9,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- The release workflow runs the TLA+ model check (`pnpm check:tla`) with Java 21 before
+  publishing, and the release documentation records that `pnpm check:desktop` is a
+  local macOS-only smoke check.
 - Every published plugin package now ships the root MIT `LICENSE`, `check:manifests`
   requires it in `package.json` `files` and verifies its content matches the repository
   root license.
