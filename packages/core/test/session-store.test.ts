@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { coreRuntime } from "../src/runtime";
 import {
-  clearSession,
   getLoadedSkills,
   getPendingSkills,
   hasLoadedSkill,
@@ -90,14 +89,6 @@ describe("session store", () => {
     expect(getPendingSkills("s1")).toEqual(["code"]);
   });
 
-  it("clears a session explicitly", () => {
-    markSkillLoaded("s1", "code");
-    markApproved("s1");
-    clearSession("s1");
-    expect(getLoadedSkills("s1")).toEqual([]);
-    expect(isApproved("s1")).toBe(false);
-  });
-
   it("expires idle session state after 24 hours without a write", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
@@ -123,6 +114,36 @@ describe("session store", () => {
     vi.setSystemTime(new Date("2026-01-02T00:00:00.001Z"));
     expect(hasLoadedSkill("s1", "code")).toBe(false);
     expect(getLoadedSkills("s1")).toEqual([]);
+  });
+
+  it("refreshes expiry when a reserve release closure runs", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    const release = reserveSkill("s1", "git-pr");
+    markApproved("s1");
+
+    vi.setSystemTime(new Date("2026-01-01T20:00:00Z"));
+    release();
+
+    vi.setSystemTime(new Date("2026-01-02T01:00:00Z"));
+    expect(coreRuntime().sessions.has("s1")).toBe(true);
+    expect(isApproved("s1")).toBe(true);
+    expect(getPendingSkills("s1")).toEqual([]);
+  });
+
+  it("refreshes expiry when releasePendingSkill runs", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    reserveSkill("s1", "git-pr");
+    markApproved("s1");
+
+    vi.setSystemTime(new Date("2026-01-01T20:00:00Z"));
+    releasePendingSkill("s1", "git-pr");
+
+    vi.setSystemTime(new Date("2026-01-02T01:00:00Z"));
+    expect(coreRuntime().sessions.has("s1")).toBe(true);
+    expect(isApproved("s1")).toBe(true);
+    expect(getPendingSkills("s1")).toEqual([]);
   });
 
   it("expires state on peek even when the global prune is throttled", () => {
