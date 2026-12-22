@@ -68,8 +68,11 @@ header (`session.panel.end`).
   branch-scoped cached pull request and issue data is cleared only when the branch
   actually changes, and issue cache entries are pruned when the repository or branch
   changes.
-- A successful session execution refreshes the current pull request, linked issue and
-  open pull request cards while the sidebar is open. While the sidebar is visible, a
+- A successful session execution re-reads the current branch and refreshes the current
+  pull request, linked issue and open pull request cards while the sidebar is open;
+  branch refresh runs before the cards load so a branch change cannot discard the card
+  result through an epoch race, and an external branch switch or merge clears the old
+  branch's cached PR/issue data. While the sidebar is visible, a
   30-second check compares the open pull request list with the cached list and updates the
   cards only when it changes (new, removed or updated PRs); it is skipped when the sidebar
   is closed or no session is routed.

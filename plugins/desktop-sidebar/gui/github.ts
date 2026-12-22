@@ -67,7 +67,7 @@ export interface GitHubController {
   knownDirectories(): Set<string>;
   refreshDirectory(directory: string | null | undefined): Promise<void>;
   reloadDirectory(directory: string | null | undefined): Promise<void>;
-  refreshGitHub(directory: string | null | undefined): void;
+  refreshGitHub(directory: string | null | undefined): Promise<void>;
   ensureBranchLoaded(directory: string | null | undefined): void;
   renderSection(directory: string | null | undefined): GitHubSection;
 }
@@ -221,7 +221,7 @@ export function createGitHub({
       knownDirectories(),
     );
     for (const directory of directories) {
-      refreshGitHub(directory);
+      void refreshGitHub(directory);
     }
   });
 
@@ -375,26 +375,8 @@ export function createGitHub({
     });
   }
 
-  function refreshGitHub(directory: string | null | undefined) {
-    if (!directory || isDisposed()) {
-      return;
-    }
-    const branch = branches.get(directory);
-    if (typeof branch === "string" && branch.length > 0) {
-      void loadPullRequest(directory, branch);
-    } else {
-      void loadBranch(directory);
-    }
-    const repo = repos.get(directory);
-    if (typeof repo === "string") {
-      const issueNumber = parseIssueNumber(branch);
-      if (issueNumber !== null) {
-        void loadIssueState(directory, repo, issueNumber);
-      }
-    } else {
-      void loadRepo(directory);
-    }
-    void cards.load(directory, true);
+  function refreshGitHub(directory: string | null | undefined): Promise<void> {
+    return refreshDirectory(directory);
   }
 
   function loadBranch(directory: string): Promise<void> {
@@ -438,14 +420,16 @@ export function createGitHub({
     });
   }
 
-  function refreshDirectory(directory: string | null | undefined): Promise<void> {
+  async function refreshDirectory(directory: string | null | undefined): Promise<void> {
     if (!directory || isDisposed()) {
-      return Promise.resolve();
+      return;
     }
     bumpEpoch(directory);
-    const branch = loadBranch(directory);
-    const cardsPromise = cards.load(directory, true);
-    return Promise.all([branch, cardsPromise]).then(() => undefined);
+    await loadBranch(directory);
+    if (isDisposed()) {
+      return;
+    }
+    await cards.load(directory, true);
   }
 
   function reloadDirectory(directory: string | null | undefined): Promise<void> {
@@ -456,7 +440,8 @@ export function createGitHub({
     if (isDisposed()) {
       return;
     }
-    const directory = event.directory ?? event.data?.location?.directory ?? null;
+    const directory =
+      event.location?.directory ?? event.directory ?? event.data?.location?.directory ?? null;
     if (typeof directory === "string" && directory.length > 0) {
       void refreshDirectory(directory);
       return;

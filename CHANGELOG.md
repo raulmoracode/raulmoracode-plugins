@@ -141,6 +141,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   branch/repository directories, uses the authoritative session token total, renders
   unavailable/loading issue state, holds the pull-request switch lock through the
   derived refresh, prunes the issue cache and aligns option-toast documentation.
+- `desktop-sidebar` GitHub refreshes re-read the current branch after session execution
+  and branch updates, clear stale branch/PR cache after external branch switches or
+  merges, sequence branch and card refreshes without an epoch race, and read the
+  `vcs.branch.updated` directory from the event location.
 - `desktop-sidebar` renders the `Merge`, `Checks` and `Commits` rows as `Unavailable` on
   failed GitHub queries, awaits rejected `System.OpenExternal` promises with an error
   toast, reports option diagnostics as a warning toast, and documents that seeded skill

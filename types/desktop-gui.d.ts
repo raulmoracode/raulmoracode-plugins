@@ -78,6 +78,7 @@ interface GuiServerEventData {
 }
 
 interface GuiServerEvent {
+  readonly location?: GuiServerEventLocation;
   readonly directory?: unknown;
   readonly data?: GuiServerEventData;
 }
