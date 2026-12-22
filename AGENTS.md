@@ -43,7 +43,9 @@ pnpm check
 ```
 
 `pnpm check` runs lint, typecheck, tests, the Desktop GUI bundle check, manifest
-validation, release metadata validation and the plugin build. `opencode plugin list`
-should show all configured plugins. Editing a loaded server plugin needs `pnpm build` and
-`opencode reload`; Desktop reloads GUI source on save or from Settings › Extensions ›
-Plugins. Adding a new plugin directory needs a service restart.
+validation, release metadata validation and the plugin build. `pnpm check:desktop` is a
+separate native macOS plugin-index smoke check that requires OpenCode Desktop; it is not
+part of `pnpm check` or Linux CI. `opencode plugin list` should show all configured
+plugins. Editing a loaded server plugin needs `pnpm build` and `opencode reload`; Desktop
+reloads GUI source on save or from Settings › Extensions › Plugins. Adding a new plugin
+directory needs a service restart.

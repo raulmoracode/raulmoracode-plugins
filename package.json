@@ -13,6 +13,7 @@
     "sync:gui-shared": "node scripts/sync-gui-shared.mjs",
     "check:gui": "node scripts/check-gui.mjs && node scripts/sync-gui-shared.mjs --check",
     "check:manifests": "node scripts/check-manifests.mjs",
+    "check:desktop": "node scripts/check-desktop.mjs",
     "check:release": "node scripts/check-release.mjs",
     "typecheck": "pnpm --recursive typecheck",
     "lint": "biome check .",

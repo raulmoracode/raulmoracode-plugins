@@ -30,6 +30,7 @@ A pnpm workspace of OpenCode plugins.
 ├── plugins/                       # one package per plugin (server and Desktop GUI)
 ├── scripts/
 │   ├── build.mjs                  # esbuild bundles for the plugins
+│   ├── check-desktop.mjs          # native macOS Desktop plugin-index smoke check
 │   ├── check-gui.mjs              # esbuild check for Desktop GUI entries
 │   ├── check-manifests.mjs        # plugin manifest and config consistency check
 │   ├── check-release.mjs          # release metadata, tag and published version guard
@@ -132,9 +133,12 @@ pnpm check
 
 `pnpm check` runs Biome, the workspace type check, the tests, the Desktop GUI bundle
 check (including the generated shared-helper sync check), the plugin manifest check, the
-release metadata check and the plugin build. Run `pnpm build` alone after changing a
-server plugin source file, then reload OpenCode. Edit shared Desktop GUI helpers in
-`packages/gui-shared/src/desktop.ts` and run `pnpm sync:gui-shared`.
+release metadata check and the plugin build. `pnpm check:desktop` is a separate native
+macOS smoke check, not part of `pnpm check` or Linux CI, that loads every Desktop GUI
+plugin through the installed OpenCode Desktop app and validates its plugin index. Run
+`pnpm build` alone after changing a server plugin source file, then reload OpenCode. Edit
+shared Desktop GUI helpers in `packages/gui-shared/src/desktop.ts` and run
+`pnpm sync:gui-shared`.
 
 OpenCode reloads project config and local files when watched files change. Use
 `opencode reload` after changing a server plugin. Desktop reloads GUI source on save or

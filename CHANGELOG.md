@@ -9,6 +9,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- `pnpm check:desktop` runs `scripts/check-desktop.mjs`, a native macOS smoke check that
+  loads every Desktop GUI plugin through OpenCode Desktop's `--plugin-index` and validates
+  the reported plugin, contract and panel/slot entries. It requires the installed app
+  (`OPENCODE_DESKTOP_BIN` and `OPENCODE_DESKTOP_TIMEOUT_MS` override the binary and
+  timeout) and stays separate from `pnpm check` and Linux CI.
 - `terminal` scopes iTerm2 session matching to the current git branch: existing sessions
   are focused only when folder and branch match, switching branches/PRs opens a new
   branch-tagged iTerm2 session instead of focusing the previous branch's session, and
