@@ -446,6 +446,54 @@ describe("usage plugin", () => {
     expect(mock.messages[0]).toContain("code: 1");
   });
 
+  it("ignores malformed prompt events without rejecting", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await expect(runPromptHook(mock, null)).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, { sessionID: "s1" })).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, { sessionID: "s1", prompt: null })).resolves.toBeUndefined();
+    await expect(
+      runPromptHook(mock, { sessionID: "s1", prompt: { skills: "code" } }),
+    ).resolves.toBeUndefined();
+    await expect(
+      runPromptHook(mock, {
+        sessionID: "s1",
+        prompt: { skills: [null, 42, { id: 7 }, { id: "code" }] },
+      }),
+    ).resolves.toBeUndefined();
+
+    const command = mock.commands.get("usage");
+    await command?.execute({ sessionID: "s1" });
+    expect(mock.messages[mock.messages.length - 1]).toContain("- code: 1");
+  });
+
+  it("ignores malformed tool events without rejecting", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await expect(runToolAfter(mock, null)).resolves.toBeUndefined();
+    await expect(runToolAfter(mock, {})).resolves.toBeUndefined();
+    await expect(runToolAfter(mock, { tool: "bash", status: "error" })).resolves.toBeUndefined();
+    await expect(
+      runToolAfter(mock, {
+        tool: "bash",
+        sessionID: null,
+        status: "error",
+        error: { message: "boom" },
+      }),
+    ).resolves.toBeUndefined();
+    await expect(
+      runToolAfter(mock, {
+        tool: "skill",
+        sessionID: "s1",
+        status: "completed",
+        input: null,
+      }),
+    ).resolves.toBeUndefined();
+    expect(mock.storage.size).toBe(0);
+  });
+
   it("records nothing when disabled", async () => {
     const mock = createMock({ enabled: false });
     await plugin.setup(mock.ctx);

@@ -281,6 +281,66 @@ describe("require plugin", () => {
     expect(isApproved("s12")).toBe(true);
   });
 
+  it("ignores malformed or missing prompt events without throwing", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await expect(runPromptHook(mock, null)).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, { sessionID: "s12" })).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, { sessionID: "s12", prompt: null })).resolves.toBeUndefined();
+    await expect(
+      runPromptHook(mock, { sessionID: "s12", prompt: { text: 42, skills: "raulmoracode-mode" } }),
+    ).resolves.toBeUndefined();
+    await expect(
+      runPromptHook(mock, {
+        sessionID: "s12",
+        prompt: { text: "fix it", skills: [null, 42, { id: 7 }, { id: "raulmoracode-mode" }] },
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("ignores null and primitive catalog entries", async () => {
+    const mock = createMock([
+      null as unknown as { id: string; content: string },
+      42 as unknown as { id: string; content: string },
+      { id: "raulmoracode-mode", content: "# Skill: raulmoracode-mode" },
+    ]);
+    await plugin.setup(mock.ctx);
+
+    const event = { sessionID: "s12", prompt: { text: "fix it", skills: [] } };
+    await expect(runPromptHook(mock, event)).resolves.toBeUndefined();
+    expect(event.prompt.text).toBe("@raulmoracode-mode\n\nfix it");
+    expect(isApproved("s12")).toBe(true);
+  });
+
+  it("recovers after a synchronous skill catalog throw", async () => {
+    const mock = createMock();
+    Object.assign(mock.ctx.skill, {
+      list: () => {
+        throw new Error("catalog unavailable");
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    const first = { sessionID: "s12", prompt: { text: "fix it", skills: [] } };
+    await expect(runPromptHook(mock, first)).resolves.toBeUndefined();
+    expect(isApproved("s12")).toBe(false);
+    expect(getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message)).toContain(
+      "Could not load the skill catalog for raulmoracode-mode; failing closed: catalog unavailable",
+    );
+
+    Object.assign(mock.ctx.skill, {
+      list: async () => ({
+        location: { directory: "/repo" },
+        data: [{ id: "raulmoracode-mode", content: "# Skill: raulmoracode-mode" }],
+      }),
+    });
+
+    const second = { sessionID: "s12", prompt: { text: "fix it", skills: [] } };
+    await expect(runPromptHook(mock, second)).resolves.toBeUndefined();
+    expect(isApproved("s12")).toBe(true);
+  });
+
   it("refreshes cached orchestrator content on each prompt", async () => {
     let content = "# Skill: raulmoracode-mode v1";
     let calls = 0;

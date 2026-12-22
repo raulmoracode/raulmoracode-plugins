@@ -34,15 +34,24 @@ export default Plugin.define({
         return orchestratorPromise;
       }
 
-      orchestratorPromise = (async () => {
+      const pending = (async () => {
         try {
           const skills = await ctx.skill.list();
           const entries = Array.isArray(skills?.data) ? skills.data : [];
-          const skill = entries.find((entry) => entry.id === ORCHESTRATOR);
-          if (!skill?.content) {
+          const skill = entries.find(
+            (entry) =>
+              entry !== null &&
+              typeof entry === "object" &&
+              (entry as { id?: unknown }).id === ORCHESTRATOR,
+          );
+          const content =
+            skill && typeof (skill as { content?: unknown }).content === "string"
+              ? (skill as { content: string }).content
+              : "";
+          if (content.length === 0) {
             return null;
           }
-          orchestratorContent = skill.content;
+          orchestratorContent = content;
           return orchestratorContent;
         } catch (error) {
           recordDiagnostic(
@@ -52,23 +61,33 @@ export default Plugin.define({
             scope,
           );
           return null;
-        } finally {
-          orchestratorPromise = null;
         }
       })();
-      return orchestratorPromise;
+      orchestratorPromise = pending;
+      try {
+        return await pending;
+      } finally {
+        if (orchestratorPromise === pending) {
+          orchestratorPromise = null;
+        }
+      }
     }
 
     await ctx.session.hook("prompt", async (event) => {
       orchestratorContent = null;
-      const text = event.prompt.text ?? "";
+      const prompt = (event as { prompt?: { text?: unknown; skills?: unknown } } | null | undefined)
+        ?.prompt;
+      if (!prompt || typeof prompt !== "object") {
+        return;
+      }
+      const text = typeof prompt.text === "string" ? prompt.text : "";
 
       const hasSkill =
         mentionsSkill(text, ORCHESTRATOR) ||
-        getPromptSkillIDs(event.prompt.skills).includes(ORCHESTRATOR);
+        getPromptSkillIDs(prompt.skills).includes(ORCHESTRATOR);
 
       if (!hasSkill) {
-        event.prompt.text = `@${ORCHESTRATOR}\n\n${text}`;
+        prompt.text = `@${ORCHESTRATOR}\n\n${text}`;
       }
 
       const content = await loadOrchestrator();

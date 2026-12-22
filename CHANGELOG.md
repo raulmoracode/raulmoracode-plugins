@@ -124,6 +124,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- `policy` registers only normalized effective options instead of leaking an invalid raw
+  `maxDepth`; `require` and `usage` hooks tolerate malformed events, and `require`
+  recovers from synchronous catalog failures without poisoning its cached load.
 - `git` command classification marks `git checkout` paths and `git switch` force/discard
   flags as destructive, handles shell command introducers, wrappers and attached
   redirections, treats bare `gh`/help as read-only, keeps credentials out of error
