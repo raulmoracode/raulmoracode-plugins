@@ -53,6 +53,10 @@ describe("parseRemoteUrl", () => {
   });
 
   it("rejects paths that are not a web remote", () => {
+    expect(parseRemoteUrl("file:///Users/me/repo")).toBeNull();
+    expect(parseRemoteUrl("file://host/owner/repo")).toBeNull();
+    expect(parseRemoteUrl("ftp://example.com/owner/repo")).toBeNull();
+    expect(parseRemoteUrl("file:/repo/project")).toBeNull();
     expect(parseRemoteUrl("file:///repo")).toBeNull();
     expect(parseRemoteUrl("/Users/me/repo")).toBeNull();
     expect(parseRemoteUrl("../repo")).toBeNull();

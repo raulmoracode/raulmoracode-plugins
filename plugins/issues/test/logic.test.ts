@@ -160,6 +160,15 @@ describe("issuesUrl", () => {
     );
   });
 
+  it("supports nested GitLab groups", () => {
+    expect(issuesUrl("https://gitlab.com/group/sub/repo")).toBe(
+      "https://gitlab.com/group/sub/repo/issues",
+    );
+    expect(issuesUrl("https://gitlab.com/group/sub/repo/")).toBe(
+      "https://gitlab.com/group/sub/repo/issues",
+    );
+  });
+
   it("rejects missing or invalid repository URLs", () => {
     expect(issuesUrl(undefined)).toBeNull();
     expect(issuesUrl("")).toBeNull();
@@ -167,6 +176,12 @@ describe("issuesUrl", () => {
     expect(issuesUrl("file:///repo")).toBeNull();
     expect(issuesUrl("javascript:alert(1)")).toBeNull();
     expect(issuesUrl("https://user:token@github.com/owner/repo")).toBeNull();
+    expect(issuesUrl("https://github.com/owner")).toBeNull();
+    expect(issuesUrl("https://github.com/owner/repo?tab=1")).toBeNull();
+    expect(issuesUrl("https://github.com/owner/repo#top")).toBeNull();
+    expect(issuesUrl("https://github.com/owner/../repo")).toBeNull();
+    expect(issuesUrl("https://github.com/owner/repo ")).toBeNull();
+    expect(issuesUrl("https://github.com/owner/ repo")).toBeNull();
   });
 });
 

@@ -23,8 +23,10 @@ export function createTimeoutBudget(
 }
 
 const SCHEME_REMOTE = /^(?:git\+)?(https?|ssh|git):\/\/(?:[^@/]+@)?([^/]+)\/(.+)$/i;
+const UNSUPPORTED_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:\//;
 const SCP_REMOTE = /^(?:[^@/]+@)?([^:/]+):(.+)$/;
 const HOST = /^[A-Za-z0-9.-]+(?::\d+)?$/;
+const WEB_REPOSITORY_URL = /^(https?):\/\/([^/?#@\\\s]+)((?:\/[^/?#\\\s]+)+)\/*$/i;
 
 function normalizeRepositoryPath(rawPath: string): string | null {
   const path = rawPath
@@ -63,9 +65,9 @@ export function parseRemoteUrl(remote: unknown): string | null {
 
   const scheme = SCHEME_REMOTE.exec(value);
   if (scheme) {
-    const protocol = scheme[1]?.toLowerCase();
-    const rawHost = scheme[2]?.toLowerCase();
-    if (!protocol || !rawHost || !HOST.test(rawHost)) {
+    const protocol = scheme[1].toLowerCase();
+    const rawHost = scheme[2].toLowerCase();
+    if (!HOST.test(rawHost)) {
       return null;
     }
 
@@ -80,13 +82,17 @@ export function parseRemoteUrl(remote: unknown): string | null {
     return `https://${host}/${path}`;
   }
 
+  if (UNSUPPORTED_SCHEME.test(value)) {
+    return null;
+  }
+
   const scp = SCP_REMOTE.exec(value);
   if (!scp) {
     return null;
   }
 
-  const rawHost = scp[1]?.toLowerCase();
-  if (!rawHost || !HOST.test(rawHost)) {
+  const rawHost = scp[1].toLowerCase();
+  if (!HOST.test(rawHost)) {
     return null;
   }
 
@@ -95,7 +101,44 @@ export function parseRemoteUrl(remote: unknown): string | null {
     return null;
   }
 
-  return `https://${rawHost.replace(/:\d+$/, "")}/${path}`;
+  return `https://${rawHost}/${path}`;
+}
+
+/**
+ * Appends a single page segment to an absolute http/https repository URL.
+ * Credentials, queries, fragments, whitespace and `.`/`..` path segments are
+ * rejected, and at least an owner and repository segment are required.
+ */
+export function repositoryPageUrl(repositoryUrl: unknown, page: string): string | null {
+  if (typeof repositoryUrl !== "string") {
+    return null;
+  }
+
+  const match = WEB_REPOSITORY_URL.exec(repositoryUrl);
+  if (!match) {
+    return null;
+  }
+
+  const protocol = match[1].toLowerCase();
+  const host = match[2];
+  const path = match[3];
+  if (!HOST.test(host)) {
+    return null;
+  }
+
+  const segments = path.slice(1).split("/");
+  if (segments.length < 2) {
+    return null;
+  }
+  if (segments.some((segment) => segment === "." || segment === "..")) {
+    return null;
+  }
+
+  if (!page || /[?#/\s\\]/.test(page) || page === "." || page === "..") {
+    return null;
+  }
+
+  return `${protocol}://${host}${path}/${page}`;
 }
 
 /** Reads `url` from `gh repo view --json url` output. */
