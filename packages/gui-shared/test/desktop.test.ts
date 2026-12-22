@@ -3,6 +3,7 @@ import {
   createTimeoutBudget,
   parseGhRepoUrl,
   parseRemoteUrl,
+  repositoryPageUrl,
   resolveRepositoryUrl,
 } from "../src/desktop";
 
@@ -38,6 +39,7 @@ describe("parseRemoteUrl", () => {
     expect(parseRemoteUrl("https://gitlab.example.com:8443/group/sub/repo")).toBe(
       "https://gitlab.example.com:8443/group/sub/repo",
     );
+    expect(parseRemoteUrl("github.com:owner/repo")).toBe("https://github.com/owner/repo");
   });
 
   it("rejects invalid, local and traversal remotes", () => {
@@ -47,6 +49,48 @@ describe("parseRemoteUrl", () => {
     expect(parseRemoteUrl("https://github.com/../repo")).toBeNull();
     expect(parseRemoteUrl("")).toBeNull();
     expect(parseRemoteUrl(undefined)).toBeNull();
+  });
+
+  it("rejects unsupported URL schemes before SCP parsing", () => {
+    expect(parseRemoteUrl("file:///Users/me/repo")).toBeNull();
+    expect(parseRemoteUrl("file://host/owner/repo")).toBeNull();
+    expect(parseRemoteUrl("ftp://example.com/owner/repo")).toBeNull();
+    expect(parseRemoteUrl("file:/repo/project")).toBeNull();
+    expect(parseRemoteUrl("git@github.com:owner/repo.git")).toBe("https://github.com/owner/repo");
+  });
+});
+
+describe("repositoryPageUrl", () => {
+  it("appends a page segment to valid http/https repository URLs", () => {
+    expect(repositoryPageUrl("https://github.com/owner/repo", "issues")).toBe(
+      "https://github.com/owner/repo/issues",
+    );
+    expect(repositoryPageUrl("https://github.com/owner/repo/", "issues")).toBe(
+      "https://github.com/owner/repo/issues",
+    );
+    expect(repositoryPageUrl("https://gitlab.example.com/group/sub/repo", "pulls")).toBe(
+      "https://gitlab.example.com/group/sub/repo/pulls",
+    );
+    expect(repositoryPageUrl("http://gitlab.example.com:8443/group/repo//", "pulls")).toBe(
+      "http://gitlab.example.com:8443/group/repo/pulls",
+    );
+  });
+
+  it("rejects malformed repository URLs", () => {
+    expect(repositoryPageUrl(undefined, "issues")).toBeNull();
+    expect(repositoryPageUrl("", "issues")).toBeNull();
+    expect(repositoryPageUrl("owner/repo", "issues")).toBeNull();
+    expect(repositoryPageUrl("file:///repo", "issues")).toBeNull();
+    expect(repositoryPageUrl("javascript:alert(1)", "issues")).toBeNull();
+    expect(repositoryPageUrl("https://github.com/owner", "issues")).toBeNull();
+    expect(repositoryPageUrl("https://github.com/owner/repo?tab=1", "issues")).toBeNull();
+    expect(repositoryPageUrl("https://github.com/owner/repo#top", "issues")).toBeNull();
+    expect(repositoryPageUrl("https://github.com/owner/../repo", "issues")).toBeNull();
+    expect(repositoryPageUrl("https://github.com/owner/./repo", "issues")).toBeNull();
+    expect(repositoryPageUrl("https://github.com/owner/repo ", "issues")).toBeNull();
+    expect(repositoryPageUrl("https://github.com/owner/ repo", "issues")).toBeNull();
+    expect(repositoryPageUrl("https://user:token@github.com/owner/repo", "issues")).toBeNull();
+    expect(repositoryPageUrl("https://github.com/owner/repo", "../issues")).toBeNull();
   });
 });
 

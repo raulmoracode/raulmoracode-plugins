@@ -162,6 +162,15 @@ describe("pullRequestsUrl", () => {
     );
   });
 
+  it("supports nested GitLab groups", () => {
+    expect(pullRequestsUrl("https://gitlab.com/group/sub/repo")).toBe(
+      "https://gitlab.com/group/sub/repo/pulls",
+    );
+    expect(pullRequestsUrl("https://gitlab.com/group/sub/repo/")).toBe(
+      "https://gitlab.com/group/sub/repo/pulls",
+    );
+  });
+
   it("rejects missing or invalid repository URLs", () => {
     expect(pullRequestsUrl(undefined)).toBeNull();
     expect(pullRequestsUrl("")).toBeNull();
@@ -169,6 +178,12 @@ describe("pullRequestsUrl", () => {
     expect(pullRequestsUrl("file:///repo")).toBeNull();
     expect(pullRequestsUrl("javascript:alert(1)")).toBeNull();
     expect(pullRequestsUrl("https://user:token@github.com/owner/repo")).toBeNull();
+    expect(pullRequestsUrl("https://github.com/owner")).toBeNull();
+    expect(pullRequestsUrl("https://github.com/owner/repo?tab=1")).toBeNull();
+    expect(pullRequestsUrl("https://github.com/owner/repo#top")).toBeNull();
+    expect(pullRequestsUrl("https://github.com/owner/../repo")).toBeNull();
+    expect(pullRequestsUrl("https://github.com/owner/repo ")).toBeNull();
+    expect(pullRequestsUrl("https://github.com/owner/ repo")).toBeNull();
   });
 });
 

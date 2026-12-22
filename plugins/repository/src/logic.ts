@@ -1,4 +1,3 @@
-export type { CommandResult, CommandRunner } from "./desktop";
 export { parseGhRepoUrl, parseRemoteUrl, resolveRepositoryUrl } from "./desktop";
 
 export const LABEL = "Open repository";

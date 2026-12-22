@@ -136,6 +136,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- `issues` and `pull-requests` reject malformed repository URLs (unsupported schemes,
+  credentials, queries, fragments, whitespace, traversal and missing owner/repo) before
+  opening their pages, and `parseRemoteUrl` rejects unsupported URL schemes such as
+  `file:` and `ftp:`.
 - `terminal` names the iTerm2 branch session variable `user.RAULMORACODE_BRANCH` so the
   AppleScript getter/setter use a valid user-defined variable and branch-tagged sessions
   work instead of throwing AppleScript errors.
