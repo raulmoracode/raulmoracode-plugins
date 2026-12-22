@@ -15,12 +15,17 @@ back to Terminal, from the session sidebar header with one click.
 - Searches iTerm2 windows, tabs and sessions for a matching session `path` variable before
   creating a window. When it creates one, it uses the default profile through AppleScript
   (`osascript`) and writes `cd <quoted path>` into the new session; falls back to
-  `open -a Terminal <path>` when iTerm2 is missing, rejects or fails. Both run through
-  `Process.RunAsync` with argument arrays and a 10-second timeout.
-- Shows an error toast when the folder cannot be resolved or both launches fail.
+  `open -a Terminal <path>` only when the iTerm2 command returns a non-ok result. Both run
+  through `Process.RunAsync` with argument arrays and a 10-second timeout.
+- A rejected `Process.RunAsync` call is not retried with the fallback; it is reported as
+  an error toast.
+- Shows a generic actionable error toast when the folder cannot be resolved or both
+  launches fail; raw exception messages and stderr are never shown.
 - Holds a per-session, per-directory busy guard so repeated clicks do not launch several
   windows; the button is disabled while a launch is in flight and the guard is always
-  released.
+  released, including after disposal.
+- Ignores late results after the plugin is disposed: it stops updating the button and
+  skips error toasts once `ctx.Disposing` fires.
 
 macOS with iTerm2 preferred and Terminal.app as fallback. There is no Linux or Windows
 support. Only absolute POSIX paths starting with `/` are accepted; Windows drive paths and
@@ -38,7 +43,7 @@ id `raulmoracode-terminal`, the `process` capability and `os = ["macos"]`. `plug
 declares only `process` as a capability and restricts the plugin to macOS; the button uses
 the local `icons/terminal.svg` icon and semantic theme tokens.
 The GUI code avoids Node built-ins and `Intl` and stays self-contained in the plugin
-folder. Path resolution, launch arguments and error formatting are pure functions in
+folder. Path resolution, launch step ordering and error formatting are pure functions in
 `src/logic.ts`, unit tested in `test/logic.test.ts`.
 
 ## Install

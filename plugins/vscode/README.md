@@ -10,13 +10,18 @@ Code from the session sidebar header with one click.
   intermediate panel or menu.
 - Clicking it opens the session folder in Visual Studio Code on macOS.
 - Prefers the `code` CLI through `Process.RunAsync` and falls back to
-  `open -a "Visual Studio Code" <path>` when the CLI is missing, rejects or fails,
-  passing arguments in an array.
-- Shows an error toast when the folder cannot be resolved, including a relative session
-  directory or a non-POSIX path, or the launch fails. Only absolute POSIX paths starting
-  with `/` are accepted; Windows drive paths and UNC paths are rejected.
+  `open -a "Visual Studio Code" <path>` when the CLI is missing or returns a non-ok
+  result, passing arguments in an array. A rejected `Process.RunAsync` call is reported as
+  an error toast instead of trying the fallback.
+- Shows a generic actionable error toast when the folder cannot be resolved, including a
+  relative session directory or a non-POSIX path, or the launch fails; raw exception
+  messages and stderr are never shown. Only absolute POSIX paths starting with `/` are
+  accepted; Windows drive paths and UNC paths are rejected.
 - Holds a per-session busy guard so repeated clicks do not launch several windows; the
-  button is disabled while a launch is in flight and the guard is always released.
+  button is disabled while a launch is in flight and the guard is always released,
+  including after disposal.
+- Ignores late results after the plugin is disposed: it stops updating the button and
+  skips error toasts once `ctx.Disposing` fires.
 
 macOS and Visual Studio Code only. There is no Zed, Cursor, Linux or WSL support.
 
@@ -32,8 +37,8 @@ id `raulmoracode-vscode`, the `process` capability and `os = ["macos"]`. `plugin
 declares only `process` as a capability and restricts the plugin to macOS; the button uses
 the local `icons/vscode.svg` icon and semantic theme tokens. The
 GUI code avoids Node built-ins and `Intl` and stays self-contained in the plugin folder.
-Path resolution and error formatting are pure functions in `src/logic.ts`, unit tested in
-`test/logic.test.ts`.
+Path resolution, launch step ordering and error formatting are pure functions in
+`src/logic.ts`, unit tested in `test/logic.test.ts`.
 
 ## Install
 

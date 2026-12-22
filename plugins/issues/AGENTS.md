@@ -22,10 +22,17 @@ and opens the project's issues page.
 - Keep only `process` as a capability; run `git`/`gh` only through `Process.RunAsync` with
   argument arrays, and open links with `System.OpenExternal`.
 - Resolve the repository from the session directory, never from the process cwd; fall back
-  from `git remote get-url origin` to `gh repo view --json url`.
+  from `git remote get-url origin` to `gh repo view --json url` only when `git` returns a
+  non-ok result or an unusable remote. A rejected `Process.RunAsync` call propagates to
+  the generic error toast instead of reporting "No web remote found".
+- Map failures to a short generic actionable user message (`formatError`); never include
+  raw exception messages or stderr text in toasts.
 - Open the project issues page by appending `/issues` to the normalized repository URL;
   reject missing, credential-bearing, Windows drive-path or invalid URLs and show a toast.
-- Keep a per-session/per-directory busy guard so a double click cannot start two launches.
+- Keep a per-session/per-directory busy guard so a double click cannot start two launches;
+  always release it in `finally`.
+- Track disposal through `ctx.Disposing.Connect`: after disposal, do not fire the change
+  signal, show toasts or open URLs, but still release the busy guard in `finally`.
 - Use semantic theme tokens and the local `icons/issue.svg` icon.
 - Never log URLs, prompts, file content or credentials.
 
@@ -38,5 +45,6 @@ pnpm build
 opencode plugin list
 ```
 
-`test/logic.test.ts` covers the pure helpers. The rendered button and actual browser
-launch are manual checks with OpenCode Desktop.
+`test/logic.test.ts` covers the pure helpers, including repository lookup fallback order,
+rejection propagation, busy labels and generic error text. The rendered button and actual
+browser launch are manual checks with OpenCode Desktop.

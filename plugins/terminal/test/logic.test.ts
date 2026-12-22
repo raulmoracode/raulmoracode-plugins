@@ -1,16 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
+  buttonHelp,
   formatError,
   ITERM_SCRIPT,
   iTermLaunchArgs,
   LABEL,
+  LABEL_BUSY,
+  launchSteps,
+  launchWithFallback,
   resolveTargetPath,
   terminalLaunchArgs,
 } from "../src/logic";
 
 describe("terminal helpers", () => {
-  it("exports the button label", () => {
+  it("exports the button label and busy help", () => {
     expect(LABEL).toBe("Open in Terminal");
+    expect(LABEL_BUSY).toBe("Opening…");
+    expect(buttonHelp(false)).toBe("Open in Terminal");
+    expect(buttonHelp(true)).toBe("Opening…");
   });
 
   it("resolves absolute session directories", () => {
@@ -53,10 +60,60 @@ describe("terminal helpers", () => {
     ]);
   });
 
-  it("formats errors with the Terminal prefix and fallback", () => {
-    expect(formatError(new Error("boom"))).toBe("Terminal: boom");
-    expect(formatError("  failed  ")).toBe("Terminal: failed");
-    expect(formatError("")).toBe("Terminal: could not open the session folder");
-    expect(formatError(undefined)).toBe("Terminal: could not open the session folder");
+  it("orders the iTerm2 launch before the Terminal fallback", () => {
+    expect(launchSteps("/Users/raul/project")).toEqual([
+      { program: "osascript", args: iTermLaunchArgs("/Users/raul/project") },
+      { program: "open", args: terminalLaunchArgs("/Users/raul/project") },
+    ]);
+  });
+
+  it("stops at the first successful launch step", async () => {
+    const calls: string[] = [];
+    const launched = await launchWithFallback("/Users/raul/project", async (step) => {
+      calls.push(step.program);
+      return { ok: true };
+    });
+
+    expect(launched).toBe(true);
+    expect(calls).toEqual(["osascript"]);
+  });
+
+  it("falls back only after a non-ok result", async () => {
+    const calls: string[] = [];
+    const launched = await launchWithFallback("/Users/raul/project", async (step) => {
+      calls.push(step.program);
+      return { ok: step.program === "open" };
+    });
+
+    expect(launched).toBe(true);
+    expect(calls).toEqual(["osascript", "open"]);
+  });
+
+  it("reports failure when every step returns non-ok", async () => {
+    const launched = await launchWithFallback("/Users/raul/project", async () => ({ ok: false }));
+
+    expect(launched).toBe(false);
+  });
+
+  it("propagates a rejected launch without trying the fallback", async () => {
+    const calls: string[] = [];
+    await expect(
+      launchWithFallback("/Users/raul/project", async (step) => {
+        calls.push(step.program);
+        throw new Error("osascript failed");
+      }),
+    ).rejects.toThrow("osascript failed");
+
+    expect(calls).toEqual(["osascript"]);
+  });
+
+  it("maps errors to a generic actionable message without raw details", () => {
+    const message = formatError(new Error("boom: /secret/path stderr"));
+    expect(message).toBe(
+      "Terminal: could not open the session folder. Check that iTerm2 or Terminal is available.",
+    );
+    expect(message).not.toContain("boom");
+    expect(formatError("failed")).toBe(message);
+    expect(formatError(undefined)).toBe(message);
   });
 });

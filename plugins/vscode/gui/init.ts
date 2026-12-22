@@ -1,6 +1,12 @@
 import plugin from "@opencode/plugin";
 import ui from "@opencode/ui";
-import { formatError, LABEL, resolveTargetPath } from "../src/logic.ts";
+import {
+  buttonHelp,
+  formatError,
+  LABEL,
+  launchWithFallback,
+  resolveTargetPath,
+} from "../src/logic.ts";
 
 const COMMAND_TIMEOUT_SECONDS = 10;
 
@@ -9,52 +15,38 @@ export default plugin.defineWindow((ctx) => {
   const Toast = ctx.GetService("Toast");
   const changed = ctx.CreateSignal();
   const busy = new Set<string>();
+  let disposed = false;
 
-  async function run(program: string, args: readonly string[]) {
-    try {
-      return await Process.RunAsync({
-        program,
-        args,
-        timeout: COMMAND_TIMEOUT_SECONDS,
-      });
-    } catch {
-      return null;
-    }
-  }
+  ctx.Disposing.Connect(() => {
+    disposed = true;
+  });
 
-  function resultMessage(result: GuiProcessResult | null) {
-    if (!result) {
-      return "";
+  function notify() {
+    if (!disposed) {
+      changed.Fire();
     }
-    const error = typeof result.error === "string" ? result.error.trim() : "";
-    if (error) {
-      return error;
-    }
-    return typeof result.stderr === "string" ? result.stderr.trim() : "";
   }
 
   async function launch(targetPath: string) {
-    const cli = await run("code", [targetPath]);
-    if (cli?.ok) {
-      return;
-    }
-
-    const app = await run("open", ["-a", "Visual Studio Code", targetPath]);
-    if (app?.ok) {
-      return;
-    }
-    throw new Error(
-      resultMessage(app) || resultMessage(cli) || "could not launch Visual Studio Code",
+    const launched = await launchWithFallback(targetPath, (step) =>
+      Process.RunAsync({
+        program: step.program,
+        args: step.args,
+        timeout: COMMAND_TIMEOUT_SECONDS,
+      }),
     );
+    if (!launched) {
+      throw new Error("could not launch Visual Studio Code");
+    }
   }
 
   async function openInVSCode(targetKey: string, directory: string) {
-    if (busy.has(targetKey)) {
+    if (disposed || busy.has(targetKey)) {
       return;
     }
 
     busy.add(targetKey);
-    changed.Fire();
+    notify();
 
     try {
       const targetPath = resolveTargetPath(directory);
@@ -63,14 +55,16 @@ export default plugin.defineWindow((ctx) => {
       }
       await launch(targetPath);
     } catch (error) {
-      Toast.Show({
-        title: "VS Code",
-        description: formatError(error),
-        variant: "error",
-      });
+      if (!disposed) {
+        Toast.Show({
+          title: "VS Code",
+          description: formatError(error),
+          variant: "error",
+        });
+      }
     } finally {
       busy.delete(targetKey);
-      changed.Fire();
+      notify();
     }
   }
 
@@ -91,7 +85,7 @@ export default plugin.defineWindow((ctx) => {
         ui.iconButton({
           icon: "vscode",
           label: LABEL,
-          help: isBusy ? "Opening…" : LABEL,
+          help: buttonHelp(isBusy),
           variant: "ghost",
           size: "small",
           disabled: isBusy,

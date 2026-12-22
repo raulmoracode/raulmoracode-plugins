@@ -30,11 +30,15 @@ on macOS.
   when the folder cannot be resolved.
 - Launch through `Process.RunAsync` with argument arrays and a bounded timeout (10
   seconds); never build a shell string. Try the `code` CLI first and fall back to
-  `open -a "Visual Studio Code" <path>` when the CLI rejects or fails. A rejected or
-  failed `code` launch must still try the fallback, and missing output fields must not
-  throw.
+  `open -a "Visual Studio Code" <path>` only when the CLI result is non-ok. A rejected
+  `Process.RunAsync` call propagates to the error toast without trying the fallback, and
+  missing output fields must not throw.
+- Map failures to a short generic actionable user message (`formatError`); never include
+  raw exception messages or stderr text in toasts.
 - Keep a per-session busy guard so a double click cannot start two launches; disable the
   button while launching and always release the guard in `finally`.
+- Track disposal through `ctx.Disposing.Connect`: after disposal, do not fire the change
+  signal or show toasts, but still release the busy guard in `finally`.
 - Keep the scope to macOS and Visual Studio Code. No Zed, Cursor, Linux or WSL paths.
 - Use semantic theme tokens and the local icon; never hardcode colors.
 - Do not log paths, prompts, file content or credentials.
@@ -51,7 +55,8 @@ opencode plugin list
 ```
 
 The rendered button and the actual VS Code launch are manual checks with OpenCode Desktop.
-`test/logic.test.ts` covers the pure helpers.
+`test/logic.test.ts` covers the pure helpers, including launch step ordering, fallback
+behavior, rejection propagation, busy labels and generic error text.
 
 ## Change guidance
 

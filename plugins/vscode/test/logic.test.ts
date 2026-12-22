@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatError, LABEL, resolveTargetPath } from "../src/logic";
+import {
+  buttonHelp,
+  formatError,
+  LABEL,
+  LABEL_BUSY,
+  launchSteps,
+  launchWithFallback,
+  resolveTargetPath,
+} from "../src/logic";
 
 describe("resolveTargetPath", () => {
   it("keeps an absolute POSIX path", () => {
@@ -19,21 +27,73 @@ describe("resolveTargetPath", () => {
   });
 });
 
-describe("formatError", () => {
-  it("prefixes the error message", () => {
-    expect(formatError(new Error("boom"))).toBe("VS Code: boom");
-    expect(formatError("boom")).toBe("VS Code: boom");
+describe("launch steps", () => {
+  it("orders the code CLI before the application fallback", () => {
+    expect(launchSteps("/Users/me/project")).toEqual([
+      { program: "code", args: ["/Users/me/project"] },
+      { program: "open", args: ["-a", "Visual Studio Code", "/Users/me/project"] },
+    ]);
   });
 
-  it("falls back for empty or unknown errors", () => {
-    expect(formatError(undefined)).toBe("VS Code: could not open the session folder");
-    expect(formatError("   ")).toBe("VS Code: could not open the session folder");
-    expect(formatError({})).toBe("VS Code: could not open the session folder");
+  it("stops at the first successful launch step", async () => {
+    const calls: string[] = [];
+    const launched = await launchWithFallback("/Users/me/project", async (step) => {
+      calls.push(step.program);
+      return { ok: true };
+    });
+
+    expect(launched).toBe(true);
+    expect(calls).toEqual(["code"]);
+  });
+
+  it("falls back only after a non-ok result", async () => {
+    const calls: string[] = [];
+    const launched = await launchWithFallback("/Users/me/project", async (step) => {
+      calls.push(step.program);
+      return { ok: step.program === "open" };
+    });
+
+    expect(launched).toBe(true);
+    expect(calls).toEqual(["code", "open"]);
+  });
+
+  it("reports failure when every step returns non-ok", async () => {
+    const launched = await launchWithFallback("/Users/me/project", async () => ({ ok: false }));
+
+    expect(launched).toBe(false);
+  });
+
+  it("propagates a rejected launch without trying the fallback", async () => {
+    const calls: string[] = [];
+    await expect(
+      launchWithFallback("/Users/me/project", async (step) => {
+        calls.push(step.program);
+        throw new Error("code failed");
+      }),
+    ).rejects.toThrow("code failed");
+
+    expect(calls).toEqual(["code"]);
+  });
+});
+
+describe("formatError", () => {
+  it("maps errors to a generic actionable message without raw details", () => {
+    const message = formatError(new Error("boom: /secret/path stderr"));
+    expect(message).toBe(
+      "VS Code: could not open the session folder. Check that Visual Studio Code is installed.",
+    );
+    expect(message).not.toContain("boom");
+    expect(formatError("boom")).toBe(message);
+    expect(formatError(undefined)).toBe(message);
+    expect(formatError({})).toBe(message);
   });
 });
 
 describe("label", () => {
-  it("renders the action label", () => {
+  it("renders the action label and busy help", () => {
     expect(LABEL).toBe("Open in VS Code");
+    expect(LABEL_BUSY).toBe("Opening…");
+    expect(buttonHelp(false)).toBe("Open in VS Code");
+    expect(buttonHelp(true)).toBe("Opening…");
   });
 });

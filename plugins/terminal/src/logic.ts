@@ -1,4 +1,5 @@
 export const LABEL = "Open in Terminal";
+export const LABEL_BUSY = "Opening…";
 export const ITERM_SCRIPT = [
   "on run argv",
   "  set targetPath to item 1 of argv",
@@ -35,6 +36,13 @@ export const ITERM_SCRIPT = [
   "end run",
 ].join("\n");
 
+export interface LaunchStep {
+  readonly program: string;
+  readonly args: readonly string[];
+}
+
+export type LaunchRunner = (step: LaunchStep) => Promise<{ readonly ok: boolean }>;
+
 function isAbsolutePath(value: string): boolean {
   return value.startsWith("/");
 }
@@ -52,7 +60,10 @@ export function resolveTargetPath(directory: unknown): string | undefined {
   return trimmed && isAbsolutePath(trimmed) ? trimmed : undefined;
 }
 
-/** Arguments for `osascript` opening a new iTerm2 window at the target path. */
+/**
+ * Arguments for `osascript` focusing an existing iTerm2 session at the target
+ * path, or opening a new iTerm2 window when none matches.
+ */
 export function iTermLaunchArgs(targetPath: string): string[] {
   return ["-e", ITERM_SCRIPT, targetPath];
 }
@@ -62,9 +73,32 @@ export function terminalLaunchArgs(targetPath: string): string[] {
   return ["-a", "Terminal", targetPath];
 }
 
-export function formatError(error: unknown): string {
-  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
-  const trimmed = message.trim();
+/** Launch steps in fallback order: iTerm2 via AppleScript, then macOS Terminal. */
+export function launchSteps(targetPath: string): readonly LaunchStep[] {
+  return [
+    { program: "osascript", args: iTermLaunchArgs(targetPath) },
+    { program: "open", args: terminalLaunchArgs(targetPath) },
+  ];
+}
 
-  return trimmed ? `Terminal: ${trimmed}` : "Terminal: could not open the session folder";
+/**
+ * Runs the launch steps in order until one succeeds. A rejected step propagates
+ * instead of triggering the fallback, which is reserved for non-ok results.
+ */
+export async function launchWithFallback(targetPath: string, run: LaunchRunner): Promise<boolean> {
+  for (const step of launchSteps(targetPath)) {
+    const result = await run(step);
+    if (result.ok) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function buttonHelp(isBusy: boolean): string {
+  return isBusy ? LABEL_BUSY : LABEL;
+}
+
+export function formatError(_error?: unknown): string {
+  return "Terminal: could not open the session folder. Check that iTerm2 or Terminal is available.";
 }

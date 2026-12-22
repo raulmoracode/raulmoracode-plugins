@@ -49,7 +49,9 @@ Other links use the `arrow-up-right` icon.
 - `url` is required and must be an absolute `http:` or `https:` URL. Credentials in the
   URL are rejected.
 - Invalid entries and duplicate URLs are dropped, and at most 10 links are rendered.
-  Discarded entries are described in a Desktop warning toast at plugin load.
+  `inspectLinks` describes every discarded entry and the GUI reports them in a Desktop
+  warning toast at plugin load, showing the first three messages plus a count when more
+  are discarded.
 - An explicit `"links": []` hides the buttons; an absent option keeps the defaults.
 - Because `links` is a Desktop GUI-only plugin, the server `/doctor` command cannot read
   its options; the Desktop toast is the visible diagnostic for discarded entries.
@@ -60,8 +62,9 @@ The package exports `./gui-experimental` (`plugin.toml`, entry `gui/init.ts`) wi
 id `raulmoracode-links`; `plugin.toml` declares no capabilities. Default links use the
 local `icons/book.svg`, `icons/opencode.svg` and `icons/person.svg` marks; other links
 use `arrow-up-right`. The GUI code avoids Node built-ins and `Intl` and stays self-contained
-in the plugin folder. URL validation, `options.links` normalization and error formatting
-are pure functions in `src/logic.ts`, unit tested in `test/logic.test.ts`.
+in the plugin folder. URL validation, `options.links` inspection, diagnostic summary,
+default icon lookup and error formatting are pure functions in `src/logic.ts`, unit
+tested in `test/logic.test.ts`.
 
 ## Install
 

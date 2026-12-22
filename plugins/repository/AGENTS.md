@@ -30,13 +30,21 @@ contains the current session folder.
   strips the userinfo component.
 - Strip the `.git` suffix and trailing slashes; a remote without an owner and repository
   segment is not a web remote.
-- Fall back to `gh repo view --json url` only when the remote cannot be parsed.
+- Fall back to `gh repo view --json url` only when the remote cannot be parsed or
+  `git` returns a non-ok result. A rejected `Process.RunAsync` call propagates to the
+  generic error toast instead of reporting "No web remote found".
+- Map failures to a short generic actionable user message (`formatError`); never include
+  raw exception messages or stderr text in toasts.
 - Run `git`/`gh` through `Process.RunAsync` with argument arrays and a bounded timeout
   (8 seconds); never build a shell string. Show a toast when no web remote is found.
 - Open the validated web URL with `System.OpenExternal`; show an error toast if opening
   fails.
 - Keep a per-session, per-directory busy guard so a double click cannot start two
   launches; disable the button while launching and always release the guard in `finally`.
+- Track disposal through `ctx.Disposing.Connect`: after disposal, do not fire the change
+  signal, show toasts or open URLs, but still release the busy guard in `finally`.
+- Keep the action label and busy help in `src/logic.ts` (`LABEL`, `LABEL_BUSY` and
+  `buttonHelp`); never inline them in the GUI.
 - Use semantic theme tokens and the local repository icon in `icons/github.svg`; never
   hardcode colors.
 - Never log URLs, prompts, file content or credentials.
@@ -52,9 +60,9 @@ pnpm build
 opencode plugin list
 ```
 
-`test/logic.test.ts` covers the remote parser, the `gh` fallback and error formatting.
-The rendered button and the actual browser launch are manual checks with OpenCode
-Desktop.
+`test/logic.test.ts` covers the remote parser, the `gh` fallback order, rejection
+propagation, labels, busy help and generic error formatting. The rendered button and the
+actual browser launch are manual checks with OpenCode Desktop.
 
 ## Change guidance
 

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  buttonHelp,
   formatError,
   issuesUrl,
   LABEL,
   LABEL_BUSY,
   parseGhRepoUrl,
   parseRemoteUrl,
+  resolveRepositoryUrl,
 } from "../src/logic";
 
 describe("parseRemoteUrl", () => {
@@ -75,6 +77,78 @@ describe("parseGhRepoUrl", () => {
   });
 });
 
+describe("resolveRepositoryUrl", () => {
+  it("uses the git origin without calling gh when it parses", async () => {
+    const calls: string[] = [];
+    const url = await resolveRepositoryUrl("/repo", async (program) => {
+      calls.push(program);
+      return { ok: true, stdout: "git@github.com:owner/repo.git\n" };
+    });
+
+    expect(url).toBe("https://github.com/owner/repo");
+    expect(calls).toEqual(["git"]);
+  });
+
+  it("falls back to gh when git returns non-ok", async () => {
+    const calls: string[] = [];
+    const url = await resolveRepositoryUrl("/repo", async (program) => {
+      calls.push(program);
+      return program === "git"
+        ? { ok: false, stdout: "" }
+        : { ok: true, stdout: '{"url":"https://github.com/owner/repo"}' };
+    });
+
+    expect(url).toBe("https://github.com/owner/repo");
+    expect(calls).toEqual(["git", "gh"]);
+  });
+
+  it("falls back to gh when the git remote does not parse", async () => {
+    const calls: string[] = [];
+    const url = await resolveRepositoryUrl("/repo", async (program) => {
+      calls.push(program);
+      return program === "git"
+        ? { ok: true, stdout: "/Users/me/local" }
+        : { ok: true, stdout: '{"url":"https://github.com/owner/repo"}' };
+    });
+
+    expect(url).toBe("https://github.com/owner/repo");
+    expect(calls).toEqual(["git", "gh"]);
+  });
+
+  it("returns null when both lookups return non-ok or unparsable output", async () => {
+    const url = await resolveRepositoryUrl("/repo", async (program) =>
+      program === "git"
+        ? { ok: false, stdout: "" }
+        : { ok: true, stdout: '{"url":"file:///repo"}' },
+    );
+
+    expect(url).toBeNull();
+  });
+
+  it("propagates a git rejection without calling gh", async () => {
+    const calls: string[] = [];
+    await expect(
+      resolveRepositoryUrl("/repo", async (program) => {
+        calls.push(program);
+        throw new Error("git failed");
+      }),
+    ).rejects.toThrow("git failed");
+
+    expect(calls).toEqual(["git"]);
+  });
+
+  it("propagates a gh rejection", async () => {
+    await expect(
+      resolveRepositoryUrl("/repo", async (program) => {
+        if (program === "git") {
+          return { ok: false, stdout: "" };
+        }
+        throw new Error("gh failed");
+      }),
+    ).rejects.toThrow("gh failed");
+  });
+});
+
 describe("issuesUrl", () => {
   it("appends the issues page to a repository URL", () => {
     expect(issuesUrl("https://github.com/owner/repo")).toBe("https://github.com/owner/repo/issues");
@@ -97,15 +171,21 @@ describe("issuesUrl", () => {
 });
 
 describe("labels and errors", () => {
-  it("renders the action labels", () => {
+  it("renders the action labels and busy help", () => {
     expect(LABEL).toBe("Open issues");
     expect(LABEL_BUSY).toBe("Opening…");
+    expect(buttonHelp(false)).toBe("Open issues");
+    expect(buttonHelp(true)).toBe("Opening…");
   });
 
-  it("prefixes error messages", () => {
-    expect(formatError(new Error("boom"))).toBe("Issues: boom");
-    expect(formatError("boom")).toBe("Issues: boom");
-    expect(formatError(undefined)).toBe("Issues: could not open the page");
-    expect(formatError("   ")).toBe("Issues: could not open the page");
+  it("maps errors to a generic actionable message without raw details", () => {
+    const message = formatError(new Error("boom: /secret/path stderr"));
+    expect(message).toBe(
+      "Issues: could not open the issues page. Check that the folder has a web remote and that git or gh is available.",
+    );
+    expect(message).not.toContain("boom");
+    expect(formatError("boom")).toBe(message);
+    expect(formatError(undefined)).toBe(message);
+    expect(formatError("   ")).toBe(message);
   });
 });

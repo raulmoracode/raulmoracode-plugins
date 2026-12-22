@@ -36,10 +36,15 @@ Terminal.
   profile via AppleScript `osascript` and send `cd <quoted path>` with `write text` and
   `quoted form of`. When iTerm was not running or had no windows, reuse the fresh default
   window created by launch/activate instead of opening a second window. Fall back to
-  `open -a Terminal <path>` when iTerm2 is missing, rejects or fails; show an error toast
-  when both launches fail. Missing output fields must not throw.
+  `open -a Terminal <path>` only when the iTerm2 result is non-ok; a rejected
+  `Process.RunAsync` call propagates to the error toast without trying the fallback. Show
+  an error toast when both launches fail. Missing output fields must not throw.
+- Map failures to a short generic actionable user message (`formatError`); never include
+  raw exception messages or stderr text in toasts.
 - Keep a per-session, per-directory busy guard so a double click cannot start two
   launches; disable the button while launching and always release the guard in `finally`.
+- Track disposal through `ctx.Disposing.Connect`: after disposal, do not fire the change
+  signal or show toasts, but still release the busy guard in `finally`.
 - Keep the scope to macOS, iTerm2 and Terminal.app. No Linux or Windows paths.
 - Use semantic theme tokens and the local icon; never hardcode colors.
 - Do not log paths, prompts, file content or credentials.
@@ -56,7 +61,8 @@ opencode plugin list
 ```
 
 The rendered button and the actual iTerm2/Terminal launch are manual checks with
-OpenCode Desktop. `test/logic.test.ts` covers the pure helpers.
+OpenCode Desktop. `test/logic.test.ts` covers the pure helpers, including launch step
+ordering, fallback behavior, rejection propagation, busy labels and generic error text.
 
 ## Change guidance
 
