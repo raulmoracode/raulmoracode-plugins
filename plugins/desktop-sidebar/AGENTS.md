@@ -86,9 +86,15 @@ without extra clicks.
   missing/null branch and repository data as well as failed and routed directories, the
   PR and the cards, queues loads instead of dropping refreshes, ignores stale results
   from older refreshes, and preserves cached values while refreshing so transient failures
-  keep known-good values. Clear branch-scoped cached pull request and issue data only
+  keep known-good values. Every GitHub refresh re-reads the current branch instead of
+  trusting a cached branch string, so an external branch switch or merge clears the old
+  branch's cached PR/issue data; branch refresh finishes before the cards load so a branch
+  change cannot discard the card refresh through an epoch bump. Clear branch-scoped cached
+  pull request and issue data only
   when the branch actually changes, and prune issue cache entries when the repository or
-  branch changes. Clicking a same-repository card
+  branch changes. Read the `vcs.branch.updated` directory from `event.location.directory`
+  first and fall back to the other location fields or all known directories only when
+  absent. Clicking a same-repository card
   whose branch is already current still refreshes its data; cross-repository (fork) cards
   always run `gh pr checkout`.
 - Keep skills state per session, reset by turn/user message (return unchanged when there

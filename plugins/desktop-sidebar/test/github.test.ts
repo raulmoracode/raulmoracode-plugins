@@ -92,9 +92,24 @@ function fakeGitHub(
   overrides: FakeGitHubOverrides = {},
 ) {
   const epochs = new Map<string, number>();
-  return createGitHub({
+  const handlers = new Map<string, ((event: unknown) => void)[]>();
+  const cardLoads: {
+    readonly directory: string;
+    readonly force: boolean | undefined;
+    readonly branch: string | null | undefined;
+  }[] = [];
+  const calls: string[] = [];
+  let controller: ReturnType<typeof createGitHub> | undefined;
+  const created = createGitHub({
     Server: {
-      OnEvent: () => ({ Connect: () => ({ Disconnect() {} }) }),
+      OnEvent: (name: string) => ({
+        Connect: (handler: (event: unknown) => void) => {
+          const list = handlers.get(name) ?? [];
+          list.push(handler);
+          handlers.set(name, list);
+          return { Disconnect() {} };
+        },
+      }),
       EncodeUri: (value: string) => value,
       Resource: () => ({}),
     } as unknown as GuiServices["Server"],
@@ -110,8 +125,12 @@ function fakeGitHub(
     },
     System: overrides.System ?? { OpenExternal: () => {} },
     Toast: overrides.Toast ?? { Show: () => {} },
-    run: async (program, args) => respond(program, args),
-    subscribe: () => ({ Disconnect() {} }),
+    run: async (program, args, directory) => {
+      calls.push(`${directory}:${program}:${args[0] ?? ""}`);
+      return respond(program, args);
+    },
+    subscribe: <Event>(signal: GuiEventSignal<Event>, handler: (event: Event) => void) =>
+      signal.Connect(handler),
     isDisposed: () => false,
     notify: () => {},
     epochFor: (directory) => epochs.get(directory) ?? 0,
@@ -121,17 +140,43 @@ function fakeGitHub(
       return next;
     },
     cards: {
-      load: async () => {},
+      load: async (directory, force) => {
+        calls.push(`${directory}:cards:load`);
+        cardLoads.push({
+          directory,
+          force,
+          branch: controller?.branchFor(directory),
+        });
+      },
       check: () => {},
       renderSection: () => ({ kind: "col", children: [] }) as unknown as GuiNode,
     },
   });
+  controller = created;
+
+  function emit(name: string, event: unknown) {
+    for (const handler of handlers.get(name) ?? []) {
+      handler(event);
+    }
+  }
+
+  return Object.assign(created, { handlers, cardLoads, calls, emit });
 }
 
 async function flushMicrotasks(turns = 5) {
   for (let index = 0; index < turns; index++) {
     await Promise.resolve();
   }
+}
+
+async function waitFor(predicate: () => boolean, turns = 500) {
+  for (let index = 0; index < turns; index++) {
+    if (predicate()) {
+      return;
+    }
+    await Promise.resolve();
+  }
+  throw new Error("condition was not met");
 }
 
 function findButton(node: MockNode, text: string): MockNode | undefined {
@@ -608,6 +653,160 @@ describe("branch helpers", () => {
     const back = renderSection(github, "/repo");
     expect(rowValue(back, "Issue")).toBe("#1 (unknown)");
     expect(collectTexts(back)).not.toContain("First issue");
+  });
+
+  it("refreshes the current branch instead of trusting a cached branch", async () => {
+    let branch = "fix/258-align-plugin-contracts";
+    let branchReads = 0;
+    const github = fakeGitHub((program, args) => {
+      if (program === "git" && args[0] === "branch") {
+        branchReads += 1;
+        return { ok: true, stdout: `${branch}\n` };
+      }
+      if (program === "git" && args[0] === "remote") {
+        return { ok: true, stdout: "https://github.com/owner/repo.git" };
+      }
+      if (program === "gh" && args[0] === "pr") {
+        const first = branch === "fix/258-align-plugin-contracts";
+        return {
+          ok: true,
+          stdout: JSON.stringify([
+            {
+              url: `https://github.com/owner/repo/pull/${first ? 258 : 300}`,
+              state: "OPEN",
+              title: first ? "Align plugin contracts" : "Next sidebar change",
+              baseRefName: "main",
+              headRefName: branch,
+            },
+          ]),
+        };
+      }
+      if (program === "gh" && args[0] === "api") {
+        return { ok: true, stdout: '{"ahead_by":1,"behind_by":0}' };
+      }
+      if (program === "gh" && args[0] === "issue") {
+        return { ok: true, stdout: JSON.stringify({ state: "OPEN", title: "", labels: [] }) };
+      }
+      return { ok: true, stdout: "" };
+    });
+
+    await github.refreshDirectory("/repo");
+    const initial = renderSection(github, "/repo");
+    expect(rowValue(initial, "Branch")).toBe("fix/258-align-plugin-contracts");
+    expect(rowValue(initial, "Pull request")).toBe("#258 (open)");
+    expect(collectTexts(initial)).toContain("Align plugin contracts");
+
+    const readsBefore = branchReads;
+    branch = "feat/300-next-sidebar";
+    await github.refreshGitHub("/repo");
+
+    expect(branchReads).toBeGreaterThan(readsBefore);
+    const refreshed = renderSection(github, "/repo");
+    expect(rowValue(refreshed, "Branch")).toBe("feat/300-next-sidebar");
+    expect(rowValue(refreshed, "Pull request")).toBe("#300 (open)");
+    expect(collectTexts(refreshed)).toContain("Next sidebar change");
+    expect(collectTexts(refreshed)).not.toContain("Align plugin contracts");
+  });
+
+  it("shows the new branch after a merged pull request hid the GitHub section", async () => {
+    let branch = "fix/258-align-plugin-contracts";
+    let merged = true;
+    const github = fakeGitHub((program, args) => {
+      if (program === "git" && args[0] === "branch") {
+        return { ok: true, stdout: `${branch}\n` };
+      }
+      if (program === "git" && args[0] === "remote") {
+        return { ok: true, stdout: "https://github.com/owner/repo.git" };
+      }
+      if (program === "gh" && args[0] === "pr") {
+        return {
+          ok: true,
+          stdout: JSON.stringify([
+            merged
+              ? {
+                  url: "https://github.com/owner/repo/pull/258",
+                  state: "MERGED",
+                  title: "Merged change",
+                  baseRefName: "main",
+                  headRefName: branch,
+                }
+              : {
+                  url: "https://github.com/owner/repo/pull/301",
+                  state: "OPEN",
+                  title: "Fresh branch change",
+                  baseRefName: "main",
+                  headRefName: branch,
+                },
+          ]),
+        };
+      }
+      if (program === "gh" && args[0] === "api") {
+        return { ok: true, stdout: '{"ahead_by":1,"behind_by":0}' };
+      }
+      if (program === "gh" && args[0] === "issue") {
+        return { ok: true, stdout: JSON.stringify({ state: "OPEN", title: "", labels: [] }) };
+      }
+      return { ok: true, stdout: "" };
+    });
+
+    await github.refreshDirectory("/repo");
+    expect(github.renderSection("/repo").nodes).toEqual([]);
+
+    branch = "feat/301-fresh";
+    merged = false;
+    await github.refreshGitHub("/repo");
+
+    const refreshed = renderSection(github, "/repo");
+    expect(rowValue(refreshed, "Branch")).toBe("feat/301-fresh");
+    expect(rowValue(refreshed, "Pull request")).toBe("#301 (open)");
+    expect(collectTexts(refreshed)).toContain("Fresh branch change");
+    expect(collectTexts(refreshed)).not.toContain("Merged change");
+  });
+
+  it("refreshes the branch before loading pull request cards", async () => {
+    let branch = "feat/1-sidebar";
+    const github = fakeGitHub((program, args) => githubResponse(program, args, branch));
+    await github.refreshDirectory("/repo");
+    branch = "feat/2-other";
+    github.calls.length = 0;
+    github.cardLoads.length = 0;
+
+    await github.refreshDirectory("/repo");
+
+    const branchIndex = github.calls.indexOf("/repo:git:branch");
+    const prIndex = github.calls.indexOf("/repo:gh:pr");
+    const cardsIndex = github.calls.indexOf("/repo:cards:load");
+    expect(branchIndex).toBeGreaterThanOrEqual(0);
+    expect(prIndex).toBeGreaterThan(branchIndex);
+    expect(cardsIndex).toBeGreaterThan(prIndex);
+    expect(github.cardLoads).toEqual([{ directory: "/repo", force: true, branch: "feat/2-other" }]);
+  });
+
+  it("refreshes only the directory named by vcs.branch.updated location", async () => {
+    const github = fakeGitHub((program, args) => githubResponse(program, args, "feat/1-sidebar"));
+    await github.refreshDirectory("/repo-a");
+    await github.refreshDirectory("/repo-b");
+    github.calls.length = 0;
+    github.cardLoads.length = 0;
+
+    github.emit("vcs.branch.updated", {
+      location: { directory: "/repo-a" },
+      directory: "/repo-b",
+      data: { location: { directory: "/repo-b" } },
+    });
+    await waitFor(() => github.cardLoads.length > 0);
+    await flushMicrotasks(100);
+
+    expect(github.cardLoads.map((call) => call.directory)).toEqual(["/repo-a"]);
+    expect(github.calls.every((call) => call.startsWith("/repo-a:"))).toBe(true);
+
+    github.calls.length = 0;
+    github.cardLoads.length = 0;
+    github.emit("vcs.branch.updated", { data: { location: { directory: "/repo-b" } } });
+    await waitFor(() => github.cardLoads.length > 0);
+    await flushMicrotasks(100);
+
+    expect(github.cardLoads.map((call) => call.directory)).toEqual(["/repo-b"]);
   });
 
   it("includes failed and routed directories in knownDirectories", async () => {
