@@ -1,4 +1,5 @@
 import { Plugin } from "@opencode/plugin";
+import type { GitCommandInfo } from "../../../packages/core/src/index";
 import {
   getShellCommand,
   hasLoadedSkill,
@@ -15,6 +16,17 @@ import {
 const PLUGIN_ID = "raulmoracode.git";
 const GIT_WORKFLOW = "git-workflow";
 const GIT_SAFE = "git-safe";
+const SAFE_SUBCOMMAND = /^[A-Za-z0-9][A-Za-z0-9_-]*(?: [A-Za-z0-9][A-Za-z0-9_/-]*)*$/;
+
+function commandLabel(info: GitCommandInfo): string {
+  const subcommand = info.subcommand.trim();
+  if (!subcommand) {
+    return info.kind;
+  }
+  return SAFE_SUBCOMMAND.test(subcommand)
+    ? `${info.kind} ${subcommand}`
+    : `${info.kind} <redacted>`;
+}
 
 interface GitOptions {
   requireForReadOnly?: boolean;
@@ -61,13 +73,28 @@ export default Plugin.define({
       );
     }
 
-    registerPluginOptions(PLUGIN_ID, options, scope);
+    registerPluginOptions(
+      PLUGIN_ID,
+      {
+        requireForReadOnly,
+        requireSafeGitForDestructive,
+        remind: remindEnabled,
+      },
+      scope,
+    );
+
+    const remindInFlight = new Set<string>();
 
     async function remind(sessionID: string): Promise<void> {
-      if (!remindEnabled || hasSessionFlag(sessionID, "git.reminded")) {
+      if (
+        !remindEnabled ||
+        hasSessionFlag(sessionID, "git.reminded") ||
+        remindInFlight.has(sessionID)
+      ) {
         return;
       }
 
+      remindInFlight.add(sessionID);
       try {
         await ctx.session.instructions.entry.put({
           sessionID,
@@ -86,6 +113,8 @@ export default Plugin.define({
           error,
           scope,
         );
+      } finally {
+        remindInFlight.delete(sessionID);
       }
     }
 
@@ -109,7 +138,7 @@ export default Plugin.define({
       }
 
       for (const info of parseGitCommands(command)) {
-        const label = `${info.kind} ${info.subcommand}`.trim();
+        const label = commandLabel(info);
         const needsWorkflow = info.readOnly ? requireForReadOnly : true;
 
         if (needsWorkflow && !hasLoadedSkill(event.sessionID, GIT_WORKFLOW)) {
