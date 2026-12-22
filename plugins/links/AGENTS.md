@@ -12,14 +12,17 @@ session sidebar header (`session.panel.end`). Each click opens its URL with
 - Plugin ID: `raulmoracode-links`
 - Desktop GUI: `plugin.toml` -> `gui/init.ts`, contract `1.22`, no capabilities.
 - Package entrypoint: `plugin.toml` (`./gui-experimental`)
-- Pure helpers: `src/logic.ts`, tested in `test/logic.test.ts`.
+- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts`, tested in
+  `test/logic.test.ts`.
 
 ## Invariants
 
-- Keep the plugin self-contained in `gui/` plus pure helpers in `src/logic.ts`; do not
-  import `packages/core` or another plugin package.
+- Keep the plugin self-contained in `gui/` plus pure helpers in `src/logic.ts` and the
+  generated `src/desktop.ts`; do not import `packages/core` or another plugin package.
+- Edit shared helpers in `packages/gui-shared/src/desktop.ts` and run `pnpm sync:gui-shared`;
+  never edit the generated `src/desktop.ts` copy by hand.
 - Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/logic.ts`
-  and are unit tested.
+  and the generated `src/desktop.ts` and are unit tested.
 - Contribute one direct icon button per configured link to `session.panel.end` in slot
   order 40; never open a nested menu or dialog.
 - Accept only absolute `http:` and `https:` URLs. Reject credentials, other schemes and
@@ -32,11 +35,11 @@ session sidebar header (`session.panel.end`). Each click opens its URL with
 - An absent `links` option keeps the three defaults (Skills catalogue, OpenCode console,
   GitHub profile); an explicit empty array hides the buttons. Derive the default icon map
   from `DEFAULT_LINKS` via `linkIcon`; never duplicate default URLs in the GUI.
-- Use `System.OpenExternal` with the validated URL, await the call and catch sync or
-  rejected promises with a generic actionable error toast; do not swallow failures and
-  never include raw exception messages in toasts. Track disposal with
-  `ctx.Disposing.Connect` and suppress error toasts after disposal. No process capability
-  is needed.
+- Use the shared `openExternalSafely` helper with the validated URL; it awaits
+  `System.OpenExternal`, catches sync throws and rejected promises with a generic
+  actionable error toast, and suppresses error toasts after disposal. Do not swallow
+  failures and never include raw exception messages in toasts. Track disposal with
+  `ctx.Disposing.Connect`. No process capability is needed.
 - Use semantic theme tokens and local SVG icons: `icons/book.svg`, `icons/opencode.svg`
   and `icons/person.svg` for the default links and `arrow-up-right` for other URLs. Never
   use icon fonts or hardcoded colors.

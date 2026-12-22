@@ -1,6 +1,12 @@
 import plugin from "@opencode/plugin";
 import ui from "@opencode/ui";
-import { formatError, formatOptionDiagnostics, inspectLinks, linkIcon } from "../src/logic.ts";
+import {
+  formatError,
+  formatOptionDiagnostics,
+  inspectLinks,
+  linkIcon,
+  openExternalSafely,
+} from "../src/logic.ts";
 
 export default plugin.defineWindow((ctx) => {
   const System = ctx.GetService("System");
@@ -22,17 +28,11 @@ export default plugin.defineWindow((ctx) => {
   }
 
   async function openLink(url: string) {
-    try {
-      await System.OpenExternal(url);
-    } catch (error) {
-      if (!disposed) {
-        Toast.Show({
-          title: "Links",
-          description: formatError(error),
-          variant: "error",
-        });
-      }
-    }
+    await openExternalSafely(url, System, Toast, {
+      title: "Links",
+      describeError: formatError,
+      isDisposed: () => disposed,
+    });
   }
 
   ctx.AddSlot({

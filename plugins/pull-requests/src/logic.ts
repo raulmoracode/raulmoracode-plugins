@@ -1,6 +1,9 @@
 export {
+  ACTION_BUSY_LABEL as LABEL_BUSY,
+  buttonHelp,
   parseGhRepoUrl,
   parseRemoteUrl,
+  registerRepositoryActionSlot,
   repositoryPageUrl,
   resolveRepositoryUrl,
 } from "./desktop";
@@ -8,11 +11,6 @@ export {
 import { repositoryPageUrl } from "./desktop";
 
 export const LABEL = "Open pull requests";
-export const LABEL_BUSY = "Opening…";
-
-export function buttonHelp(isBusy: boolean): string {
-  return isBusy ? LABEL_BUSY : LABEL;
-}
 
 /** Builds the project pull requests page URL from a normalized repository URL. */
 export function pullRequestsUrl(repositoryUrl: unknown): string | null {

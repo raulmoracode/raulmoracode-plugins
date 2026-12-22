@@ -1,12 +1,15 @@
 # @raulmoracode/opencode-gui-shared
 
-Canonical source copied into the six self-contained Desktop GUI plugins that use shared
-helpers: `terminal`, `vscode`, `pull-requests`, `issues`, `repository` and
-`desktop-sidebar` (`links` has no `src/desktop.ts`).
+Canonical source copied into the seven self-contained Desktop GUI plugins that use shared
+helpers: `terminal`, `vscode`, `pull-requests`, `issues`, `repository`, `desktop-sidebar`
+and `links`.
 
 ## Rules
 
-- Keep `src/desktop.ts` pure: no Node built-ins and no `Intl`.
+- Keep `src/desktop.ts` pure: no Node built-ins, no `Intl` and no runtime imports.
+- `src/desktop.ts` owns remote parsing, timeout budgets, launch fallback, external-open
+  error handling, busy button help, target path resolution and the shared repository and
+  launch action slot helpers.
 - Edit `src/desktop.ts` and run `pnpm sync:gui-shared`; never edit a generated
   `plugins/*/src/desktop.ts` copy by hand.
 - Add a unit test under `test/` for every parser or helper change.

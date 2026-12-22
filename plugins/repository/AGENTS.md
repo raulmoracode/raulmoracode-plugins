@@ -27,9 +27,9 @@ contains the current session folder.
   never open a nested panel or menu.
 - Render the button when the session directory and session id are known; resolve the
   repository from the session directory, never from the process cwd.
-- Keep remote parsing in the generated `src/desktop.ts` re-exported by `src/logic.ts` and
-  unit tested. SSH, `ssh://`, `git://` and HTTPS
-  remotes must normalize to the same `https://host/owner/repo` URL.
+- Keep remote parsing and the shared repository action-slot helper in the generated
+  `src/desktop.ts` re-exported by `src/logic.ts` and unit tested. SSH, `ssh://`, `git://`
+  and HTTPS remotes must normalize to the same `https://host/owner/repo` URL.
 - Never let credentials from an HTTPS remote reach the URL, a log or an error. The parser
   strips the userinfo component.
 - Strip the `.git` suffix and trailing slashes; a remote without an owner and repository
@@ -48,8 +48,9 @@ contains the current session folder.
   launches; disable the button while launching and always release the guard in `finally`.
 - Track disposal through `ctx.Disposing.Connect`: after disposal, do not fire the change
   signal, show toasts or open URLs, but still release the busy guard in `finally`.
-- Keep the action label and busy help in `src/logic.ts` (`LABEL`, `LABEL_BUSY` and
-  `buttonHelp`); never inline them in the GUI.
+- Keep the action label in `src/logic.ts` (`LABEL`) and re-export the shared
+  `LABEL_BUSY` and `buttonHelp` from the generated `src/desktop.ts`; never inline them in
+  the GUI.
 - Use semantic theme tokens and the local repository icon in `icons/github.svg`; never
   hardcode colors.
 - Never log URLs, prompts, file content or credentials.

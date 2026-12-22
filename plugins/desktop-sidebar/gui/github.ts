@@ -1,4 +1,5 @@
 import ui from "@opencode/ui";
+import { openExternalSafely } from "../src/desktop.ts";
 import type { IssueInfo, LabelInfo, PullRequestInfo } from "../src/logic.ts";
 import {
   checkStatusTone,
@@ -229,15 +230,10 @@ export function createGitHub({
     if (!url) {
       return;
     }
-    try {
-      await System.OpenExternal(url);
-    } catch {
-      Toast.Show({
-        title: "Sidebar",
-        description: "Could not open the link.",
-        variant: "error",
-      });
-    }
+    await openExternalSafely(url, System, Toast, {
+      title: "Sidebar",
+      describeError: () => "Could not open the link.",
+    });
   }
 
   function loadIssueState(directory: string, repo: string, number: number): Promise<void> {

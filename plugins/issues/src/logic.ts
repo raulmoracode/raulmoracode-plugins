@@ -1,13 +1,16 @@
-export { parseGhRepoUrl, parseRemoteUrl, repositoryPageUrl, resolveRepositoryUrl } from "./desktop";
+export {
+  ACTION_BUSY_LABEL as LABEL_BUSY,
+  buttonHelp,
+  parseGhRepoUrl,
+  parseRemoteUrl,
+  registerRepositoryActionSlot,
+  repositoryPageUrl,
+  resolveRepositoryUrl,
+} from "./desktop";
 
 import { repositoryPageUrl } from "./desktop";
 
 export const LABEL = "Open issues";
-export const LABEL_BUSY = "Opening…";
-
-export function buttonHelp(isBusy: boolean): string {
-  return isBusy ? LABEL_BUSY : LABEL;
-}
 
 /** Builds the project issues page URL from a normalized repository URL. */
 export function issuesUrl(repositoryUrl: unknown): string | null {

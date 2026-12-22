@@ -98,11 +98,12 @@ runtime is not Node). Seven packages export `"./gui-experimental"`: `terminal`, 
 `links`, `pull-requests`, `issues`, `repository` and `desktop-sidebar`. Pure logic lives in
 `src/logic.ts` (unit tested in `test/logic.test.ts`); `desktop-sidebar` splits its helpers
 into section modules under `src/` re-exported through `src/logic.ts` and tested per
-section. Six GUI packages (`terminal`, `vscode`, `pull-requests`, `issues`, `repository`
-and `desktop-sidebar`) import a generated `src/desktop.ts` copy of
-`packages/gui-shared/src/desktop.ts` for shared pure helpers such as remote parsing and
-the timeout budget; `pnpm sync:gui-shared` generates the copies and `pnpm check:gui` fails
-when one is out of date. Keeping committed copies inside each plugin folder preserves the
+section. Seven GUI packages (`terminal`, `vscode`, `pull-requests`, `issues`,
+`repository`, `desktop-sidebar` and `links`) import a generated `src/desktop.ts` copy of
+`packages/gui-shared/src/desktop.ts` for shared pure helpers such as remote parsing, the
+timeout budget, action-slot registration and external-open safety; `pnpm sync:gui-shared`
+generates the copies and `pnpm check:gui` fails when one is out of date. Keeping committed
+copies inside each plugin folder preserves the
 Desktop self-containment rule; never edit a generated copy by hand. The GUI code stays
 self-contained in its plugin folder because Desktop reads only that folder.
 
@@ -303,9 +304,10 @@ and GUI code.
   `packages/core` declares the same shape because it imports SDK types. Desktop GUI-only
   packages rely on the Desktop runtime and declare no SDK dependency.
 - `packages/gui-shared` is a private canonical source for pure Desktop GUI helpers that
-  self-contained plugin folders cannot import from a shared package at runtime.
-  `scripts/sync-gui-shared.mjs` writes the generated `src/desktop.ts` copies and
-  `pnpm check:gui` rejects drift.
+  self-contained plugin folders cannot import from a shared package at runtime, including
+  remote parsing, timeout budgets, shared repository/launch action slots and safe
+  external-open handling. `scripts/sync-gui-shared.mjs` writes the generated
+  `src/desktop.ts` copies and `pnpm check:gui` rejects drift.
 - The root package stays private. Plugin packages are versioned and published
   independently, and every published plugin declares `repository` metadata (`type`, the
   repository URL and its `plugins/<name>` directory) so npm provenance binds the package

@@ -17,8 +17,8 @@ describe("terminal helpers", () => {
   it("exports the button label and busy help", () => {
     expect(LABEL).toBe("Open in Terminal");
     expect(LABEL_BUSY).toBe("Opening…");
-    expect(buttonHelp(false)).toBe("Open in Terminal");
-    expect(buttonHelp(true)).toBe("Opening…");
+    expect(buttonHelp(LABEL, false)).toBe("Open in Terminal");
+    expect(buttonHelp(LABEL, true)).toBe("Opening…");
   });
 
   it("resolves absolute session directories", () => {
@@ -86,10 +86,14 @@ describe("terminal helpers", () => {
 
   it("stops at the first successful launch step", async () => {
     const calls: string[] = [];
-    const launched = await launchWithFallback("/Users/raul/project", async (step) => {
-      calls.push(step.program);
-      return { ok: true };
-    });
+    const launched = await launchWithFallback(
+      launchSteps("/Users/raul/project"),
+      async (step) => {
+        calls.push(step.program);
+        return { ok: true };
+      },
+      10,
+    );
 
     expect(launched).toBe(true);
     expect(calls).toEqual(["osascript"]);
@@ -97,17 +101,25 @@ describe("terminal helpers", () => {
 
   it("falls back only after a non-ok result", async () => {
     const calls: string[] = [];
-    const launched = await launchWithFallback("/Users/raul/project", async (step) => {
-      calls.push(step.program);
-      return { ok: step.program === "open" };
-    });
+    const launched = await launchWithFallback(
+      launchSteps("/Users/raul/project"),
+      async (step) => {
+        calls.push(step.program);
+        return { ok: step.program === "open" };
+      },
+      10,
+    );
 
     expect(launched).toBe(true);
     expect(calls).toEqual(["osascript", "open"]);
   });
 
   it("reports failure when every step returns non-ok", async () => {
-    const launched = await launchWithFallback("/Users/raul/project", async () => ({ ok: false }));
+    const launched = await launchWithFallback(
+      launchSteps("/Users/raul/project"),
+      async () => ({ ok: false }),
+      10,
+    );
 
     expect(launched).toBe(false);
   });
@@ -116,7 +128,7 @@ describe("terminal helpers", () => {
     let now = 0;
     const calls: Array<{ program: string; timeout: number }> = [];
     const launched = await launchWithFallback(
-      "/Users/raul/project",
+      launchSteps("/Users/raul/project"),
       async (step, timeoutSeconds) => {
         calls.push({ program: step.program, timeout: timeoutSeconds });
         if (step.program === "osascript") {
@@ -139,7 +151,7 @@ describe("terminal helpers", () => {
     let now = 0;
     const calls: string[] = [];
     const launched = await launchWithFallback(
-      "/Users/raul/project",
+      launchSteps("/Users/raul/project"),
       async (step, timeoutSeconds) => {
         calls.push(`${step.program}:${timeoutSeconds}`);
         now += 10000;
@@ -156,10 +168,14 @@ describe("terminal helpers", () => {
   it("propagates a rejected launch without trying the fallback", async () => {
     const calls: string[] = [];
     await expect(
-      launchWithFallback("/Users/raul/project", async (step) => {
-        calls.push(step.program);
-        throw new Error("osascript failed");
-      }),
+      launchWithFallback(
+        launchSteps("/Users/raul/project"),
+        async (step) => {
+          calls.push(step.program);
+          throw new Error("osascript failed");
+        },
+        10,
+      ),
     ).rejects.toThrow("osascript failed");
 
     expect(calls).toEqual(["osascript"]);

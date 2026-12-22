@@ -191,8 +191,8 @@ describe("labels and errors", () => {
   it("renders the action labels and busy help", () => {
     expect(LABEL).toBe("Open pull requests");
     expect(LABEL_BUSY).toBe("Opening…");
-    expect(buttonHelp(false)).toBe("Open pull requests");
-    expect(buttonHelp(true)).toBe("Opening…");
+    expect(buttonHelp(LABEL, false)).toBe("Open pull requests");
+    expect(buttonHelp(LABEL, true)).toBe("Opening…");
   });
 
   it("maps errors to a generic actionable message without raw details", () => {
