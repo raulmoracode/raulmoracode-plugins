@@ -148,6 +148,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Desktop action plugins handle disposal, preserve process failure causes, use generic
   toast messages, share labels and default link icons, and remove unused helpers;
   terminal comments and architecture docs describe focusing existing iTerm2 sessions.
+- `links` awaits `System.OpenExternal` so rejected promises show the generic error toast,
+  and reports invalid-option diagnostics with a warning toast.
 - Check and release scripts fail on non-`ENOENT` errors, parse `-v` SemVer tags and
   trailing newlines, validate `plugin.toml` contract/entry, add parser tests, and
   workflows pin actions to commit SHAs and scope OIDC permissions to publishing.

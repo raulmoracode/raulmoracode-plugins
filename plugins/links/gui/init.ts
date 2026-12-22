@@ -11,8 +11,20 @@ export default plugin.defineWindow((ctx) => {
     Toast.Show({
       title: "Links",
       description: formatOptionDiagnostics(inspection.diagnostics),
-      variant: "default",
+      variant: "warning",
     });
+  }
+
+  async function openLink(url: string) {
+    try {
+      await System.OpenExternal(url);
+    } catch (error) {
+      Toast.Show({
+        title: "Links",
+        description: formatError(error),
+        variant: "error",
+      });
+    }
   }
 
   ctx.AddSlot({
@@ -35,15 +47,7 @@ export default plugin.defineWindow((ctx) => {
               variant: "ghost",
               size: "small",
               onPress: () => {
-                try {
-                  System.OpenExternal(link.url);
-                } catch (error) {
-                  Toast.Show({
-                    title: "Links",
-                    description: formatError(error),
-                    variant: "error",
-                  });
-                }
+                void openLink(link.url);
               },
             }),
           ),
