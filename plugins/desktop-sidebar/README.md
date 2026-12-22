@@ -32,9 +32,11 @@ clicking cards.
   showing the pull request icon before the title on the left and its number (`#number`)
   at the far right. The title collapses with an ellipsis when the sidebar narrows while
   the icon and number stay visible. The cards appear below the GitHub section, hiding the
-  current branch's PR card, with loading, empty, error and refresh states. Clicking a card
-  runs `gh pr checkout <number>` to switch to that pull request's branch and refreshes
-  the branch and GitHub details so the GitHub section shows that branch's information.
+  current branch's PR card, with loading, empty and error states; while the sidebar is
+  visible the open list is checked periodically and the cards update only when the list
+  changes. There is no refresh button. Clicking a card runs `gh pr checkout <number>` to
+  switch to that pull request's branch and refreshes the branch and GitHub details so the
+  GitHub section shows that branch's information.
 
 The panel is selected automatically whenever the session side sidebar opens (the collapsible
 preview sidebar), and stays available as a tab. Direct Terminal, VS Code, link, Pull
@@ -63,8 +65,10 @@ header (`session.panel.end`).
   and cancelling timers on `ctx.Disposing`. Loaders ignore stale results after a newer
   refresh, retry queued loads, and always release their loading guards.
 - A successful session execution refreshes the current pull request, linked issue and
-  open pull request cards while the sidebar is open; the refresh button reloads the same
-  data on demand and retries missing or failed branch/repository data.
+  open pull request cards while the sidebar is open. While the sidebar is visible, a
+  30-second check compares the open pull request list with the cached list and updates the
+  cards only when it changes (new, removed or updated PRs); it is skipped when the sidebar
+  is closed or no session is routed.
 - A small loop watches `Layout.RegionOpen` so a closed→open transition selects this panel
   when it is not already visible and refreshes the cached GitHub data. The first
   observation on mount or hot reload does not override a panel the user already selected.

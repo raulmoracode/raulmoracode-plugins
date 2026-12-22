@@ -56,7 +56,7 @@ without extra clicks.
   the title on the left and `#<number>` at the far right, with the number included in
   the accessible card name, read with
   `gh pr list --state open --limit 100 --json number,title,headRefName,isCrossRepository`,
-  with loading, empty, error and refresh states. Let the card title shrink and truncate
+  with loading, empty and error states. Let the card title shrink and truncate
   (`grow`, `shrink`, `minW: 0`) so narrow sidebars ellipsize it while the icon and number
   stay visible. Hide a card by branch name only for
   same-repository PRs; hide a cross-repository (fork) PR card only by current PR number.
@@ -71,14 +71,18 @@ without extra clicks.
   using each label's GitHub hex color and a contrasting text color, with the local
   `icons/tag.svg` icon beside each row label.
 - Refresh cached GitHub data on a closed→open transition of the session side region,
-  after a successful session execution while the sidebar is open, after a GUI hot reload
-  while the sidebar is open, and from the refresh button, so PR creation, branch switches
-  and updates appear without reopening the sidebar. Refresh retries missing/null branch
-  and repository data as well as the PR and cards, queues loads instead of dropping
-  refreshes, ignores stale results from older refreshes, and does not overwrite known-good
-  values with transient failures. Clicking a same-repository card whose branch is already
-  current still refreshes its data; cross-repository (fork) cards always run
-  `gh pr checkout`.
+  after a successful session execution while the sidebar is open, and after a GUI hot
+  reload while the sidebar is open, so PR creation, branch switches and updates appear
+  without reopening the sidebar. Do not add a refresh button to the `Pull requests`
+  section header: while the sidebar is visible, a 30-second poll checks the open pull
+  request list with `sameOpenPullRequests` and updates the cards only when the list
+  changes (new, removed or updated PRs). Skip the check when the sidebar is closed or no
+  session is routed, and cancel the poll timer on `ctx.Disposing`. Refresh retries
+  missing/null branch and repository data as well as the PR and cards, queues loads
+  instead of dropping refreshes, ignores stale results from older refreshes, and does not
+  overwrite known-good values with transient failures. Clicking a same-repository card
+  whose branch is already current still refreshes its data; cross-repository (fork) cards
+  always run `gh pr checkout`.
 - Keep skills state per session, reset by turn/user message (return unchanged when there
   is no user message), seed from completed skill tool parts, persist the seeded state,
   and respect `ignore`/`showOrchestrator`. Keep the latest turn's list visible after the

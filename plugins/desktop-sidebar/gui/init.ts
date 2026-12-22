@@ -15,6 +15,7 @@ import { createSkills } from "./skills";
 import { createUsage } from "./usage";
 
 const COMMAND_TIMEOUT_SECONDS = 8;
+const PULL_REQUEST_POLL_SECONDS = 30;
 
 export default plugin.defineWindow((ctx) => {
   const Sessions = ctx.GetService("Sessions");
@@ -43,6 +44,7 @@ export default plugin.defineWindow((ctx) => {
   let disposed = false;
   let watchTask: GuiTaskHandle | null = null;
   let startupTask: GuiTaskHandle | null = null;
+  let pullRequestPollTask: GuiTaskHandle | null = null;
   const connections: GuiSignalConnection[] = [];
   function subscribe<Event>(
     signal: GuiEventSignal<Event>,
@@ -65,6 +67,10 @@ export default plugin.defineWindow((ctx) => {
     if (startupTask) {
       task.cancel(startupTask);
       startupTask = null;
+    }
+    if (pullRequestPollTask) {
+      task.cancel(pullRequestPollTask);
+      pullRequestPollTask = null;
     }
   });
 
@@ -118,7 +124,6 @@ export default plugin.defineWindow((ctx) => {
     branchFor: (directory) => github.branchFor(directory),
     refreshDirectory: (directory) => github.refreshDirectory(directory),
     waitForBranch: (directory) => github.waitForBranch(directory),
-    refreshGitHub: (directory) => github.refreshGitHub(directory, true),
   });
   const github: GitHubController = createGitHub({
     Server,
@@ -185,6 +190,27 @@ export default plugin.defineWindow((ctx) => {
       github.reloadDirectory(directory);
     }
   });
+
+  function pollPullRequests() {
+    if (disposed) {
+      return;
+    }
+    pullRequestPollTask = task.delay(PULL_REQUEST_POLL_SECONDS, () => {
+      pullRequestPollTask = null;
+      if (disposed) {
+        return;
+      }
+      const session = Sessions.Routed();
+      if (session && Layout.RegionOpen(session.id)) {
+        const directory = session.directory;
+        if (typeof directory === "string" && directory.length > 0) {
+          cards.check(directory);
+        }
+      }
+      pollPullRequests();
+    });
+  }
+  pollPullRequests();
 
   ctx.AddPanel({
     id: "main",

@@ -9,6 +9,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- `desktop-sidebar` pull request cards refresh automatically when the open pull request
+  list changes while the sidebar is visible; the manual refresh button was removed from
+  the `Pull requests` section header.
 - `desktop-sidebar` pull request cards show the pull request icon before the title and the
   pull request number (`#number`) at the far right of each card, keeping the title
   truncated and including the number in the accessible name.
