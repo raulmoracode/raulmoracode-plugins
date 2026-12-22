@@ -37,10 +37,14 @@ describe("launch steps", () => {
 
   it("stops at the first successful launch step", async () => {
     const calls: string[] = [];
-    const launched = await launchWithFallback("/Users/me/project", async (step) => {
-      calls.push(step.program);
-      return { ok: true };
-    });
+    const launched = await launchWithFallback(
+      launchSteps("/Users/me/project"),
+      async (step) => {
+        calls.push(step.program);
+        return { ok: true };
+      },
+      10,
+    );
 
     expect(launched).toBe(true);
     expect(calls).toEqual(["code"]);
@@ -48,17 +52,25 @@ describe("launch steps", () => {
 
   it("falls back only after a non-ok result", async () => {
     const calls: string[] = [];
-    const launched = await launchWithFallback("/Users/me/project", async (step) => {
-      calls.push(step.program);
-      return { ok: step.program === "open" };
-    });
+    const launched = await launchWithFallback(
+      launchSteps("/Users/me/project"),
+      async (step) => {
+        calls.push(step.program);
+        return { ok: step.program === "open" };
+      },
+      10,
+    );
 
     expect(launched).toBe(true);
     expect(calls).toEqual(["code", "open"]);
   });
 
   it("reports failure when every step returns non-ok", async () => {
-    const launched = await launchWithFallback("/Users/me/project", async () => ({ ok: false }));
+    const launched = await launchWithFallback(
+      launchSteps("/Users/me/project"),
+      async () => ({ ok: false }),
+      10,
+    );
 
     expect(launched).toBe(false);
   });
@@ -67,7 +79,7 @@ describe("launch steps", () => {
     let now = 0;
     const calls: Array<{ program: string; timeout: number }> = [];
     const launched = await launchWithFallback(
-      "/Users/me/project",
+      launchSteps("/Users/me/project"),
       async (step, timeoutSeconds) => {
         calls.push({ program: step.program, timeout: timeoutSeconds });
         if (step.program === "code") {
@@ -90,7 +102,7 @@ describe("launch steps", () => {
     let now = 0;
     const calls: string[] = [];
     const launched = await launchWithFallback(
-      "/Users/me/project",
+      launchSteps("/Users/me/project"),
       async (step, timeoutSeconds) => {
         calls.push(`${step.program}:${timeoutSeconds}`);
         now += 10000;
@@ -107,10 +119,14 @@ describe("launch steps", () => {
   it("propagates a rejected launch without trying the fallback", async () => {
     const calls: string[] = [];
     await expect(
-      launchWithFallback("/Users/me/project", async (step) => {
-        calls.push(step.program);
-        throw new Error("code failed");
-      }),
+      launchWithFallback(
+        launchSteps("/Users/me/project"),
+        async (step) => {
+          calls.push(step.program);
+          throw new Error("code failed");
+        },
+        10,
+      ),
     ).rejects.toThrow("code failed");
 
     expect(calls).toEqual(["code"]);
@@ -134,7 +150,7 @@ describe("label", () => {
   it("renders the action label and busy help", () => {
     expect(LABEL).toBe("Open in VS Code");
     expect(LABEL_BUSY).toBe("Opening…");
-    expect(buttonHelp(false)).toBe("Open in VS Code");
-    expect(buttonHelp(true)).toBe("Opening…");
+    expect(buttonHelp(LABEL, false)).toBe("Open in VS Code");
+    expect(buttonHelp(LABEL, true)).toBe("Opening…");
   });
 });

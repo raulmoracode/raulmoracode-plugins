@@ -1,7 +1,16 @@
-import { createTimeoutBudget } from "./desktop";
+import type { LaunchStep } from "./desktop";
+
+export {
+  ACTION_BUSY_LABEL as LABEL_BUSY,
+  buttonHelp,
+  type LaunchRunner,
+  type LaunchStep,
+  launchWithFallback,
+  registerLaunchActionSlot,
+  resolveTargetPath,
+} from "./desktop";
 
 export const LABEL = "Open in Terminal";
-export const LABEL_BUSY = "Opening…";
 export const COMMAND_TIMEOUT_SECONDS = 10;
 export const ITERM_BRANCH_VARIABLE = "user.RAULMORACODE_BRANCH";
 export const ITERM_SCRIPT = [
@@ -62,33 +71,6 @@ export const ITERM_SCRIPT = [
   "end run",
 ].join("\n");
 
-export interface LaunchStep {
-  readonly program: string;
-  readonly args: readonly string[];
-}
-
-export type LaunchRunner = (
-  step: LaunchStep,
-  timeoutSeconds: number,
-) => Promise<{ readonly ok: boolean }>;
-
-function isAbsolutePath(value: string): boolean {
-  return value.startsWith("/");
-}
-
-/**
- * Resolves the folder to open from the session directory. Only an absolute
- * path is accepted; without one the target is undefined.
- */
-export function resolveTargetPath(directory: unknown): string | undefined {
-  if (typeof directory !== "string") {
-    return undefined;
-  }
-
-  const trimmed = directory.trim();
-  return trimmed && isAbsolutePath(trimmed) ? trimmed : undefined;
-}
-
 /**
  * Arguments for `osascript` focusing an existing iTerm2 session at the target
  * path, or opening a new iTerm2 window when none matches.
@@ -108,35 +90,6 @@ export function launchSteps(targetPath: string): readonly LaunchStep[] {
     { program: "osascript", args: iTermLaunchArgs(targetPath) },
     { program: "open", args: terminalLaunchArgs(targetPath) },
   ];
-}
-
-/**
- * Runs the launch steps in order until one succeeds, sharing one total timeout
- * budget across attempts. A rejected step propagates instead of triggering the
- * fallback, which is reserved for non-ok results.
- */
-export async function launchWithFallback(
-  targetPath: string,
-  run: LaunchRunner,
-  totalTimeoutSeconds = COMMAND_TIMEOUT_SECONDS,
-  now: () => number = Date.now,
-): Promise<boolean> {
-  const budget = createTimeoutBudget(totalTimeoutSeconds, now);
-  for (const step of launchSteps(targetPath)) {
-    const timeoutSeconds = budget.remaining();
-    if (timeoutSeconds === null) {
-      return false;
-    }
-    const result = await run(step, timeoutSeconds);
-    if (result.ok) {
-      return true;
-    }
-  }
-  return false;
-}
-
-export function buttonHelp(isBusy: boolean): string {
-  return isBusy ? LABEL_BUSY : LABEL;
 }
 
 export function formatError(_error?: unknown): string {

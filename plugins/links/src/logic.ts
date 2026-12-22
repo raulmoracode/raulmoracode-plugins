@@ -1,3 +1,5 @@
+export { openExternalSafely } from "./desktop";
+
 export const MAX_LINKS = 10;
 export const MAX_DIAGNOSTICS_SHOWN = 3;
 const MAX_LABEL_LENGTH = 60;

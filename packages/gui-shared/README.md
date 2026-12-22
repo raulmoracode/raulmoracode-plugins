@@ -3,10 +3,12 @@
 Canonical source for the pure helpers that Desktop GUI plugins need but cannot import
 across plugin folders at runtime.
 
-`src/desktop.ts` owns the remote parser and the shared command timeout budget. The sync
-script copies it into the six self-contained GUI plugins that use shared helpers —
-`terminal`, `vscode`, `pull-requests`, `issues`, `repository` and `desktop-sidebar` — as
-`src/desktop.ts` (`links` has no `src/desktop.ts`):
+`src/desktop.ts` owns the pure Desktop GUI helpers shared across plugins: the remote
+parser, the shared command/launch timeout budget, external-open error handling, busy
+button help, target path resolution and the repository/launch action slot helpers. The
+sync script copies it into the seven self-contained GUI plugins that use shared helpers —
+`terminal`, `vscode`, `pull-requests`, `issues`, `repository`, `desktop-sidebar` and
+`links` — as `src/desktop.ts`:
 
 ```sh
 pnpm sync:gui-shared
