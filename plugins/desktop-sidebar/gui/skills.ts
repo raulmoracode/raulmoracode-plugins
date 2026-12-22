@@ -65,7 +65,7 @@ export function createSkills({ Server, subscribe, isDisposed, notify, ignore }: 
     if (seeded !== currentSkills) {
       skillStates.set(sessionId, seeded);
     }
-    const activeSkills = visibleSkills(seeded, ignore, true);
+    const activeSkills = visibleSkills(seeded, ignore);
 
     return ui.col({ w: "full", gap: 6 }, [
       ui.text("Skills", { size: 13, weight: "semibold" }),

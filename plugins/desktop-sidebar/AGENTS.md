@@ -40,7 +40,8 @@ without extra clicks.
   `… N pending`), merge/review status, change size and commits ahead/behind when a PR
   exists. Issue state must render as loading/unknown when not known, never as `open`;
   failed branch/PR queries must not render as `detached`/`None` when avoidable. A failed
-  branch query marks the Pull request, Merge, Checks and Commits rows `Unavailable`.
+  branch query marks the Pull request, Issue, Merge, Checks and Commits rows `Unavailable`,
+  and a loading branch shows loading instead of `None` on the Issue row.
 - Parse GitHub remotes with credentials stripped, SSH/git ports dropped, nested paths
   rejected, and `.git` matched case-insensitively; reject `.`/`..` segments in GitHub
   repository and PR URL parsing and `githubActionLinks`; validate `githubActionLinks` as
@@ -65,7 +66,7 @@ without extra clicks.
 - Clicking a card must switch to that PR's branch with `gh pr checkout <number>` through
   `Process.RunAsync` and an argument array, show a toast on failure, and refresh the
   branch, repository, PR, issue and card data on success so the existing GitHub section
-  shows that branch's PR details. Keep the switching lock until the branch refresh
+  shows that branch's PR details. Keep the switching lock until the full derived refresh
   finishes and always release it.
 - Show pull-request labels and issue labels in separate `PR tags` and `Issue tags` rows
   using each label's GitHub hex color and a contrasting text color, with the local
@@ -78,9 +79,12 @@ without extra clicks.
   request list with `sameOpenPullRequests` and updates the cards only when the list
   changes (new, removed or updated PRs). Skip the check when the sidebar is closed or no
   session is routed, and cancel the poll timer on `ctx.Disposing`. Refresh retries
-  missing/null branch and repository data as well as the PR and cards, queues loads
-  instead of dropping refreshes, ignores stale results from older refreshes, and does not
-  overwrite known-good values with transient failures. Clicking a same-repository card
+  missing/null branch and repository data as well as failed and routed directories, the
+  PR and the cards, queues loads instead of dropping refreshes, ignores stale results
+  from older refreshes, and preserves cached values while refreshing so transient failures
+  keep known-good values. Clear branch-scoped cached pull request and issue data only
+  when the branch actually changes, and prune issue cache entries when the repository or
+  branch changes. Clicking a same-repository card
   whose branch is already current still refreshes its data; cross-repository (fork) cards
   always run `gh pr checkout`.
 - Keep skills state per session, reset by turn/user message (return unchanged when there
@@ -88,6 +92,7 @@ without extra clicks.
   and respect `ignore`/`showOrchestrator`. Keep the latest turn's list visible after the
   turn stops so the sidebar does not go blank while idle. Invalid `ignore` entries and a
   non-boolean `showOrchestrator` must be reported with a Desktop toast via `inspectIgnore`
+  (listing the first three diagnostics plus a `(+N more)` count when there are more)
   rather than dropped silently; Desktop-only options are outside server `/doctor`.
 - Never log prompts, file content, URLs or credentials.
 

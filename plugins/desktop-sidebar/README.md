@@ -17,7 +17,7 @@ clicking cards.
   in full within the row instead of truncating. Issue
   state shows `loading` or `unknown` until a state is known instead of assuming `open`,
   and failed branch or pull request queries show `Unavailable` instead of `detached` or
-  `None`. The `Branch`, `Pull request`, `Issue` and `Merge` rows show the local
+  `None`; a loading branch also shows loading on the Issue row. The `Branch`, `Pull request`, `Issue` and `Merge` rows show the local
   `icons/branch.svg`, `icons/pull-request.svg`, `icons/issue.svg` and `icons/merge.svg`
   icons beside their labels, the `Checks`, `Commits` and `Changes` rows show the local
   `icons/check.svg`, `icons/commit.svg` and `icons/changes.svg` icons, and the `PR tags`
@@ -58,19 +58,24 @@ header (`session.panel.end`).
   `Process.RunAsync` with an argument array, reports failures with a toast and refreshes
   the branch, repository, PR, issue and card data on success. A same-repository card whose
   head branch is already checked out refreshes its data instead; fork cards always run
-  checkout. The switching lock stays held until the branch refresh finishes so another
-  card cannot switch concurrently.
+  checkout. The switching lock stays held until the full derived branch refresh finishes so
+  another card cannot switch concurrently.
 - Follows skill events (`session.skill.activated`, `session.execution.started`,
   `session.execution.succeeded`) and `vcs.branch.updated`, disconnecting subscriptions
   and cancelling timers on `ctx.Disposing`. Loaders ignore stale results after a newer
-  refresh, retry queued loads, and always release their loading guards.
+  refresh, retry queued loads, and always release their loading guards. Refreshes keep
+  cached values visible while reloading so transient failures keep known-good data;
+  branch-scoped cached pull request and issue data is cleared only when the branch
+  actually changes, and issue cache entries are pruned when the repository or branch
+  changes.
 - A successful session execution refreshes the current pull request, linked issue and
   open pull request cards while the sidebar is open. While the sidebar is visible, a
   30-second check compares the open pull request list with the cached list and updates the
   cards only when it changes (new, removed or updated PRs); it is skipped when the sidebar
   is closed or no session is routed.
 - A small loop watches `Layout.RegionOpen` so a closed→open transition selects this panel
-  when it is not already visible and refreshes the cached GitHub data. The first
+  when it is not already visible and refreshes the cached GitHub data, including routed
+  and previously failed directories. The first
   observation on mount or hot reload does not override a panel the user already selected.
 - A short post-start reload refreshes the routed session's GitHub data after a GUI hot
   reload while the sidebar is open, so branch switches that reload the plugin still update
@@ -102,7 +107,8 @@ header (`session.panel.end`).
   `raulmoracode-mode` orchestrator in the Skills section; otherwise it is hidden.
 
 Invalid `ignore` entries and a non-boolean `showOrchestrator` value are discarded and
-reported with a Desktop warning toast at plugin load. Because this is a Desktop GUI-only
+reported with a Desktop toast at plugin load, listing the first three diagnostics and a
+`(+N more)` count when there are more. Because this is a Desktop GUI-only
 plugin, those option diagnostics are not visible to the server `/doctor` command.
 
 ## Package

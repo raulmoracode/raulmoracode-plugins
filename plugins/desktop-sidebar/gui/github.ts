@@ -3,6 +3,7 @@ import type { IssueInfo, LabelInfo, PullRequestInfo } from "../src/logic.ts";
 import {
   checkStatusTone,
   compareArgs,
+  createKeyedTaskQueue,
   formatBranchLabel,
   formatCheckSummary,
   formatCommitSummary,
@@ -64,9 +65,8 @@ export interface GitHubSection {
 export interface GitHubController {
   branchFor(directory: string): string | null | undefined;
   knownDirectories(): Set<string>;
-  waitForBranch(directory: string): Promise<void>;
-  refreshDirectory(directory: string | null | undefined): void;
-  reloadDirectory(directory: string | null | undefined): void;
+  refreshDirectory(directory: string | null | undefined): Promise<void>;
+  reloadDirectory(directory: string | null | undefined): Promise<void>;
   refreshGitHub(directory: string | null | undefined): void;
   ensureBranchLoaded(directory: string | null | undefined): void;
   renderSection(directory: string | null | undefined): GitHubSection;
@@ -145,41 +145,46 @@ export function createGitHub({
   cards,
 }: GitHubDeps): GitHubController {
   const branches = new Map<string, string | null>();
-  const branchLoading = new Set<string>();
-  const branchPending = new Set<string>();
+  const branchQueue = createKeyedTaskQueue();
   const branchFailed = new Set<string>();
-  const branchWaiters = new Map<string, (() => void)[]>();
   const repos = new Map<string, string | null>();
-  const repoLoading = new Set<string>();
-  const repoPending = new Set<string>();
+  const repoQueue = createKeyedTaskQueue();
   const pullRequests = new Map<string, PullRequestInfo | null>();
-  const pullRequestLoading = new Set<string>();
-  const pullRequestPending = new Set<string>();
+  const pullRequestQueue = createKeyedTaskQueue();
   const pullRequestFailed = new Set<string>();
   const issues = new Map<string, IssueInfo>();
-  const issueLoading = new Set<string>();
-  const issuePending = new Set<string>();
+  const issueQueue = createKeyedTaskQueue();
 
-  function waitForBranch(directory: string): Promise<void> {
-    if (!branchLoading.has(directory)) {
-      return Promise.resolve();
-    }
-    return new Promise((resolve) => {
-      const waiters = branchWaiters.get(directory) ?? [];
-      waiters.push(resolve);
-      branchWaiters.set(directory, waiters);
-    });
+  function issueCacheKey(directory: string, repo: string, number: number): string {
+    return `${directory}\0${repo}#${number}`;
   }
 
-  function resolveBranchWaiters(directory: string) {
-    const waiters = branchWaiters.get(directory);
-    if (!waiters) {
-      return;
+  function directoryPrefix(directory: string): string {
+    return `${directory}\0`;
+  }
+
+  function deleteDirectoryEntries<T>(map: Map<string, T>, directory: string) {
+    const prefix = directoryPrefix(directory);
+    for (const key of [...map.keys()]) {
+      if (key.startsWith(prefix)) {
+        map.delete(key);
+      }
     }
-    branchWaiters.delete(directory);
-    for (const resolve of waiters) {
-      resolve();
+  }
+
+  function deleteDirectorySet(set: Set<string>, directory: string) {
+    const prefix = directoryPrefix(directory);
+    for (const key of [...set]) {
+      if (key.startsWith(prefix)) {
+        set.delete(key);
+      }
     }
+  }
+
+  function clearBranchScoped(directory: string) {
+    deleteDirectoryEntries(pullRequests, directory);
+    deleteDirectorySet(pullRequestFailed, directory);
+    deleteDirectoryEntries(issues, directory);
   }
 
   function branchFor(directory: string) {
@@ -187,7 +192,18 @@ export function createGitHub({
   }
 
   function knownDirectories(): Set<string> {
-    return new Set([...branches.keys(), ...repos.keys()]);
+    const directories = new Set<string>([...branches.keys(), ...repos.keys(), ...branchFailed]);
+    for (const key of [...pullRequests.keys(), ...pullRequestFailed, ...issues.keys()]) {
+      const separator = key.indexOf("\0");
+      if (separator > 0) {
+        directories.add(key.slice(0, separator));
+      }
+    }
+    const routed = Sessions.Routed();
+    if (routed && typeof routed.directory === "string" && routed.directory.length > 0) {
+      directories.add(routed.directory);
+    }
+    return directories;
   }
 
   subscribe(Server.OnEvent("session.execution.succeeded", { allServers: true }), () => {
@@ -224,153 +240,139 @@ export function createGitHub({
     }
   }
 
-  async function loadIssueState(directory: string, repo: string, number: number) {
-    const key = `${repo}#${number}`;
-    if (issueLoading.has(key)) {
-      issuePending.add(key);
-      return;
-    }
-    issueLoading.add(key);
-    const epoch = epochFor(directory);
-    let info: IssueInfo | null = null;
-    let completed = false;
-    try {
-      const output = await run("gh", issueViewArgs(repo, number), directory);
-      if (isDisposed() || epoch !== epochFor(directory)) {
-        return;
-      }
-      if (output?.ok) {
-        info = parseIssueInfo(output.stdout);
-        if (info) {
-          completed = true;
-        }
-      }
-    } finally {
-      if (!isDisposed() && epoch === epochFor(directory)) {
-        if (completed && info) {
-          issues.set(key, info);
-        } else if (!issues.has(key)) {
-          issues.set(key, { closed: null, title: "", labels: [] });
-        }
-        notify();
-      }
-      issueLoading.delete(key);
-      const retry = issuePending.delete(key);
-      if (!isDisposed() && retry) {
-        void loadIssueState(directory, repo, number);
-      }
-    }
-  }
-
-  async function loadRepo(directory: string) {
-    if (repoLoading.has(directory)) {
-      repoPending.add(directory);
-      return;
-    }
-    repoLoading.add(directory);
-    const epoch = epochFor(directory);
-    let repo: string | null = null;
-    let completed = false;
-    try {
-      const remote = await run("git", ["remote", "get-url", "origin"], directory);
-      if (isDisposed() || epoch !== epochFor(directory)) {
-        return;
-      }
-      if (remote?.ok) {
-        repo = parseRemoteUrl(remote.stdout);
-      }
-      if (!repo) {
-        const fallback = await run("gh", ["repo", "view", "--json", "nameWithOwner"], directory);
+  function loadIssueState(directory: string, repo: string, number: number): Promise<void> {
+    const key = issueCacheKey(directory, repo, number);
+    return issueQueue.run(key, async () => {
+      const epoch = epochFor(directory);
+      let info: IssueInfo | null = null;
+      let completed = false;
+      try {
+        const output = await run("gh", issueViewArgs(repo, number), directory);
         if (isDisposed() || epoch !== epochFor(directory)) {
           return;
         }
-        if (fallback?.ok) {
-          repo = parseRepoJson(fallback.stdout);
+        if (output?.ok) {
+          info = parseIssueInfo(output.stdout);
+          if (info) {
+            completed = true;
+          }
         }
-      }
-      completed = true;
-    } finally {
-      if (completed && !isDisposed() && epoch === epochFor(directory)) {
-        if (repo !== null) {
-          repos.set(directory, repo);
-        } else if (!repos.has(directory)) {
-          repos.set(directory, null);
-        }
-        notify();
-
-        const branch = branches.get(directory);
-        const number = parseIssueNumber(branch);
-        if (typeof repo === "string" && number !== null) {
-          void loadIssueState(directory, repo, number);
-        }
-      }
-      repoLoading.delete(directory);
-      const retry = repoPending.delete(directory);
-      if (!isDisposed() && retry) {
-        void loadRepo(directory);
-      }
-    }
-  }
-
-  async function loadPullRequest(directory: string, branch: string) {
-    const key = `${directory}\0${branch}`;
-    if (pullRequestLoading.has(key)) {
-      pullRequestPending.add(key);
-      return;
-    }
-    pullRequestLoading.add(key);
-    const epoch = epochFor(directory);
-    try {
-      const output = await run("gh", pullRequestArgs(branch), directory);
-      if (isDisposed() || epoch !== epochFor(directory)) {
-        return;
-      }
-      if (!output?.ok) {
-        if (!pullRequests.has(key)) {
-          pullRequestFailed.add(key);
-        }
-        return;
-      }
-      let info = parsePullRequest(output.stdout);
-      if (!info) {
-        if (typeof output.stdout === "string" && output.stdout.trim() === "[]") {
-          pullRequests.set(key, null);
-          pullRequestFailed.delete(key);
-        } else if (!pullRequests.has(key)) {
-          pullRequestFailed.add(key);
-        }
-        return;
-      }
-      pullRequests.set(key, info);
-      pullRequestFailed.delete(key);
-      notify();
-      const repo = pullRequestRepo(info.url);
-      if (repo && info.baseRefName && info.headRefName) {
-        const compare = await run(
-          "gh",
-          compareArgs(repo, info.baseRefName, info.headRefName),
-          directory,
-        );
-        if (isDisposed() || epoch !== epochFor(directory)) {
-          return;
-        }
-        const counts = compare?.ok ? parseCompare(compare.stdout) : null;
-        if (counts) {
-          info = { ...info, aheadBy: counts.aheadBy, behindBy: counts.behindBy };
-          pullRequests.set(key, info);
+      } finally {
+        if (!isDisposed() && epoch === epochFor(directory)) {
+          if (completed && info) {
+            issues.set(key, info);
+          } else if (!issues.has(key)) {
+            issues.set(key, { closed: null, title: "", labels: [] });
+          }
           notify();
         }
       }
-    } finally {
-      if (!isDisposed() && epoch === epochFor(directory)) {
+    });
+  }
+
+  function loadRepo(directory: string): Promise<void> {
+    return repoQueue.run(directory, async () => {
+      let epoch = epochFor(directory);
+      let repo: string | null = null;
+      let completed = false;
+      try {
+        const remote = await run("git", ["remote", "get-url", "origin"], directory);
+        if (isDisposed() || epoch !== epochFor(directory)) {
+          return;
+        }
+        if (remote?.ok) {
+          repo = parseRemoteUrl(remote.stdout);
+        }
+        if (!repo) {
+          const fallback = await run("gh", ["repo", "view", "--json", "nameWithOwner"], directory);
+          if (isDisposed() || epoch !== epochFor(directory)) {
+            return;
+          }
+          if (fallback?.ok) {
+            repo = parseRepoJson(fallback.stdout);
+          }
+        }
+        completed = true;
+      } finally {
+        if (completed && !isDisposed() && epoch === epochFor(directory)) {
+          const previous = repos.get(directory);
+          if (repo !== null) {
+            if (previous !== undefined && previous !== repo) {
+              deleteDirectoryEntries(issues, directory);
+              if (previous !== null) {
+                epoch = bumpEpoch(directory);
+              }
+            }
+            repos.set(directory, repo);
+          } else if (!repos.has(directory)) {
+            repos.set(directory, null);
+          }
+          notify();
+        }
+      }
+      if (isDisposed() || epoch !== epochFor(directory)) {
+        return;
+      }
+      const effectiveRepo = repos.get(directory);
+      const branch = branches.get(directory);
+      const issueNumber = parseIssueNumber(branch);
+      if (typeof effectiveRepo === "string" && issueNumber !== null) {
+        await loadIssueState(directory, effectiveRepo, issueNumber);
+      }
+    });
+  }
+
+  function loadPullRequest(directory: string, branch: string): Promise<void> {
+    const key = `${directory}\0${branch}`;
+    return pullRequestQueue.run(key, async () => {
+      const epoch = epochFor(directory);
+      try {
+        const output = await run("gh", pullRequestArgs(branch), directory);
+        if (isDisposed() || epoch !== epochFor(directory)) {
+          return;
+        }
+        if (!output?.ok) {
+          if (!pullRequests.has(key)) {
+            pullRequestFailed.add(key);
+          }
+          return;
+        }
+        let info = parsePullRequest(output.stdout);
+        if (!info) {
+          if (typeof output.stdout === "string" && output.stdout.trim() === "[]") {
+            pullRequests.set(key, null);
+            pullRequestFailed.delete(key);
+          } else if (!pullRequests.has(key)) {
+            pullRequestFailed.add(key);
+          }
+          return;
+        }
+        pullRequests.set(key, info);
+        pullRequestFailed.delete(key);
         notify();
+        const repo = pullRequestRepo(info.url);
+        if (repo && info.baseRefName && info.headRefName) {
+          const compare = await run(
+            "gh",
+            compareArgs(repo, info.baseRefName, info.headRefName),
+            directory,
+          );
+          if (isDisposed() || epoch !== epochFor(directory)) {
+            return;
+          }
+          const counts = compare?.ok ? parseCompare(compare.stdout) : null;
+          if (counts) {
+            info = { ...info, aheadBy: counts.aheadBy, behindBy: counts.behindBy };
+            pullRequests.set(key, info);
+            notify();
+          }
+        }
+      } finally {
+        if (!isDisposed() && epoch === epochFor(directory)) {
+          notify();
+        }
       }
-      pullRequestLoading.delete(key);
-      const retry = pullRequestPending.delete(key);
-      if (!isDisposed() && retry) {
-        void loadPullRequest(directory, branch);
-      }
-    }
+    });
   }
 
   function refreshGitHub(directory: string | null | undefined) {
@@ -379,103 +381,75 @@ export function createGitHub({
     }
     const branch = branches.get(directory);
     if (typeof branch === "string" && branch.length > 0) {
-      task.spawn(loadPullRequest, directory, branch);
+      void loadPullRequest(directory, branch);
     } else {
-      task.spawn(loadBranch, directory);
+      void loadBranch(directory);
     }
     const repo = repos.get(directory);
     if (typeof repo === "string") {
       const issueNumber = parseIssueNumber(branch);
       if (issueNumber !== null) {
-        task.spawn(loadIssueState, directory, repo, issueNumber);
+        void loadIssueState(directory, repo, issueNumber);
       }
     } else {
-      task.spawn(loadRepo, directory);
+      void loadRepo(directory);
     }
-    task.spawn(cards.load, directory, true);
+    void cards.load(directory, true);
   }
 
-  async function loadBranch(directory: string) {
-    if (branchLoading.has(directory)) {
-      branchPending.add(directory);
-      return;
-    }
-    branchLoading.add(directory);
-    branchFailed.delete(directory);
-    const epoch = epochFor(directory);
-    let branch: string | null = null;
-    let loaded = false;
-    let retryScheduled = false;
-    try {
-      const output = await run("git", ["branch", "--show-current"], directory);
-      if (isDisposed() || epoch !== epochFor(directory)) {
+  function loadBranch(directory: string): Promise<void> {
+    return branchQueue.run(directory, async () => {
+      const epoch = epochFor(directory);
+      branchFailed.delete(directory);
+      try {
+        const output = await run("git", ["branch", "--show-current"], directory);
+        if (isDisposed() || epoch !== epochFor(directory)) {
+          return;
+        }
+        if (output?.ok) {
+          const previous = branches.get(directory);
+          const branch = output.stdout.trim() || null;
+          branches.set(directory, branch);
+          branchFailed.delete(directory);
+          if (previous !== undefined && previous !== branch) {
+            clearBranchScoped(directory);
+            bumpEpoch(directory);
+          }
+          notify();
+        } else if (!branches.has(directory)) {
+          branchFailed.add(directory);
+        }
+      } finally {
+        if (!isDisposed()) {
+          notify();
+        }
+      }
+      if (isDisposed()) {
         return;
       }
-      if (output?.ok) {
-        branch = output.stdout.trim() || null;
-        branches.set(directory, branch);
-        branchFailed.delete(directory);
-        loaded = true;
-        notify();
-      } else if (!branches.has(directory)) {
-        branchFailed.add(directory);
+      await loadRepo(directory);
+      if (isDisposed()) {
+        return;
       }
-    } finally {
-      branchLoading.delete(directory);
-      const retry = branchPending.delete(directory);
-      if (!isDisposed()) {
-        notify();
+      const branch = branches.get(directory);
+      if (typeof branch === "string" && branch.length > 0) {
+        await loadPullRequest(directory, branch);
       }
-      if (!isDisposed() && retry) {
-        retryScheduled = true;
-        void loadBranch(directory);
-      } else {
-        resolveBranchWaiters(directory);
-      }
-    }
-    if (!retryScheduled && loaded && branch) {
-      void loadRepo(directory);
-      void loadPullRequest(directory, branch);
-    }
+    });
   }
 
-  function refreshDirectory(directory: string | null | undefined) {
-    if (!directory) {
-      return;
+  function refreshDirectory(directory: string | null | undefined): Promise<void> {
+    if (!directory || isDisposed()) {
+      return Promise.resolve();
     }
     bumpEpoch(directory);
-    branches.delete(directory);
-    branchFailed.delete(directory);
-    repos.delete(directory);
-    for (const key of [...pullRequests.keys()]) {
-      if (key.startsWith(`${directory}\0`)) {
-        pullRequests.delete(key);
-      }
-    }
-    for (const key of [...pullRequestFailed]) {
-      if (key.startsWith(`${directory}\0`)) {
-        pullRequestFailed.delete(key);
-      }
-    }
-    cards.clear(directory);
-    notify();
-    task.spawn(loadBranch, directory);
-    task.spawn(cards.load, directory, true);
+    const branch = loadBranch(directory);
+    const cardsPromise = cards.load(directory, true);
+    return Promise.all([branch, cardsPromise]).then(() => undefined);
   }
 
-  function reloadDirectory(directory: string | null | undefined) {
-    if (!directory) {
-      return;
-    }
-    bumpEpoch(directory);
-    branchFailed.delete(directory);
-    for (const key of [...pullRequestFailed]) {
-      if (key.startsWith(`${directory}\0`)) {
-        pullRequestFailed.delete(key);
-      }
-    }
-    task.spawn(loadBranch, directory);
-    task.spawn(cards.load, directory, true);
+  function reloadDirectory(directory: string | null | undefined): Promise<void> {
+    return refreshDirectory(directory);
   }
 
   subscribe(Server.OnEvent("vcs.branch.updated", { allServers: true }), (event) => {
@@ -484,11 +458,11 @@ export function createGitHub({
     }
     const directory = event.directory ?? event.data?.location?.directory ?? null;
     if (typeof directory === "string" && directory.length > 0) {
-      refreshDirectory(directory);
+      void refreshDirectory(directory);
       return;
     }
     for (const dir of knownDirectories()) {
-      refreshDirectory(dir);
+      void refreshDirectory(dir);
     }
   });
 
@@ -496,11 +470,11 @@ export function createGitHub({
     if (
       directory &&
       !branches.has(directory) &&
-      !branchLoading.has(directory) &&
+      !branchQueue.isRunning(directory) &&
       !branchFailed.has(directory) &&
       !isDisposed()
     ) {
-      task.spawn(loadBranch, directory);
+      void loadBranch(directory);
     }
   }
 
@@ -526,8 +500,8 @@ export function createGitHub({
       issueLink,
     );
     const issueInfo =
-      issueNumber !== null && typeof repo === "string"
-        ? (issues.get(`${repo}#${issueNumber}`) ?? null)
+      issueNumber !== null && typeof repo === "string" && directory
+        ? (issues.get(issueCacheKey(directory, repo, issueNumber)) ?? null)
         : null;
     const issueTags = issueInfo?.labels ?? [];
     const pullRequestTags = pullRequest?.labels ?? [];
@@ -554,7 +528,11 @@ export function createGitHub({
         : typeof repo === "string"
           ? issueInfo
           : { closed: null, title: "", labels: [] };
-    const issueLabel = formatIssueLabel(issueNumber, issueState);
+    const issueLabel = branchFailedHere
+      ? formatIssueLabel(issueNumber, issueState, true)
+      : branch === undefined
+        ? "…"
+        : formatIssueLabel(issueNumber, issueState);
 
     const nodes = mergedPullRequest
       ? []
@@ -699,7 +677,6 @@ export function createGitHub({
   return {
     branchFor,
     knownDirectories,
-    waitForBranch,
     refreshDirectory,
     reloadDirectory,
     refreshGitHub,
