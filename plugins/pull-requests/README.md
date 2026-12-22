@@ -21,6 +21,20 @@ the session folder and opens the project's pull requests page in the system brow
 - Declares only the `process` capability; GUI code avoids Node built-ins and `Intl`.
 - Uses the local `icons/pull-request.svg` icon and semantic theme tokens.
 
+## Install
+
+Requires OpenCode 2.0 or newer. Add the published package to the `plugins` array in
+`opencode.json(c)`:
+
+```json
+{
+  "plugins": ["@raulmoracode/opencode-pull-requests"]
+}
+```
+
+See the [installation guide](../../README.md#install) for Desktop requirements and the
+full setup.
+
 ## Package
 
 - Name: `@raulmoracode/opencode-pull-requests`

@@ -12,6 +12,88 @@ A pnpm workspace of OpenCode plugins.
 - [SECURITY.md](SECURITY.md) — private vulnerability reporting.
 - [CHANGELOG.md](CHANGELOG.md) — notable changes.
 
+## Install
+
+Requires OpenCode 2.0 or newer. Desktop GUI plugins also require OpenCode Desktop and
+target plugin contract `1.22`.
+
+Add published packages to the `plugins` array in your project or global
+`opencode.json(c)`. A string enables a package without options; an object adds `options`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    "@raulmoracode/opencode-require",
+    "@raulmoracode/opencode-policy",
+    "@raulmoracode/opencode-path",
+    "@raulmoracode/opencode-doctor",
+    "@raulmoracode/opencode-usage",
+    "@raulmoracode/opencode-git"
+  ],
+  "skills": ["https://raulmoracode.github.io/raulmoracode-skills/"]
+}
+```
+
+Keep `require` first and `doctor` after `policy` and `path`; place other server and
+Desktop GUI packages after `doctor`. Configure options with an object entry:
+
+```json
+{
+  "plugins": [
+    "@raulmoracode/opencode-require",
+    {
+      "package": "@raulmoracode/opencode-policy",
+      "options": { "mode": "block" }
+    }
+  ]
+}
+```
+
+Desktop GUI plugins use the same `plugins` array:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    "@raulmoracode/opencode-terminal",
+    "@raulmoracode/opencode-vscode",
+    "@raulmoracode/opencode-links",
+    "@raulmoracode/opencode-pull-requests",
+    "@raulmoracode/opencode-issues",
+    "@raulmoracode/opencode-repository",
+    "@raulmoracode/opencode-desktop-sidebar"
+  ]
+}
+```
+
+OpenCode Desktop loads GUI plugins from the active local project `opencode.json(c)` after
+approval or from global configuration. `opencode plugin add <package>` installs a package
+plugin and adds it to the global configuration. Pin a version with `@<version>` when
+needed.
+
+The skills catalog is required for the policy gates: `raulmoracode-mode` for `require`
+and `policy`, `git-workflow` and `git-safe` for `git`, and any domain skills referenced by
+`path` rules. Without a readable catalog, `require` fails closed for file changes and
+subagent launches.
+
+Requirements and limits:
+
+- `terminal` and `vscode` support macOS only.
+- `terminal`, `vscode`, `links`, `pull-requests`, `issues`, `repository` and
+  `desktop-sidebar` are Desktop GUI plugins. `terminal`, `vscode`, `pull-requests`,
+  `issues`, `repository` and `desktop-sidebar` declare the `process` capability; `links`
+  declares none.
+- Desktop GUI actions (including `desktop-sidebar` `git`/`gh` launches) run in the
+  Desktop window and do not pass through the server hooks from `require`, `policy`, `path`
+  or `git`; those hooks guard model tool calls and are not a security boundary.
+- `desktop-sidebar` needs `git` and an authenticated `gh` for GitHub details and pull
+  request cards.
+- The project is pre-1.0. Releases are versioned independently per plugin, and no support
+  SLA is promised.
+
+For repository development setup, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Layout
 
 ```text
@@ -46,27 +128,27 @@ A pnpm workspace of OpenCode plugins.
 Each directory under `plugins/` is an independent plugin package. A server plugin's
 `package.json` `exports["."]` points at `dist/index.js`; `scripts/build.mjs` produces
 that bundle from `src/index.ts` and embeds `packages/core`. OpenCode loads the export
-when the directory is listed in `plugins` in `opencode.json`. A Desktop GUI part exports
+when the directory or published package is listed in `plugins` in `opencode.json`. A Desktop GUI part exports
 `./gui-experimental` pointing at the package-root `plugin.toml` with a `gui/init.ts`
 entry. GUI-only packages export only `./gui-experimental` and are not bundled.
 
 ## Plugins
 
-| Plugin                                        | ID                           | Purpose                                                                                          |
-| --------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| [`require`](plugins/require/)                 | `raulmoracode.require`       | Requires the `raulmoracode-mode` skill before file changes or subagent launches.                 |
-| [`policy`](plugins/policy/)                   | `raulmoracode.policy`        | Enforces one orchestrator, the support budget and the subagent depth limit.                      |
-| [`path`](plugins/path/)                       | `raulmoracode.path`          | Requires a domain skill before editing files that match a glob.                                  |
-| [`doctor`](plugins/doctor/)                   | `raulmoracode.doctor`        | Validates the skill catalog and plugin configuration through `/doctor`.                          |
-| [`usage`](plugins/usage/)                     | `raulmoracode.usage`         | Records local skill usage and recent tool errors through `/usage`.                               |
-| [`git`](plugins/git/)                         | `raulmoracode.git`           | Requires `git-workflow` for git changes and `git-safe` for destructive ones.                     |
-| [`terminal`](plugins/terminal/)               | `raulmoracode-terminal`      | Opens the session folder in iTerm2 (falling back to Terminal) from the Desktop sidebar header.   |
-| [`vscode`](plugins/vscode/)                   | `raulmoracode-vscode`        | Opens the session folder in Visual Studio Code from the Desktop sidebar header.                  |
-| [`links`](plugins/links/)                     | `raulmoracode-links`         | Opens external links from the Desktop sidebar header.                                            |
-| [`pull-requests`](plugins/pull-requests/)     | `raulmoracode-pull-requests` | Opens the project pull requests page from the Desktop sidebar header.                            |
-| [`issues`](plugins/issues/)                   | `raulmoracode-issues`        | Opens the project issues page from the Desktop sidebar header.                                   |
-| [`repository`](plugins/repository/)           | `raulmoracode-repository`    | Opens the project repository from the Desktop sidebar header.                                    |
-| [`desktop-sidebar`](plugins/desktop-sidebar/) | `raulmoracode-sidebar`       | Shows context, tokens, skills, GitHub PR/issue details and open PR cards in the Desktop sidebar. |
+| Plugin                                        | Package                                  | ID                           | Purpose                                                                                          |
+| --------------------------------------------- | ---------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| [`require`](plugins/require/)                 | `@raulmoracode/opencode-require`         | `raulmoracode.require`       | Requires the `raulmoracode-mode` skill before file changes or subagent launches.                 |
+| [`policy`](plugins/policy/)                   | `@raulmoracode/opencode-policy`          | `raulmoracode.policy`        | Enforces one orchestrator, the support budget and the subagent depth limit.                      |
+| [`path`](plugins/path/)                       | `@raulmoracode/opencode-path`            | `raulmoracode.path`          | Requires a domain skill before editing files that match a glob.                                  |
+| [`doctor`](plugins/doctor/)                   | `@raulmoracode/opencode-doctor`          | `raulmoracode.doctor`        | Validates the skill catalog and plugin configuration through `/doctor`.                          |
+| [`usage`](plugins/usage/)                     | `@raulmoracode/opencode-usage`           | `raulmoracode.usage`         | Records local skill usage and recent tool errors through `/usage`.                               |
+| [`git`](plugins/git/)                         | `@raulmoracode/opencode-git`             | `raulmoracode.git`           | Requires `git-workflow` for git changes and `git-safe` for destructive ones.                     |
+| [`terminal`](plugins/terminal/)               | `@raulmoracode/opencode-terminal`        | `raulmoracode-terminal`      | Opens the session folder in iTerm2 (falling back to Terminal) from the Desktop sidebar header.   |
+| [`vscode`](plugins/vscode/)                   | `@raulmoracode/opencode-vscode`          | `raulmoracode-vscode`        | Opens the session folder in Visual Studio Code from the Desktop sidebar header.                  |
+| [`links`](plugins/links/)                     | `@raulmoracode/opencode-links`           | `raulmoracode-links`         | Opens external links from the Desktop sidebar header.                                            |
+| [`pull-requests`](plugins/pull-requests/)     | `@raulmoracode/opencode-pull-requests`   | `raulmoracode-pull-requests` | Opens the project pull requests page from the Desktop sidebar header.                            |
+| [`issues`](plugins/issues/)                   | `@raulmoracode/opencode-issues`          | `raulmoracode-issues`        | Opens the project issues page from the Desktop sidebar header.                                   |
+| [`repository`](plugins/repository/)           | `@raulmoracode/opencode-repository`      | `raulmoracode-repository`    | Opens the project repository from the Desktop sidebar header.                                    |
+| [`desktop-sidebar`](plugins/desktop-sidebar/) | `@raulmoracode/opencode-desktop-sidebar` | `raulmoracode-sidebar`       | Shows context, tokens, skills, GitHub PR/issue details and open PR cards in the Desktop sidebar. |
 
 Desktop GUI parts live in the session side sidebar: [`desktop-sidebar`](plugins/desktop-sidebar/)
 shows context, tokens, skills, GitHub details and cards for the other open pull requests

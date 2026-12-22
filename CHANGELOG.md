@@ -9,6 +9,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- The root README now documents installing published plugins from npm, the required
+  skills catalog, Desktop plugin requirements and limits, and plugin package names; plugin
+  READMEs link to that canonical installation guide and show npm package entries.
 - The release workflow runs the TLA+ model check (`pnpm check:tla`) with Java 21 before
   publishing, and the release documentation records that `pnpm check:desktop` is a
   local macOS-only smoke check.

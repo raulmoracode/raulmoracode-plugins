@@ -26,11 +26,13 @@ Other links use the `arrow-up-right` icon.
 
 ## Options
 
+See the [installation guide](../../README.md#install) for setup.
+
 ```json
 {
   "plugins": [
     {
-      "package": "../plugins/links",
+      "package": "@raulmoracode/opencode-links",
       "options": {
         "links": [
           {
@@ -72,15 +74,17 @@ to open links and suppress disposal-time error toasts.
 
 ## Install
 
-Requires OpenCode 2.0 or newer. From this workspace, point the config at the package:
+Requires OpenCode 2.0 or newer. Add the published package to the `plugins` array in
+`opencode.json(c)`:
 
 ```json
 {
-  "plugins": ["../plugins/links"]
+  "plugins": ["@raulmoracode/opencode-links"]
 }
 ```
 
-The published package is `@raulmoracode/opencode-links`.
+See the [installation guide](../../README.md#install) for Desktop requirements and the
+full setup.
 
 ## Package
 

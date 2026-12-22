@@ -55,15 +55,17 @@ pure functions in `src/logic.ts` and the generated `src/desktop.ts` barrel plus
 
 ## Install
 
-Requires OpenCode 2.0 or newer. From this workspace, point the config at the package:
+Requires OpenCode 2.0 or newer. Add the published package to the `plugins` array in
+`opencode.json(c)`:
 
 ```json
 {
-  "plugins": ["../plugins/terminal"]
+  "plugins": ["@raulmoracode/opencode-terminal"]
 }
 ```
 
-The published package is `@raulmoracode/opencode-terminal`.
+See the [installation guide](../../README.md#install) for Desktop requirements and the
+full setup.
 
 ## Package
 

@@ -47,15 +47,17 @@ modules, unit tested in `test/logic.test.ts`.
 
 ## Install
 
-Requires OpenCode 2.0 or newer. From this workspace, point the config at the package:
+Requires OpenCode 2.0 or newer. Add the published package to the `plugins` array in
+`opencode.json(c)`:
 
 ```json
 {
-  "plugins": ["../plugins/repository"]
+  "plugins": ["@raulmoracode/opencode-repository"]
 }
 ```
 
-The published package is `@raulmoracode/opencode-repository`.
+See the [installation guide](../../README.md#install) for Desktop requirements and the
+full setup.
 
 ## Package
 

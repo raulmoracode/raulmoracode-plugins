@@ -31,21 +31,24 @@ request is recorded as a `[warn]` diagnostic reported by `doctor`.
 
 ## Load it
 
-From a project config, relative paths resolve from the config file:
+Add the published package to your project or global `opencode.json(c)`:
 
 ```json
 {
-  "plugins": ["../plugins/require"]
+  "plugins": ["@raulmoracode/opencode-require"]
 }
 ```
 
-The skill must be available at the same location, for example:
+The skill must be available from the configured skills catalog, for example:
 
 ```json
 {
   "skills": ["https://raulmoracode.github.io/raulmoracode-skills/"]
 }
 ```
+
+See the [installation guide](../../README.md#install) for the full setup and
+requirements.
 
 ## Package
 

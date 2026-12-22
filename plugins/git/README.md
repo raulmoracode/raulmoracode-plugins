@@ -21,11 +21,14 @@ aliases can still hide a command.
 
 ## Configuration
 
+Configure the published package; see the [installation guide](../../README.md#install)
+for setup.
+
 ```json
 {
   "plugins": [
     {
-      "package": "../plugins/git",
+      "package": "@raulmoracode/opencode-git",
       "options": {
         "requireForReadOnly": false,
         "requireSafeGitForDestructive": true,

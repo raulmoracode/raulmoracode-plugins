@@ -24,11 +24,14 @@ reports them for the current location.
 
 ## Configuration
 
+Configure the published package; see the [installation guide](../../README.md#install)
+for setup.
+
 ```json
 {
   "plugins": [
     {
-      "package": "../plugins/doctor",
+      "package": "@raulmoracode/opencode-doctor",
       "options": {
         "requiredSkills": ["raulmoracode-mode"]
       }
