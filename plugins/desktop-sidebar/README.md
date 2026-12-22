@@ -18,8 +18,8 @@ clicking cards.
   rows; the Pull request and Issue rows keep their number/state beside the row label
   while the bold title truncates at the far right where the number used to sit. Open PR
   and issue labels show just `#N` (drafts `#N (draft)`), while closed/loading/unknown
-  states keep their suffix. The branch
-  name wraps in full within the row instead of truncating. Issue
+  states keep their suffix. The branch name uses the same bold, right-aligned, truncated
+  style so it collapses with an ellipsis when the sidebar narrows. Issue
   state shows `loading` or `unknown` until a state is known instead of assuming `open`,
   and failed branch or pull request queries show `Unavailable` instead of `detached` or
   `None`; a loading branch also shows loading on the Issue row. The `Branch`, `Pull request`, `Issue` and `Merge` rows show the local

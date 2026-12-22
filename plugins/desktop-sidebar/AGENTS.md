@@ -41,8 +41,9 @@ without extra clicks.
   of their rows (grow, shrink, minW: 0, truncate, textAlign: end) with the row
   number/state beside the row label; open PR and issue labels omit the `(open)` suffix
   (`#N`, or `#N (draft)` for drafts) while closed/loading/unknown states keep their
-  suffix; show the branch name in full,
-  wrapping within the row instead of truncating; show checks (`✓ N/N`, `× N failing`,
+  suffix; show the branch name in the same bold, right-aligned, truncated title style
+  (size 11, weight bold, color text-base, grow, shrink, minW 0, truncate, textAlign end)
+  so it collapses with an ellipsis when the sidebar narrows; show checks (`✓ N/N`, `× N failing`,
   `… N pending`), merge/review status, change size and commits ahead/behind when a PR
   exists. Issue state must render as loading/unknown when not known, never as `open`;
   failed branch/PR queries must not render as `detached`/`None` when avoidable. A failed

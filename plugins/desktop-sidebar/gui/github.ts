@@ -540,15 +540,14 @@ export function createGitHub({
             ui.row({ w: "full", gap: 12, justify: "between" }, [
               renderRowLabel("branch", "Branch"),
               ui.text(branchLabel, {
-                size: 12,
-                weight: "medium",
-                mono: true,
-                wrap: true,
+                size: 11,
+                weight: "bold",
+                color: "text-base",
+                truncate: true,
                 grow: 1,
                 shrink: true,
                 minW: 0,
                 textAlign: "end",
-                selectable: true,
               }),
             ]),
             ui.row({ w: "full", gap: 10, justify: "between", align: "center" }, [
