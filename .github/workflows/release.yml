@@ -6,23 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       plugin:
-        description: "Plugin directory under plugins/ to publish"
+        description: "Plugin directory under plugins/ to publish (validated by scripts/check-release.mjs --plugin)"
         required: true
-        type: choice
-        options:
-          - require
-          - policy
-          - path
-          - doctor
-          - usage
-          - git
-          - terminal
-          - vscode
-          - links
-          - pull-requests
-          - issues
-          - repository
-          - desktop-sidebar
+        type: string
       dry_run:
         description: "Validate and dry-run publish without publishing to npm"
         required: false
@@ -31,33 +17,33 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Publish plugin
+  verify:
+    name: Verify plugin
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      package: ${{ steps.target.outputs.package }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 12.6.0
           run_install: false
 
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .node-version
           cache: pnpm
-          registry-url: https://registry.npmjs.org
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -79,15 +65,58 @@ jobs:
       - name: Check
         run: pnpm check
 
+      - name: Archive build output
+        run: tar -czf plugin-build.tgz plugins/*/dist
+
+      - name: Upload build output
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: plugin-build
+          path: plugin-build.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish plugin
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12.6.0
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org
+
+      - name: Download build output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plugin-build
+
+      - name: Extract build output
+        run: tar -xzf plugin-build.tgz
+
       - name: Publish
         if: ${{ github.event_name == 'push' || inputs.dry_run != true }}
         run: pnpm --filter "$PACKAGE" publish --access public --no-git-checks --provenance
         env:
-          PACKAGE: ${{ steps.target.outputs.package }}
+          PACKAGE: ${{ needs.verify.outputs.package }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Dry-run publish
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true }}
         run: pnpm --filter "$PACKAGE" publish --dry-run --access public --no-git-checks --provenance
         env:
-          PACKAGE: ${{ steps.target.outputs.package }}
+          PACKAGE: ${{ needs.verify.outputs.package }}

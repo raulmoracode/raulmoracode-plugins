@@ -1,38 +1,62 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const root = process.cwd();
 const pluginsDir = join(root, "plugins");
 const configPath = join(root, ".opencode", "opencode.json");
 
+const SUPPORTED_CONTRACT = "1.22";
+const GUI_ENTRY = "gui/init.ts";
+
+// `$` alone can stop before a trailing line break in some engines, so require absolute end.
 const SEMVER_PATTERN =
-  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$/;
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$(?![\s\S])/;
+
+export function isSemVer(value) {
+  return (
+    typeof value === "string" && !/[\r\n\u2028\u2029]/.test(value) && SEMVER_PATTERN.test(value)
+  );
+}
 
 const errors = [];
 const pluginIds = new Map();
 
-async function fileExists(path) {
+function isNotFound(error) {
+  return error instanceof Error && error.code === "ENOENT";
+}
+
+export async function fileExists(path) {
   try {
     return (await stat(path)).isFile();
-  } catch {
-    return false;
+  } catch (error) {
+    if (isNotFound(error)) {
+      return false;
+    }
+    throw error;
   }
 }
 
-async function directoryExists(path) {
+export async function directoryExists(path) {
   try {
     return (await stat(path)).isDirectory();
-  } catch {
-    return false;
+  } catch (error) {
+    if (isNotFound(error)) {
+      return false;
+    }
+    throw error;
   }
 }
 
-async function pathExists(path) {
+export async function pathExists(path) {
   try {
     await stat(path);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if (isNotFound(error)) {
+      return false;
+    }
+    throw error;
   }
 }
 
@@ -172,7 +196,7 @@ function parseTomlValue(raw, lineNumber) {
   throw new Error(`line ${lineNumber}: unsupported value ${raw}`);
 }
 
-function parsePluginToml(source) {
+export function parsePluginToml(source) {
   const values = {};
   const lines = source.split(/\r?\n/);
   for (const [index, rawLine] of lines.entries()) {
@@ -224,13 +248,61 @@ function filesCoverDirectory(files, directory) {
   });
 }
 
-function checkRequiredString(toml, key, tomlLabel) {
+function checkRequiredString(targetErrors, toml, key, tomlLabel) {
   const value = toml[key];
   if (typeof value !== "string" || value.trim() === "") {
-    errors.push(`${tomlLabel}: missing required non-empty string "${key}"`);
+    targetErrors.push(`${tomlLabel}: missing required non-empty string "${key}"`);
     return null;
   }
   return value;
+}
+
+export function validateGuiToml(toml, manifest, files, label, tomlLabel = `${label}/plugin.toml`) {
+  const tomlErrors = [];
+  const id = checkRequiredString(tomlErrors, toml, "id", tomlLabel);
+  checkRequiredString(tomlErrors, toml, "name", tomlLabel);
+  const version = checkRequiredString(tomlErrors, toml, "version", tomlLabel);
+  const contract = checkRequiredString(tomlErrors, toml, "contract", tomlLabel);
+  const entry = checkRequiredString(tomlErrors, toml, "entry", tomlLabel);
+
+  if (version !== null && version !== manifest.version) {
+    tomlErrors.push(
+      `${tomlLabel}: version ${JSON.stringify(version)} does not match package.json version ${describeValue(manifest.version)}`,
+    );
+  }
+  if (contract !== null && contract !== SUPPORTED_CONTRACT) {
+    tomlErrors.push(
+      `${tomlLabel}: contract ${JSON.stringify(contract)} is not supported (expected ${JSON.stringify(SUPPORTED_CONTRACT)})`,
+    );
+  }
+
+  for (const key of ["capabilities", "os"]) {
+    if (!Object.hasOwn(toml, key)) {
+      continue;
+    }
+    const value = toml[key];
+    if (
+      !Array.isArray(value) ||
+      value.some((item) => typeof item !== "string" || item.trim() === "")
+    ) {
+      tomlErrors.push(`${tomlLabel}: "${key}" must be an array of non-empty strings`);
+    }
+  }
+
+  if (entry !== null) {
+    if (entry !== GUI_ENTRY) {
+      tomlErrors.push(
+        `${tomlLabel}: "entry" must be ${JSON.stringify(GUI_ENTRY)} (found ${JSON.stringify(entry)})`,
+      );
+    }
+    if (!filesCoverFile(files, entry)) {
+      tomlErrors.push(
+        `${label}: package.json "files" must include the plugin entry ${JSON.stringify(entry)}`,
+      );
+    }
+  }
+
+  return { id, entry, errors: tomlErrors };
 }
 
 async function checkGuiPlugin(label, dir, manifest, files) {
@@ -250,30 +322,9 @@ async function checkGuiPlugin(label, dir, manifest, files) {
     return;
   }
 
-  const id = checkRequiredString(toml, "id", tomlLabel);
-  checkRequiredString(toml, "name", tomlLabel);
-  const version = checkRequiredString(toml, "version", tomlLabel);
-  checkRequiredString(toml, "contract", tomlLabel);
-  const entry = checkRequiredString(toml, "entry", tomlLabel);
-
-  if (version !== null && version !== manifest.version) {
-    errors.push(
-      `${tomlLabel}: version ${JSON.stringify(version)} does not match package.json version ${describeValue(manifest.version)}`,
-    );
-  }
-
-  for (const key of ["capabilities", "os"]) {
-    if (!Object.hasOwn(toml, key)) {
-      continue;
-    }
-    const value = toml[key];
-    if (
-      !Array.isArray(value) ||
-      value.some((item) => typeof item !== "string" || item.trim() === "")
-    ) {
-      errors.push(`${tomlLabel}: "${key}" must be an array of non-empty strings`);
-    }
-  }
+  const validation = validateGuiToml(toml, manifest, files, label, tomlLabel);
+  const { id, entry } = validation;
+  errors.push(...validation.errors);
 
   if (id !== null) {
     const existing = pluginIds.get(id);
@@ -302,15 +353,10 @@ async function checkGuiPlugin(label, dir, manifest, files) {
         errors.push(`${tomlLabel}: entry file ${JSON.stringify(entry)} does not exist`);
       }
     }
-    if (!filesCoverFile(files, entry)) {
-      errors.push(
-        `${label}: package.json "files" must include the plugin entry ${JSON.stringify(entry)}`,
-      );
-    }
   }
 
-  if (entry !== "gui/init.ts" && !(await fileExists(join(dir, "gui", "init.ts")))) {
-    errors.push(`${label}: missing GUI source entry gui/init.ts`);
+  if (entry !== GUI_ENTRY && !(await fileExists(join(dir, GUI_ENTRY)))) {
+    errors.push(`${label}: missing GUI source entry ${GUI_ENTRY}`);
   }
 
   if (!filesCoverFile(files, "plugin.toml")) {
@@ -349,7 +395,10 @@ async function checkPlugin(label, dir) {
   let source;
   try {
     source = await readFile(manifestPath, "utf8");
-  } catch {
+  } catch (error) {
+    if (!isNotFound(error)) {
+      throw error;
+    }
     errors.push(`${label}: missing package.json`);
     return false;
   }
@@ -371,7 +420,7 @@ async function checkPlugin(label, dir) {
   if (typeof manifest.name !== "string" || manifest.name.trim() === "") {
     errors.push(`${label}: package.json is missing a non-empty "name"`);
   }
-  if (typeof manifest.version !== "string" || !SEMVER_PATTERN.test(manifest.version)) {
+  if (typeof manifest.version !== "string" || !isSemVer(manifest.version)) {
     errors.push(
       `${label}: package.json "version" must be a semantic version (found ${describeValue(manifest.version)})`,
     );
@@ -459,7 +508,10 @@ async function checkConfig(pluginDirNames) {
   let source;
   try {
     source = await readFile(configPath, "utf8");
-  } catch {
+  } catch (error) {
+    if (!isNotFound(error)) {
+      throw error;
+    }
     errors.push(`${label}: missing config file`);
     return;
   }
@@ -553,25 +605,31 @@ async function checkConfig(pluginDirNames) {
   }
 }
 
-let checked = 0;
-const pluginDirNames = new Set();
-const pluginEntries = await readdir(pluginsDir, { withFileTypes: true });
-for (const entry of pluginEntries
-  .filter((item) => item.isDirectory())
-  .sort((a, b) => a.name.localeCompare(b.name))) {
-  pluginDirNames.add(entry.name);
-  if (await checkPlugin(`plugins/${entry.name}`, join(pluginsDir, entry.name))) {
-    checked += 1;
+async function main() {
+  let checked = 0;
+  const pluginDirNames = new Set();
+  const pluginEntries = await readdir(pluginsDir, { withFileTypes: true });
+  for (const entry of pluginEntries
+    .filter((item) => item.isDirectory())
+    .sort((a, b) => a.name.localeCompare(b.name))) {
+    pluginDirNames.add(entry.name);
+    if (await checkPlugin(`plugins/${entry.name}`, join(pluginsDir, entry.name))) {
+      checked += 1;
+    }
   }
+
+  await checkConfig(pluginDirNames);
+
+  if (errors.length > 0) {
+    for (const error of errors) {
+      console.error(`Manifest check failed: ${error}`);
+    }
+    process.exit(1);
+  }
+
+  console.log(`Checked ${checked} plugin manifests and .opencode/opencode.json.`);
 }
 
-await checkConfig(pluginDirNames);
-
-if (errors.length > 0) {
-  for (const error of errors) {
-    console.error(`Manifest check failed: ${error}`);
-  }
-  process.exit(1);
+if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  await main();
 }
-
-console.log(`Checked ${checked} plugin manifests and .opencode/opencode.json.`);
