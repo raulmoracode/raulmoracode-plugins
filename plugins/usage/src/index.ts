@@ -4,6 +4,7 @@ import {
   getSkillID,
   locationScope,
   recordDiagnostic,
+  redactSecrets,
   registerPluginOptions,
 } from "../../../packages/core/src/index";
 
@@ -27,6 +28,8 @@ interface UsageOptions {
   maxEvents?: number;
 }
 
+type LoadResult = { ok: true; events: UsageEvent[] } | { ok: false };
+
 function isUsageEvent(value: unknown): value is UsageEvent {
   if (!value || typeof value !== "object") {
     return false;
@@ -45,20 +48,6 @@ function isValidPositiveInteger(value: unknown): boolean {
 
 function positiveInteger(value: unknown, fallback: number): number {
   return isValidPositiveInteger(value) ? (value as number) : fallback;
-}
-
-function sanitizeErrorMessage(message: string): string {
-  return message
-    .replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, "$1[redacted]@")
-    .replace(/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{16,}\b/g, "[redacted]")
-    .replace(/\bgithub_pat_[A-Za-z0-9_]{16,}\b/g, "[redacted]")
-    .replace(/\b(?:sk|pk|rk)-[A-Za-z0-9_-]{16,}\b/g, "[redacted]")
-    .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{4,}/gi, "$1 [redacted]")
-    .replace(
-      /\b((?:[a-z0-9]+[_-])*(?:token|secret|password|passwd|api[_-]?key|authorization)\s*[=:]\s*)(?:(?:bearer|basic|token)\s+)?[^\s,;]+/gi,
-      "$1[redacted]",
-    )
-    .slice(0, 200);
 }
 
 export default Plugin.define({
@@ -94,8 +83,9 @@ export default Plugin.define({
       );
     }
     const recordedSkills = new Map<string, number>();
+    const inFlightSkills = new Map<string, Promise<boolean>>();
     let events: UsageEvent[] | null = null;
-    let loadPromise: Promise<UsageEvent[]> | null = null;
+    let loadPromise: Promise<LoadResult> | null = null;
     let writeChain: Promise<void> = Promise.resolve();
 
     registerPluginOptions(
@@ -114,27 +104,22 @@ export default Plugin.define({
       return list.filter((event) => event.at >= cutoff).slice(-maxEvents);
     }
 
-    async function load(): Promise<UsageEvent[]> {
+    async function load(): Promise<LoadResult> {
       if (events) {
-        return events;
+        return { ok: true, events };
       }
       if (!loadPromise) {
-        loadPromise = (async () => {
+        loadPromise = (async (): Promise<LoadResult> => {
           try {
             const stored = await ctx.storage.get(STORAGE_KEY);
             const loaded = Array.isArray(stored) ? stored.filter(isUsageEvent) : [];
             if (events === null) {
               events = trim(loaded);
             }
-            return events ?? trim(loaded);
+            return { ok: true, events: events ?? trim(loaded) };
           } catch (error) {
-            recordDiagnostic(
-              PLUGIN_ID,
-              "Usage storage read failed; using an empty log",
-              error,
-              scope,
-            );
-            return events ?? [];
+            recordDiagnostic(PLUGIN_ID, "Usage storage read failed", error, scope);
+            return { ok: false };
           } finally {
             loadPromise = null;
           }
@@ -161,8 +146,11 @@ export default Plugin.define({
       const previous = writeChain;
       const next = previous
         .then(async () => {
-          const current = await load();
-          const updated = trim([...current, event]);
+          const loaded = await load();
+          if (!loaded.ok) {
+            return;
+          }
+          const updated = trim([...loaded.events, event]);
           await ctx.storage.set(
             STORAGE_KEY,
             updated as unknown as Parameters<typeof ctx.storage.set>[1],
@@ -192,16 +180,42 @@ export default Plugin.define({
       if (!enabled) {
         return;
       }
-      const now = Date.now();
-      pruneRecordedSkills(now);
       const key = `${sessionID}\0${skill}`;
-      if (recordedSkills.has(key)) {
-        return;
-      }
-      recordedSkills.set(key, now);
-      const saved = await record({ at: now, sessionID, type: "skill", skill, source });
-      if (!saved) {
-        recordedSkills.delete(key);
+      for (;;) {
+        pruneRecordedSkills(Date.now());
+        if (recordedSkills.has(key)) {
+          return;
+        }
+        const pending = inFlightSkills.get(key);
+        if (pending) {
+          if (await pending) {
+            return;
+          }
+          continue;
+        }
+
+        const attempt = (async () => {
+          const saved = await record({
+            at: Date.now(),
+            sessionID,
+            type: "skill",
+            skill,
+            source,
+          });
+          if (saved) {
+            recordedSkills.set(key, Date.now());
+          }
+          return saved;
+        })();
+        inFlightSkills.set(key, attempt);
+        try {
+          await attempt;
+          return;
+        } finally {
+          if (inFlightSkills.get(key) === attempt) {
+            inFlightSkills.delete(key);
+          }
+        }
       }
     }
 
@@ -212,7 +226,12 @@ export default Plugin.define({
       }
 
       await writeChain;
-      const list = trim(await load());
+      const loaded = await load();
+      if (!loaded.ok) {
+        await ctx.session.synthetic({ sessionID, text: "Usage log could not be read." });
+        return;
+      }
+      const list = trim(loaded.events);
       if (list.length === 0) {
         await ctx.session.synthetic({ sessionID, text: "No usage recorded yet." });
         return;
@@ -295,7 +314,7 @@ export default Plugin.define({
           sessionID: event.sessionID,
           type: "error",
           tool: event.tool,
-          message: sanitizeErrorMessage(message),
+          message: redactSecrets(message),
         });
       }
     });
