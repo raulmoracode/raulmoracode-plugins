@@ -6,6 +6,7 @@ import {
   openPullRequestsArgs,
   otherOpenPullRequests,
   parseOpenPullRequests,
+  sameOpenPullRequests,
 } from "../src/logic.ts";
 
 interface PullRequestsDeps {
@@ -21,12 +22,11 @@ interface PullRequestsDeps {
   readonly branchFor: (directory: string) => string | null | undefined;
   readonly refreshDirectory: (directory: string) => void;
   readonly waitForBranch: (directory: string) => Promise<void>;
-  readonly refreshGitHub: (directory: string | null | undefined) => void;
 }
 
 export interface PullRequestsController {
   load(directory: string, force?: boolean): Promise<void>;
-  refresh(directory: string | null | undefined): void;
+  check(directory: string | null | undefined): void;
   clear(directory: string): void;
   renderSection(
     directory: string | null | undefined,
@@ -44,7 +44,6 @@ export function createPullRequests({
   branchFor,
   refreshDirectory,
   waitForBranch,
-  refreshGitHub,
 }: PullRequestsDeps): PullRequestsController {
   const openPullRequests = new Map<string, OpenPullRequest[] | null>();
   const openPullRequestsLoading = new Set<string>();
@@ -91,11 +90,45 @@ export function createPullRequests({
     }
   }
 
-  function refreshOpenPullRequests(directory: string | null | undefined) {
-    if (!directory || isDisposed()) {
+  function check(directory: string | null | undefined) {
+    if (directory && !isDisposed()) {
+      void checkOpenPullRequests(directory);
+    }
+  }
+
+  async function checkOpenPullRequests(directory: string) {
+    if (openPullRequestsLoading.has(directory) || isDisposed()) {
       return;
     }
-    task.spawn(loadOpenPullRequests, directory, true);
+    openPullRequestsLoading.add(directory);
+    const epoch = epochFor(directory);
+    try {
+      const output = await run("gh", openPullRequestsArgs(), directory);
+      if (isDisposed() || epoch !== epochFor(directory)) {
+        return;
+      }
+      if (!output?.ok) {
+        return;
+      }
+      const items = parseOpenPullRequests(output.stdout);
+      if (!items) {
+        return;
+      }
+      if (
+        openPullRequests.has(directory) &&
+        sameOpenPullRequests(openPullRequests.get(directory), items)
+      ) {
+        return;
+      }
+      openPullRequests.set(directory, items);
+      notify();
+    } finally {
+      openPullRequestsLoading.delete(directory);
+      const retry = openPullRequestsPending.delete(directory);
+      if (!isDisposed() && retry) {
+        void loadOpenPullRequests(directory, true);
+      }
+    }
   }
 
   async function switchPullRequest(
@@ -216,18 +249,7 @@ export function createPullRequests({
     }
 
     return ui.col({ w: "full", gap: 8 }, [
-      ui.row({ w: "full", gap: 8, align: "center", justify: "between" }, [
-        ui.text("Pull requests", { size: 13, weight: "semibold", grow: 1 }),
-        ui.iconButton({
-          icon: "refresh",
-          label: "Refresh pull requests",
-          help: openLoading ? "Loading…" : "Refresh pull requests",
-          variant: "ghost",
-          size: "small",
-          disabled: openLoading || !directory,
-          onPress: () => refreshGitHub(directory),
-        }),
-      ]),
+      ui.text("Pull requests", { size: 13, weight: "semibold" }),
       ...pullRequestCards,
     ]);
   }
@@ -238,7 +260,7 @@ export function createPullRequests({
 
   return {
     load: loadOpenPullRequests,
-    refresh: refreshOpenPullRequests,
+    check,
     clear,
     renderSection,
   };

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import type { OpenPullRequest } from "../src/pull-requests";
 import {
   checkoutPullRequestArgs,
   isCurrentPullRequestBranch,
   openPullRequestsArgs,
   otherOpenPullRequests,
   parseOpenPullRequests,
+  sameOpenPullRequests,
 } from "../src/pull-requests";
 
 describe("open pull request helpers", () => {
@@ -39,7 +41,7 @@ describe("open pull request helpers", () => {
     expect(parseOpenPullRequests("{}")).toBeNull();
     expect(parseOpenPullRequests("not json")).toBeNull();
     expect(parseOpenPullRequests(null)).toBeNull();
-    const open = [
+    const open: OpenPullRequest[] = [
       { number: 71, title: "Current", headRefName: "feat/71-current", isCrossRepository: false },
       { number: 72, title: "Other number", headRefName: "feat/72-other", isCrossRepository: false },
       { number: 73, title: "Other branch", headRefName: "fix/73-branch", isCrossRepository: false },
@@ -55,7 +57,7 @@ describe("open pull request helpers", () => {
     expect(otherOpenPullRequests(open, null, null)).toEqual(open);
     expect(otherOpenPullRequests(open, 71, "  ")).toHaveLength(2);
     expect(otherOpenPullRequests([], 71, "feat/71-current")).toEqual([]);
-    const fork = {
+    const fork: OpenPullRequest = {
       number: 74,
       title: "Fork PR",
       headRefName: "feat/71-current",
@@ -83,5 +85,34 @@ describe("open pull request helpers", () => {
         isCrossRepository: false,
       }),
     ).toBe(false);
+  });
+
+  it("detects changes in the open pull request list", () => {
+    const first: OpenPullRequest = {
+      number: 71,
+      title: "First",
+      headRefName: "feat/71-first",
+      isCrossRepository: false,
+    };
+    const second: OpenPullRequest = {
+      number: 72,
+      title: "Second",
+      headRefName: "feat/72-second",
+      isCrossRepository: false,
+    };
+
+    expect(sameOpenPullRequests(undefined, undefined)).toBe(true);
+    expect(sameOpenPullRequests(null, [])).toBe(false);
+    expect(sameOpenPullRequests(undefined, [first])).toBe(false);
+    expect(sameOpenPullRequests([first], [first])).toBe(true);
+    expect(sameOpenPullRequests([first, second], [second, first])).toBe(true);
+    expect(sameOpenPullRequests([first], [first, second])).toBe(false);
+    expect(sameOpenPullRequests([first], [{ ...first, title: "Renamed" }])).toBe(false);
+    expect(sameOpenPullRequests([first], [{ ...first, headRefName: "feat/71-renamed" }])).toBe(
+      false,
+    );
+    expect(sameOpenPullRequests([first], [{ ...first, isCrossRepository: true }])).toBe(false);
+    expect(sameOpenPullRequests([first], [second])).toBe(false);
+    expect(sameOpenPullRequests([], [])).toBe(true);
   });
 });

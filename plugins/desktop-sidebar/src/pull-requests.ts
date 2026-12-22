@@ -9,6 +9,28 @@ export interface OpenPullRequest {
   readonly isCrossRepository: boolean;
 }
 
+export function sameOpenPullRequests(
+  left: readonly OpenPullRequest[] | null | undefined,
+  right: readonly OpenPullRequest[] | null | undefined,
+): boolean {
+  if (left === right) {
+    return true;
+  }
+  if (!left || !right || left.length !== right.length) {
+    return false;
+  }
+  const byNumber = new Map(left.map((item) => [item.number, item]));
+  return right.every((item) => {
+    const previous = byNumber.get(item.number);
+    return (
+      previous !== undefined &&
+      previous.title === item.title &&
+      previous.headRefName === item.headRefName &&
+      previous.isCrossRepository === item.isCrossRepository
+    );
+  });
+}
+
 export function openPullRequestsArgs(): string[] {
   return [
     "pr",

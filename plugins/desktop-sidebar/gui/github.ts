@@ -67,7 +67,7 @@ export interface GitHubController {
   waitForBranch(directory: string): Promise<void>;
   refreshDirectory(directory: string | null | undefined): void;
   reloadDirectory(directory: string | null | undefined): void;
-  refreshGitHub(directory: string | null | undefined, showCardLoading?: boolean): void;
+  refreshGitHub(directory: string | null | undefined): void;
   ensureBranchLoaded(directory: string | null | undefined): void;
   renderSection(directory: string | null | undefined): GitHubSection;
 }
@@ -373,7 +373,7 @@ export function createGitHub({
     }
   }
 
-  function refreshGitHub(directory: string | null | undefined, showCardLoading = false) {
+  function refreshGitHub(directory: string | null | undefined) {
     if (!directory || isDisposed()) {
       return;
     }
@@ -392,11 +392,7 @@ export function createGitHub({
     } else {
       task.spawn(loadRepo, directory);
     }
-    if (showCardLoading) {
-      cards.refresh(directory);
-    } else {
-      task.spawn(cards.load, directory, true);
-    }
+    task.spawn(cards.load, directory, true);
   }
 
   async function loadBranch(directory: string) {
