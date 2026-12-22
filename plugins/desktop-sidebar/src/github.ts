@@ -574,8 +574,10 @@ export function pullRequestLabel(pullRequest: PullRequestInfo | null, failed = f
   if (!pullRequest) {
     return failed ? "Unavailable" : "None";
   }
-  const draft = pullRequest.state === "OPEN" && pullRequest.isDraft ? " · draft" : "";
-  return `#${pullRequest.number} (${pullRequest.state.toLowerCase()}${draft})`;
+  if (pullRequest.state === "OPEN") {
+    return pullRequest.isDraft ? `#${pullRequest.number} (draft)` : `#${pullRequest.number}`;
+  }
+  return `#${pullRequest.number} (${pullRequest.state.toLowerCase()})`;
 }
 
 export function formatIssueLabel(
@@ -596,7 +598,7 @@ export function formatIssueLabel(
     return `#${issueNumber} (closed)`;
   }
   if (issue.closed === false) {
-    return `#${issueNumber} (open)`;
+    return `#${issueNumber}`;
   }
   return `#${issueNumber} (unknown)`;
 }

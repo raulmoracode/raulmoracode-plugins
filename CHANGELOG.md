@@ -76,9 +76,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- `desktop-sidebar` GitHub Pull request and Issue rows keep their number/state beside the
+  row label and right-align the bold title at the far right where the number used to sit.
 - The `terminal` plugin focuses an existing iTerm2 session whose working directory matches
   the session folder instead of opening another window, and creates a new iTerm2 window
   only when no matching session exists.
+- `desktop-sidebar` open PR and issue labels omit the `(open)` suffix (`#N`, or
+  `#N (draft)` for drafts) while closed/loading/unknown states keep their suffix.
 - Releases are per plugin: tags use `<plugin>-v<semver>`, the release workflow validates
   and publishes only the selected plugin, and manual dispatch accepts a plugin directory
   and a `dry_run` input that runs `pnpm publish --dry-run --provenance` without publishing.
