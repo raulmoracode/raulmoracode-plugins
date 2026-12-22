@@ -12,6 +12,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `desktop-sidebar` pull request cards show the pull request icon before the title and the
   pull request number (`#number`) at the far right of each card, keeping the title
   truncated and including the number in the accessible name.
+- `usage` `/usage` report includes the count of retained tool errors per tool, sorted by
+  descending count and then by tool name.
 - `pnpm check:manifests` validates plugin manifests, entrypoints, packaged `files`,
   Desktop `plugin.toml` fields and unique plugin ids, plus the `.opencode/opencode.json`
   plugin list. `pnpm check:release` and `scripts/check-release.mjs` validate every

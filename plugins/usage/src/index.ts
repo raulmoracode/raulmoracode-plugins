@@ -246,10 +246,24 @@ export default Plugin.define({
           return `- ${new Date(event.at).toISOString()} ${tool}: ${message}`;
         });
 
+      const errorCounts = new Map<string, number>();
+      for (const event of list) {
+        if (event.type !== "error") {
+          continue;
+        }
+        const tool = event.tool ?? "tool";
+        errorCounts.set(tool, (errorCounts.get(tool) ?? 0) + 1);
+      }
+      const toolLines = [...errorCounts.entries()]
+        .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+        .map(([tool, count]) => `- ${tool}: ${count}`);
+
       const lines = [
         `Usage: ${list.length} event(s) in the local log.`,
         "Skills:",
         ...(skillLines.length > 0 ? skillLines : ["- none"]),
+        "Errors by tool:",
+        ...(toolLines.length > 0 ? toolLines : ["- none"]),
         "Recent errors:",
         ...(errors.length > 0 ? errors : ["- none"]),
       ];

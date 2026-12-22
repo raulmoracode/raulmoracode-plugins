@@ -49,6 +49,28 @@ describe("usage plugin", () => {
     const command = mock.commands.get("usage");
     await command?.execute({ sessionID: "s1" });
     expect(mock.messages[0]).toContain("- code: 1");
+    expect(mock.messages[0]).toContain("Errors by tool:\n- none");
+  });
+
+  it("summarizes retained tool errors by tool", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    for (const tool of ["bash", "edit", "bash", "read"]) {
+      await runToolAfter(mock, {
+        tool,
+        sessionID: "s1",
+        status: "error",
+        input: {},
+        error: { message: "boom" },
+      });
+    }
+
+    const command = mock.commands.get("usage");
+    await command?.execute({ sessionID: "s1" });
+    expect(mock.messages[0]).toContain(
+      "Errors by tool:\n- bash: 2\n- edit: 1\n- read: 1\nRecent errors:",
+    );
   });
 
   it("records tool errors", async () => {
