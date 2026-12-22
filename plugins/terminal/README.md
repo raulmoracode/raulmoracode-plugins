@@ -14,9 +14,10 @@ back to Terminal, from the session sidebar header with one click.
   opens a new iTerm2 session folder window for that branch. Non-git or detached folders
   keep folder-only matching. It falls back to macOS Terminal when iTerm2 fails.
 - Searches iTerm2 windows, tabs and sessions for a matching session `path` variable and a
-  custom branch variable before creating a window. It computes the current branch inside
-  AppleScript with a quoted `git -C <folder> branch --show-current` call, records it on
-  the new session, and lets untagged sessions match only when no branch is available.
+  custom iTerm2 user session variable `user.RAULMORACODE_BRANCH` before creating a window.
+  It computes the current branch inside AppleScript with a quoted
+  `git -C <folder> branch --show-current` call, records it on the new session, and lets
+  untagged sessions match only when no branch is available.
   When it creates one, it uses the default profile through AppleScript
   (`osascript`) and writes `cd <quoted path>` into the new session; falls back to
   `open -a Terminal <path>` only when the iTerm2 command returns a non-ok result. Both run

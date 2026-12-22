@@ -37,6 +37,7 @@ interface SessionRecord {
   readonly skills: SkillsState;
   readonly blockedVersion: number | null;
   readonly lastRenderedVersion: number | null;
+  readonly blockNextRender: boolean;
 }
 
 export function createSkills({ Server, subscribe, isDisposed, notify, ignore }: SkillsDeps) {
@@ -50,6 +51,7 @@ export function createSkills({ Server, subscribe, isDisposed, notify, ignore }: 
         skills: emptyState(),
         blockedVersion: null,
         lastRenderedVersion: null,
+        blockNextRender: executionStarted,
       });
       notify();
       return;
@@ -58,16 +60,19 @@ export function createSkills({ Server, subscribe, isDisposed, notify, ignore }: 
       return;
     }
     const blockedVersion = existing.lastRenderedVersion;
+    const blockNextRender = executionStarted && blockedVersion === null;
     const changed =
       !existing.active ||
       existing.skills.skills.length > 0 ||
       existing.skills.turnID !== undefined ||
-      existing.blockedVersion !== blockedVersion;
+      existing.blockedVersion !== blockedVersion ||
+      existing.blockNextRender !== blockNextRender;
     records.set(sessionId, {
       active: true,
       skills: emptyState(),
       blockedVersion,
       lastRenderedVersion: existing.lastRenderedVersion,
+      blockNextRender,
     });
     if (changed) {
       notify();
@@ -92,6 +97,7 @@ export function createSkills({ Server, subscribe, isDisposed, notify, ignore }: 
       active: false,
       skills: emptyState(),
       blockedVersion: null,
+      blockNextRender: false,
     });
     notify();
   }
@@ -148,7 +154,10 @@ export function createSkills({ Server, subscribe, isDisposed, notify, ignore }: 
         record = { ...record, lastRenderedVersion: messagesVersion };
       }
       if (record.active) {
-        if (record.blockedVersion === messagesVersion) {
+        if (record.blockNextRender) {
+          record = { ...record, blockNextRender: false, blockedVersion: messagesVersion };
+          activeSkills = visibleSkills(record.skills, ignore);
+        } else if (record.blockedVersion === messagesVersion) {
           activeSkills = visibleSkills(record.skills, ignore);
         } else {
           if (record.blockedVersion !== null) {

@@ -1,11 +1,11 @@
-export function normalizeGlobPath(input: string): string {
+function normalizeGlobPath(input: string): string {
   return input
     .replace(/\\/g, "/")
     .replace(/^\.\/+/, "")
     .replace(/^\/+/, "");
 }
 
-export function globToRegExp(pattern: string): RegExp {
+function globToRegExp(pattern: string): RegExp {
   const normalized = normalizeGlobPath(pattern);
   let source = "^";
 

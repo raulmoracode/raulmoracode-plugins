@@ -414,6 +414,7 @@ describe("branch helpers", () => {
         { name: "area:frontend", color: "#84b6eb" },
       ],
     });
+    expect(parseIssueInfo("[]")).toBeNull();
     expect(parseLabels(["a", { name: " b ", color: "abc" }, { name: "a" }, {}])).toEqual([
       { name: "a", color: null },
       { name: "b", color: "#aabbcc" },
@@ -646,6 +647,51 @@ describe("branch helpers", () => {
     expect(queue.isRunning("dir")).toBe(false);
   });
 
+  it("drains queued tasks after the active task rejects and clears running state", async () => {
+    const queue = createKeyedTaskQueue();
+    const order: string[] = [];
+    let releaseFirst: (() => void) | undefined;
+    let firstRejected = false;
+    const first = queue.run("dir", async () => {
+      order.push("first:start");
+      await new Promise<void>((resolve) => {
+        releaseFirst = resolve;
+      });
+      order.push("first:reject");
+      throw new Error("boom");
+    });
+    const firstSettled = first.catch((error: unknown) => {
+      firstRejected = true;
+      return error;
+    });
+    let queuedSettled = false;
+    const queued = queue
+      .run("dir", async () => {
+        order.push("queued:start");
+        await Promise.resolve();
+        order.push("queued:end");
+      })
+      .then(() => {
+        queuedSettled = true;
+      });
+    await Promise.resolve();
+    expect(order).toEqual(["first:start"]);
+    expect(releaseFirst).toBeDefined();
+    releaseFirst?.();
+    await queued;
+    expect(queuedSettled).toBe(true);
+    await firstSettled;
+    expect(firstRejected).toBe(true);
+    expect(order).toEqual(["first:start", "first:reject", "queued:start", "queued:end"]);
+    expect(queue.isRunning("dir")).toBe(false);
+
+    await queue.run("dir", async () => {
+      order.push("later:run");
+    });
+    expect(order).toContain("later:run");
+    expect(queue.isRunning("dir")).toBe(false);
+  });
+
   it("refreshes visible GitHub directories for sidebar events and reloads", () => {
     expect(
       refreshDirectoriesForVisibleSidebar({ directory: "/repo" }, true, ["/other", "/repo"]),
@@ -700,6 +746,40 @@ describe("branch helpers", () => {
     expect(collectTexts(after)).toContain("#1");
     expect(collectTexts(after)).toContain("First PR");
     expect(collectTexts(after)).toContain("First issue");
+  });
+
+  it("treats branch output without stdout as unavailable and preserves a cached branch", async () => {
+    const github = fakeGitHub(() => ({ ok: true }) as unknown as GuiProcessResult);
+    await expect(github.refreshDirectory("/repo")).resolves.toBeUndefined();
+    expect(rowValue(renderSection(github, "/repo"), "Branch")).toBe("Unavailable");
+
+    let missingStdout = false;
+    const cached = fakeGitHub((program, args) =>
+      missingStdout && program === "git" && args[0] === "branch"
+        ? ({ ok: true } as unknown as GuiProcessResult)
+        : githubResponse(program, args, "feat/1-sidebar"),
+    );
+    await cached.refreshDirectory("/repo");
+    expect(rowValue(renderSection(cached, "/repo"), "Branch")).toBe("feat/1-sidebar");
+    missingStdout = true;
+    await cached.refreshDirectory("/repo");
+    expect(rowValue(renderSection(cached, "/repo"), "Branch")).toBe("feat/1-sidebar");
+  });
+
+  it("keeps cached issue info when malformed issue output arrives", async () => {
+    let malformed = false;
+    const github = fakeGitHub((program, args) => {
+      if (malformed && program === "gh" && args[0] === "issue") {
+        return { ok: true, stdout: "[]" };
+      }
+      return githubResponse(program, args, "feat/1-sidebar");
+    });
+    await github.refreshDirectory("/repo");
+    expect(rowValue(renderSection(github, "/repo"), "Issue")).toBe("First issue");
+
+    malformed = true;
+    await github.refreshDirectory("/repo");
+    expect(rowValue(renderSection(github, "/repo"), "Issue")).toBe("First issue");
   });
 
   it("styles the Branch row title like the other title rows", async () => {

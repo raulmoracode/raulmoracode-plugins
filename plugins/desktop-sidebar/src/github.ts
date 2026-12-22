@@ -312,12 +312,16 @@ export function createKeyedTaskQueue(): KeyedTaskQueue {
       pendingTasks.set(key, task);
       return wait(key);
     }
+    let failure: { readonly error: unknown } | undefined;
     const promise = (async () => {
       let current = task;
       try {
         while (true) {
-          pendingTasks.delete(key);
-          await Promise.resolve().then(current);
+          try {
+            await Promise.resolve().then(current);
+          } catch (error) {
+            failure ??= { error };
+          }
           const next = pendingTasks.get(key);
           if (!next) {
             break;
@@ -326,8 +330,12 @@ export function createKeyedTaskQueue(): KeyedTaskQueue {
           current = next;
         }
       } finally {
+        pendingTasks.delete(key);
         running.delete(key);
         finish(key);
+      }
+      if (failure) {
+        throw failure.error;
       }
     })();
     running.set(key, promise);
@@ -529,7 +537,7 @@ export function parseIssueInfo(output: unknown): IssueInfo | null {
   } catch {
     return null;
   }
-  if (!parsed || typeof parsed !== "object") {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     return null;
   }
   const record = parsed as { state?: unknown; labels?: unknown; title?: unknown };

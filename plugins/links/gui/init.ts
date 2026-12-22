@@ -5,6 +5,12 @@ import { formatError, formatOptionDiagnostics, inspectLinks, linkIcon } from "..
 export default plugin.defineWindow((ctx) => {
   const System = ctx.GetService("System");
   const Toast = ctx.GetService("Toast");
+  let disposed = false;
+
+  ctx.Disposing.Connect(() => {
+    disposed = true;
+  });
+
   const inspection = inspectLinks(ctx.options?.links);
   const links = inspection.links;
   if (inspection.diagnostics.length > 0) {
@@ -19,11 +25,13 @@ export default plugin.defineWindow((ctx) => {
     try {
       await System.OpenExternal(url);
     } catch (error) {
-      Toast.Show({
-        title: "Links",
-        description: formatError(error),
-        variant: "error",
-      });
+      if (!disposed) {
+        Toast.Show({
+          title: "Links",
+          description: formatError(error),
+          variant: "error",
+        });
+      }
     }
   }
 
