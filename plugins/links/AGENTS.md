@@ -27,11 +27,14 @@ session sidebar header (`session.panel.end`). Each click opens its URL with
 - Keep `options.links` normalization in `src/logic.ts` and unit tested: invalid entries
   dropped, duplicate URLs dropped, label limit 60, at most 10 links. `inspectLinks` must
   describe every discarded entry and the GUI must show a warning toast rather than dropping
-  invalid options silently; Desktop-only options are outside the server `/doctor` process.
+  invalid options silently; the toast shows the first three messages plus a count when more
+  are discarded. Desktop-only options are outside the server `/doctor` process.
 - An absent `links` option keeps the three defaults (Skills catalogue, OpenCode console,
-  GitHub profile); an explicit empty array hides the buttons.
-- Use `System.OpenExternal` with the validated URL and show an error toast when opening
-  fails; do not swallow failures. No process capability is needed.
+  GitHub profile); an explicit empty array hides the buttons. Derive the default icon map
+  from `DEFAULT_LINKS` via `linkIcon`; never duplicate default URLs in the GUI.
+- Use `System.OpenExternal` with the validated URL and show a generic actionable error
+  toast when opening fails; do not swallow failures and never include raw exception
+  messages in toasts. No process capability is needed.
 - Use semantic theme tokens and local SVG icons: `icons/book.svg`, `icons/opencode.svg`
   and `icons/person.svg` for the default links and `arrow-up-right` for other URLs. Never
   use icon fonts or hardcoded colors.
@@ -47,9 +50,9 @@ pnpm build
 opencode plugin list
 ```
 
-`test/logic.test.ts` covers the defaults, normalization, URL validation, the limits and
-error formatting. The rendered buttons and the actual browser launch are manual checks
-with OpenCode Desktop.
+`test/logic.test.ts` covers the defaults, URL validation, `inspectLinks` diagnostics,
+diagnostic summary, default icon lookup, the limits and error formatting. The rendered
+buttons and the actual browser launch are manual checks with OpenCode Desktop.
 
 ## Change guidance
 

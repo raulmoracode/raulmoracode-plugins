@@ -2,37 +2,48 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_LINKS,
   formatError,
+  formatOptionDiagnostics,
   inspectLinks,
+  linkIcon,
+  MAX_DIAGNOSTICS_SHOWN,
   MAX_LINKS,
-  normalizeLinks,
   parseLinkUrl,
-  resolveLinks,
 } from "../src/logic";
 
 describe("defaults", () => {
-  it("keeps the three original buttons", () => {
+  it("keeps the three original buttons with their icons", () => {
     expect(DEFAULT_LINKS).toEqual([
       {
         label: "Skills catalogue",
         url: "https://raulmoracode.github.io/raulmoracode-skills/catalogue.html",
+        icon: "book",
       },
       {
         label: "OpenCode console",
         url: "https://opencode.ai/console",
+        icon: "opencode",
       },
       {
         label: "GitHub profile",
         url: "https://github.com/raulmoracode",
+        icon: "person",
       },
     ]);
   });
 
   it("resolves defaults when the option is absent", () => {
-    expect(resolveLinks(undefined)).toEqual(DEFAULT_LINKS);
+    expect(inspectLinks(undefined)).toEqual({ links: DEFAULT_LINKS, diagnostics: [] });
   });
 
   it("honors an explicit empty list", () => {
-    expect(resolveLinks([])).toEqual([]);
+    expect(inspectLinks([])).toEqual({ links: [], diagnostics: [] });
+  });
+
+  it("derives default icons from the default links", () => {
+    for (const link of DEFAULT_LINKS) {
+      expect(linkIcon(link.url)).toBe(link.icon);
+    }
+    expect(linkIcon("https://example.com/other")).toBe("arrow-up-right");
   });
 });
 
@@ -61,15 +72,16 @@ describe("parseLinkUrl", () => {
   });
 });
 
-describe("normalizeLinks", () => {
+describe("inspectLinks", () => {
   it("normalizes configured links", () => {
-    expect(normalizeLinks([{ label: "Docs", url: "https://example.com/docs" }])).toEqual([
-      { label: "Docs", url: "https://example.com/docs" },
-    ]);
+    expect(inspectLinks([{ label: "Docs", url: "https://example.com/docs" }])).toEqual({
+      links: [{ label: "Docs", url: "https://example.com/docs" }],
+      diagnostics: [],
+    });
   });
 
   it("drops invalid entries, credentials and duplicate URLs", () => {
-    const links = normalizeLinks([
+    const result = inspectLinks([
       null,
       "not an object",
       { label: "", url: "https://example.com" },
@@ -80,7 +92,8 @@ describe("normalizeLinks", () => {
       { label: "Docs again", url: "https://example.com/docs" },
     ]);
 
-    expect(links).toEqual([{ label: "Docs", url: "https://example.com/docs" }]);
+    expect(result.links).toEqual([{ label: "Docs", url: "https://example.com/docs" }]);
+    expect(result.diagnostics).toHaveLength(7);
   });
 
   it("caps the number of links", () => {
@@ -89,41 +102,32 @@ describe("normalizeLinks", () => {
       url: `https://example.com/${index}`,
     }));
 
-    expect(normalizeLinks(entries)).toHaveLength(MAX_LINKS);
+    const result = inspectLinks(entries);
+    expect(result.links).toHaveLength(MAX_LINKS);
+    expect(result.diagnostics).toHaveLength(3);
   });
 
   it("enforces label length limits", () => {
-    expect(normalizeLinks([{ label: "a".repeat(60), url: "https://example.com/label" }])).toEqual([
-      { label: "a".repeat(60), url: "https://example.com/label" },
-    ]);
-    expect(normalizeLinks([{ label: "a".repeat(61), url: "https://example.com/label" }])).toEqual(
-      [],
-    );
+    expect(
+      inspectLinks([{ label: "a".repeat(60), url: "https://example.com/label" }]).links,
+    ).toEqual([{ label: "a".repeat(60), url: "https://example.com/label" }]);
+    expect(
+      inspectLinks([{ label: "a".repeat(61), url: "https://example.com/label" }]).links,
+    ).toEqual([]);
   });
 
   it("trims values, ignores non-string labels and deduplicates normalized URLs", () => {
     expect(
-      normalizeLinks([
+      inspectLinks([
         { label: "  Docs  ", url: "  https://example.com/docs  " },
         { label: "Duplicate", url: "https://example.com/docs" },
         { label: 42, url: "https://example.com/number-label" },
         { label: "Second", url: "https://example.com/second" },
-      ]),
+      ]).links,
     ).toEqual([
       { label: "Docs", url: "https://example.com/docs" },
       { label: "Second", url: "https://example.com/second" },
     ]);
-  });
-
-  it("returns an empty list for a non-array value", () => {
-    expect(normalizeLinks("nope")).toEqual([]);
-    expect(normalizeLinks(undefined)).toEqual([]);
-  });
-});
-
-describe("inspectLinks", () => {
-  it("keeps defaults without diagnostics when the option is absent", () => {
-    expect(inspectLinks(undefined)).toEqual({ links: DEFAULT_LINKS, diagnostics: [] });
   });
 
   it("reports a non-array option while keeping the defaults", () => {
@@ -159,15 +163,33 @@ describe("inspectLinks", () => {
   });
 });
 
-describe("formatError", () => {
-  it("prefixes the error message", () => {
-    expect(formatError(new Error("boom"))).toBe("Links: boom");
-    expect(formatError("boom")).toBe("Links: boom");
+describe("formatOptionDiagnostics", () => {
+  it("returns an empty string without diagnostics", () => {
+    expect(formatOptionDiagnostics([])).toBe("");
   });
 
-  it("falls back for empty or unknown errors", () => {
-    expect(formatError(undefined)).toBe("Links: could not open the link");
-    expect(formatError("   ")).toBe("Links: could not open the link");
-    expect(formatError({})).toBe("Links: could not open the link");
+  it("shows every diagnostic when there are at most the display limit", () => {
+    expect(formatOptionDiagnostics(["one", "two"])).toBe("one two");
+    expect(formatOptionDiagnostics(["one", "two", "three"])).toBe("one two three");
+  });
+
+  it("summarizes extra diagnostics beyond the display limit", () => {
+    const diagnostics = Array.from(
+      { length: MAX_DIAGNOSTICS_SHOWN + 2 },
+      (_, index) => `issue ${index + 1}`,
+    );
+    expect(formatOptionDiagnostics(diagnostics)).toBe("issue 1 issue 2 issue 3 (+2 more)");
+  });
+});
+
+describe("formatError", () => {
+  it("maps errors to a generic actionable message without raw details", () => {
+    const message = formatError(new Error("boom: /secret/path stderr"));
+    expect(message).toBe("Links: could not open the link. Check that a browser is available.");
+    expect(message).not.toContain("boom");
+    expect(formatError("boom")).toBe(message);
+    expect(formatError(undefined)).toBe(message);
+    expect(formatError("   ")).toBe(message);
+    expect(formatError({})).toBe(message);
   });
 });

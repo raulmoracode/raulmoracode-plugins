@@ -94,6 +94,45 @@ export function parseGhRepoUrl(output: unknown): string | null {
   return parseRemoteUrl(url);
 }
 
+export function buttonHelp(isBusy: boolean): string {
+  return isBusy ? LABEL_BUSY : LABEL;
+}
+
+export interface CommandResult {
+  readonly ok: boolean;
+  readonly stdout: string;
+}
+
+export type CommandRunner = (
+  program: string,
+  args: readonly string[],
+  cwd: string,
+) => Promise<CommandResult>;
+
+/**
+ * Resolves the repository web URL from `git remote get-url origin`, falling
+ * back to `gh repo view --json url` only when git returns a non-ok result or an
+ * unusable remote. A rejected command propagates to the caller.
+ */
+export async function resolveRepositoryUrl(
+  directory: string,
+  run: CommandRunner,
+): Promise<string | null> {
+  const remote = await run("git", ["remote", "get-url", "origin"], directory);
+  if (remote.ok) {
+    const url = parseRemoteUrl(remote.stdout);
+    if (url) {
+      return url;
+    }
+  }
+
+  const fallback = await run("gh", ["repo", "view", "--json", "url"], directory);
+  if (!fallback.ok) {
+    return null;
+  }
+  return parseGhRepoUrl(fallback.stdout);
+}
+
 /** Builds the project issues page URL from a normalized repository URL. */
 export function issuesUrl(repositoryUrl: unknown): string | null {
   if (typeof repositoryUrl !== "string") {
@@ -108,9 +147,6 @@ export function issuesUrl(repositoryUrl: unknown): string | null {
   return `${base}/issues`;
 }
 
-export function formatError(error: unknown): string {
-  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
-  const trimmed = message.trim();
-
-  return trimmed ? `Issues: ${trimmed}` : "Issues: could not open the page";
+export function formatError(_error?: unknown): string {
+  return "Issues: could not open the issues page. Check that the folder has a web remote and that git or gh is available.";
 }

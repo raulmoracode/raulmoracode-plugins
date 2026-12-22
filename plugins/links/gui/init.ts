@@ -1,16 +1,6 @@
 import plugin from "@opencode/plugin";
 import ui from "@opencode/ui";
-import { formatError, inspectLinks } from "../src/logic.ts";
-
-const ICONS_BY_URL: Readonly<Record<string, string>> = {
-  "https://raulmoracode.github.io/raulmoracode-skills/catalogue.html": "book",
-  "https://opencode.ai/console": "opencode",
-  "https://github.com/raulmoracode": "person",
-};
-
-function iconFor(url: string): string {
-  return ICONS_BY_URL[url] ?? "arrow-up-right";
-}
+import { formatError, formatOptionDiagnostics, inspectLinks, linkIcon } from "../src/logic.ts";
 
 export default plugin.defineWindow((ctx) => {
   const System = ctx.GetService("System");
@@ -18,12 +8,9 @@ export default plugin.defineWindow((ctx) => {
   const inspection = inspectLinks(ctx.options?.links);
   const links = inspection.links;
   if (inspection.diagnostics.length > 0) {
-    const shown = inspection.diagnostics.slice(0, 3).join(" ");
-    const extra =
-      inspection.diagnostics.length > 3 ? ` (+${inspection.diagnostics.length - 3} more)` : "";
     Toast.Show({
       title: "Links",
-      description: `${shown}${extra}`,
+      description: formatOptionDiagnostics(inspection.diagnostics),
       variant: "default",
     });
   }
@@ -42,7 +29,7 @@ export default plugin.defineWindow((ctx) => {
           ...links.map((link) =>
             ui.iconButton({
               key: link.url,
-              icon: iconFor(link.url),
+              icon: linkIcon(link.url),
               label: link.label,
               help: link.label,
               variant: "ghost",

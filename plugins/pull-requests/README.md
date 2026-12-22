@@ -11,7 +11,12 @@ the session folder and opens the project's pull requests page in the system brow
 - Opens `<repository-url>/pulls` with `System.OpenExternal`; rejects missing, invalid,
   Windows drive-path or credential-bearing repository URLs.
 - Uses `Process.RunAsync` with argument arrays and an 8-second timeout.
-- Shows a toast when no web remote is found or the launch fails.
+- Shows a toast when no web remote is found; a rejected `Process.RunAsync` call is
+  reported as a generic actionable error toast instead of "No web remote found", and raw
+  exception messages or stderr are never shown. The `gh` fallback is only tried when
+  `git` returns a non-ok result or an unusable remote.
+- Ignores late results after the plugin is disposed: it stops updating the button and
+  skips toasts once `ctx.Disposing` fires, while still releasing the busy guard.
 - Declares only the `process` capability; GUI code avoids Node built-ins and `Intl`.
 - Uses the local `icons/pull-request.svg` icon and semantic theme tokens.
 

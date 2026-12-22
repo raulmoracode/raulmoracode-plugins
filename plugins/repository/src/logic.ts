@@ -1,3 +1,6 @@
+export const LABEL = "Open repository";
+export const LABEL_BUSY = "Opening…";
+
 const SCHEME_REMOTE = /^(?:git\+)?(https?|ssh|git):\/\/(?:[^@/]+@)?([^/]+)\/(.+)$/i;
 const SCP_REMOTE = /^(?:[^@/]+@)?([^:/]+):(.+)$/;
 const HOST = /^[A-Za-z0-9.-]+(?::\d+)?$/;
@@ -95,9 +98,45 @@ export function parseGhRepoUrl(output: unknown): string | null {
   return parseRemoteUrl(url);
 }
 
-export function formatError(error: unknown): string {
-  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
-  const trimmed = message.trim();
+export function buttonHelp(isBusy: boolean): string {
+  return isBusy ? LABEL_BUSY : LABEL;
+}
 
-  return trimmed ? `Repository: ${trimmed}` : "Repository: could not open the project repository";
+export interface CommandResult {
+  readonly ok: boolean;
+  readonly stdout: string;
+}
+
+export type CommandRunner = (
+  program: string,
+  args: readonly string[],
+  cwd: string,
+) => Promise<CommandResult>;
+
+/**
+ * Resolves the repository web URL from `git remote get-url origin`, falling
+ * back to `gh repo view --json url` only when git returns a non-ok result or an
+ * unusable remote. A rejected command propagates to the caller.
+ */
+export async function resolveRepositoryUrl(
+  directory: string,
+  run: CommandRunner,
+): Promise<string | null> {
+  const remote = await run("git", ["remote", "get-url", "origin"], directory);
+  if (remote.ok) {
+    const url = parseRemoteUrl(remote.stdout);
+    if (url) {
+      return url;
+    }
+  }
+
+  const fallback = await run("gh", ["repo", "view", "--json", "url"], directory);
+  if (!fallback.ok) {
+    return null;
+  }
+  return parseGhRepoUrl(fallback.stdout);
+}
+
+export function formatError(_error?: unknown): string {
+  return "Repository: could not open the project repository. Check that the folder has a web remote and that git or gh is available.";
 }

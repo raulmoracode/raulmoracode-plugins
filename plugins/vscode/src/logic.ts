@@ -1,4 +1,12 @@
 export const LABEL = "Open in VS Code";
+export const LABEL_BUSY = "Opening…";
+
+export interface LaunchStep {
+  readonly program: string;
+  readonly args: readonly string[];
+}
+
+export type LaunchRunner = (step: LaunchStep) => Promise<{ readonly ok: boolean }>;
 
 function isAbsolutePath(value: string): boolean {
   return value.startsWith("/");
@@ -17,9 +25,32 @@ export function resolveTargetPath(directory: unknown): string | undefined {
   return trimmed && isAbsolutePath(trimmed) ? trimmed : undefined;
 }
 
-export function formatError(error: unknown): string {
-  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
-  const trimmed = message.trim();
+/** Launch steps in fallback order: the `code` CLI, then the VS Code application. */
+export function launchSteps(targetPath: string): readonly LaunchStep[] {
+  return [
+    { program: "code", args: [targetPath] },
+    { program: "open", args: ["-a", "Visual Studio Code", targetPath] },
+  ];
+}
 
-  return trimmed ? `VS Code: ${trimmed}` : "VS Code: could not open the session folder";
+/**
+ * Runs the launch steps in order until one succeeds. A rejected step propagates
+ * instead of triggering the fallback, which is reserved for non-ok results.
+ */
+export async function launchWithFallback(targetPath: string, run: LaunchRunner): Promise<boolean> {
+  for (const step of launchSteps(targetPath)) {
+    const result = await run(step);
+    if (result.ok) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function buttonHelp(isBusy: boolean): string {
+  return isBusy ? LABEL_BUSY : LABEL;
+}
+
+export function formatError(_error?: unknown): string {
+  return "VS Code: could not open the session folder. Check that Visual Studio Code is installed.";
 }

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatError, parseGhRepoUrl, parseRemoteUrl } from "../src/logic";
+import {
+  buttonHelp,
+  formatError,
+  LABEL,
+  LABEL_BUSY,
+  parseGhRepoUrl,
+  parseRemoteUrl,
+  resolveRepositoryUrl,
+} from "../src/logic";
 
 describe("parseRemoteUrl", () => {
   it("normalizes the common git remote forms", () => {
@@ -79,15 +87,94 @@ describe("parseGhRepoUrl", () => {
   });
 });
 
-describe("formatError", () => {
-  it("prefixes the error message", () => {
-    expect(formatError(new Error("boom"))).toBe("Repository: boom");
-    expect(formatError("boom")).toBe("Repository: boom");
+describe("resolveRepositoryUrl", () => {
+  it("uses the git origin without calling gh when it parses", async () => {
+    const calls: string[] = [];
+    const url = await resolveRepositoryUrl("/repo", async (program) => {
+      calls.push(program);
+      return { ok: true, stdout: "git@github.com:owner/repo.git\n" };
+    });
+
+    expect(url).toBe("https://github.com/owner/repo");
+    expect(calls).toEqual(["git"]);
   });
 
-  it("falls back for empty or unknown errors", () => {
-    expect(formatError(undefined)).toBe("Repository: could not open the project repository");
-    expect(formatError("   ")).toBe("Repository: could not open the project repository");
-    expect(formatError({})).toBe("Repository: could not open the project repository");
+  it("falls back to gh when git returns non-ok", async () => {
+    const calls: string[] = [];
+    const url = await resolveRepositoryUrl("/repo", async (program) => {
+      calls.push(program);
+      return program === "git"
+        ? { ok: false, stdout: "" }
+        : { ok: true, stdout: '{"url":"https://github.com/owner/repo"}' };
+    });
+
+    expect(url).toBe("https://github.com/owner/repo");
+    expect(calls).toEqual(["git", "gh"]);
+  });
+
+  it("falls back to gh when the git remote does not parse", async () => {
+    const calls: string[] = [];
+    const url = await resolveRepositoryUrl("/repo", async (program) => {
+      calls.push(program);
+      return program === "git"
+        ? { ok: true, stdout: "/Users/me/local" }
+        : { ok: true, stdout: '{"url":"https://github.com/owner/repo"}' };
+    });
+
+    expect(url).toBe("https://github.com/owner/repo");
+    expect(calls).toEqual(["git", "gh"]);
+  });
+
+  it("returns null when both lookups return non-ok or unparsable output", async () => {
+    const url = await resolveRepositoryUrl("/repo", async (program) =>
+      program === "git"
+        ? { ok: false, stdout: "" }
+        : { ok: true, stdout: '{"url":"file:///repo"}' },
+    );
+
+    expect(url).toBeNull();
+  });
+
+  it("propagates a git rejection without calling gh", async () => {
+    const calls: string[] = [];
+    await expect(
+      resolveRepositoryUrl("/repo", async (program) => {
+        calls.push(program);
+        throw new Error("git failed");
+      }),
+    ).rejects.toThrow("git failed");
+
+    expect(calls).toEqual(["git"]);
+  });
+
+  it("propagates a gh rejection", async () => {
+    await expect(
+      resolveRepositoryUrl("/repo", async (program) => {
+        if (program === "git") {
+          return { ok: false, stdout: "" };
+        }
+        throw new Error("gh failed");
+      }),
+    ).rejects.toThrow("gh failed");
+  });
+});
+
+describe("labels and errors", () => {
+  it("renders the action labels and busy help", () => {
+    expect(LABEL).toBe("Open repository");
+    expect(LABEL_BUSY).toBe("Opening…");
+    expect(buttonHelp(false)).toBe("Open repository");
+    expect(buttonHelp(true)).toBe("Opening…");
+  });
+
+  it("maps errors to a generic actionable message without raw details", () => {
+    const message = formatError(new Error("boom: /secret/path stderr"));
+    expect(message).toBe(
+      "Repository: could not open the project repository. Check that the folder has a web remote and that git or gh is available.",
+    );
+    expect(message).not.toContain("boom");
+    expect(formatError("boom")).toBe(message);
+    expect(formatError(undefined)).toBe(message);
+    expect(formatError({})).toBe(message);
   });
 });

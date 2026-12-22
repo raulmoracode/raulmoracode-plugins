@@ -1,12 +1,11 @@
 import plugin from "@opencode/plugin";
 import ui from "@opencode/ui";
 import {
+  buttonHelp,
   formatError,
   LABEL,
-  LABEL_BUSY,
-  parseGhRepoUrl,
-  parseRemoteUrl,
   pullRequestsUrl,
+  resolveRepositoryUrl,
 } from "../src/logic.ts";
 
 const COMMAND_TIMEOUT_SECONDS = 8;
@@ -17,46 +16,40 @@ export default plugin.defineWindow((ctx) => {
   const Toast = ctx.GetService("Toast");
   const changed = ctx.CreateSignal();
   const busy = new Set<string>();
+  let disposed = false;
 
-  async function run(program: string, args: readonly string[], cwd: string) {
-    try {
-      return await Process.RunAsync({
-        program,
-        args,
-        cwd,
-        timeout: COMMAND_TIMEOUT_SECONDS,
-      });
-    } catch {
-      return null;
+  ctx.Disposing.Connect(() => {
+    disposed = true;
+  });
+
+  function notify() {
+    if (!disposed) {
+      changed.Fire();
     }
   }
 
-  async function resolveRepositoryUrl(directory: string): Promise<string | null> {
-    const remote = await run("git", ["remote", "get-url", "origin"], directory);
-    if (remote?.ok) {
-      const url = parseRemoteUrl(remote.stdout);
-      if (url) {
-        return url;
-      }
-    }
-
-    const fallback = await run("gh", ["repo", "view", "--json", "url"], directory);
-    if (fallback?.ok) {
-      return parseGhRepoUrl(fallback.stdout);
-    }
-    return null;
+  function run(program: string, args: readonly string[], cwd: string) {
+    return Process.RunAsync({
+      program,
+      args,
+      cwd,
+      timeout: COMMAND_TIMEOUT_SECONDS,
+    });
   }
 
   async function openPullRequests(targetKey: string, directory: string) {
-    if (busy.has(targetKey)) {
+    if (disposed || busy.has(targetKey)) {
       return;
     }
 
     busy.add(targetKey);
-    changed.Fire();
+    notify();
 
     try {
-      const repositoryUrl = await resolveRepositoryUrl(directory);
+      const repositoryUrl = await resolveRepositoryUrl(directory, run);
+      if (disposed) {
+        return;
+      }
       const url = pullRequestsUrl(repositoryUrl);
       if (!url) {
         Toast.Show({
@@ -68,14 +61,16 @@ export default plugin.defineWindow((ctx) => {
       }
       System.OpenExternal(url);
     } catch (error) {
-      Toast.Show({
-        title: "Pull requests",
-        description: formatError(error),
-        variant: "error",
-      });
+      if (!disposed) {
+        Toast.Show({
+          title: "Pull requests",
+          description: formatError(error),
+          variant: "error",
+        });
+      }
     } finally {
       busy.delete(targetKey);
-      changed.Fire();
+      notify();
     }
   }
 
@@ -99,7 +94,7 @@ export default plugin.defineWindow((ctx) => {
           ui.iconButton({
             icon: "pull-request",
             label: LABEL,
-            help: isBusy ? LABEL_BUSY : LABEL,
+            help: buttonHelp(isBusy),
             variant: "ghost",
             size: "small",
             disabled: isBusy,

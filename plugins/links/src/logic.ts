@@ -1,9 +1,12 @@
 export const MAX_LINKS = 10;
+export const MAX_DIAGNOSTICS_SHOWN = 3;
 const MAX_LABEL_LENGTH = 60;
+const DEFAULT_ICON = "arrow-up-right";
 
 export interface LinkConfig {
   readonly label: string;
   readonly url: string;
+  readonly icon?: string;
 }
 
 /**
@@ -15,16 +18,24 @@ export const DEFAULT_LINKS: readonly LinkConfig[] = [
   {
     label: "Skills catalogue",
     url: "https://raulmoracode.github.io/raulmoracode-skills/catalogue.html",
+    icon: "book",
   },
   {
     label: "OpenCode console",
     url: "https://opencode.ai/console",
+    icon: "opencode",
   },
   {
     label: "GitHub profile",
     url: "https://github.com/raulmoracode",
+    icon: "person",
   },
 ];
+
+/** Resolves the icon for a URL from the default links, or the generic external-link icon. */
+export function linkIcon(url: string): string {
+  return DEFAULT_LINKS.find((link) => link.url === url)?.icon ?? DEFAULT_ICON;
+}
 
 function readLabel(value: unknown): string | null {
   if (typeof value !== "string") {
@@ -115,12 +126,7 @@ function inspectEntries(value: readonly unknown[]): LinkInspection {
   return { links, diagnostics };
 }
 
-/** Normalizes `options.links`; invalid entries and duplicate URLs are dropped. */
-export function normalizeLinks(value: unknown): LinkConfig[] {
-  return Array.isArray(value) ? inspectEntries(value).links : [];
-}
-
-/** Resolves `options.links` and describes every discarded entry for a visible warning. */
+/** Resolves `options.links` and describes every discarded entry. */
 export function inspectLinks(value: unknown): LinkInspection {
   if (!Array.isArray(value)) {
     return {
@@ -134,18 +140,19 @@ export function inspectLinks(value: unknown): LinkInspection {
   return inspectEntries(value);
 }
 
-/**
- * Resolves the buttons for this plugin instance. An absent `links` option keeps
- * the default three buttons; an explicit array, even an empty one, replaces
- * them.
- */
-export function resolveLinks(value: unknown): LinkConfig[] {
-  return inspectLinks(value).links;
+/** Summarizes option diagnostics for a toast: the first three plus a count of the rest. */
+export function formatOptionDiagnostics(diagnostics: readonly string[]): string {
+  if (diagnostics.length === 0) {
+    return "";
+  }
+  const shown = diagnostics.slice(0, MAX_DIAGNOSTICS_SHOWN).join(" ");
+  const extra =
+    diagnostics.length > MAX_DIAGNOSTICS_SHOWN
+      ? ` (+${diagnostics.length - MAX_DIAGNOSTICS_SHOWN} more)`
+      : "";
+  return `${shown}${extra}`;
 }
 
-export function formatError(error: unknown): string {
-  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
-  const trimmed = message.trim();
-
-  return trimmed ? `Links: ${trimmed}` : "Links: could not open the link";
+export function formatError(_error?: unknown): string {
+  return "Links: could not open the link. Check that a browser is available.";
 }

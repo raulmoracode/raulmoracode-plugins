@@ -11,11 +11,17 @@ session is working in from the session sidebar header.
   `git remote get-url origin` through `Process.RunAsync`.
 - Converts SSH, `ssh://`, `git://` and HTTPS remotes into a web URL, stripping
   credentials, `.git` suffixes and trailing slashes.
-- Falls back to `gh repo view --json url` when the remote cannot be parsed.
+- Falls back to `gh repo view --json url` only when the remote cannot be parsed or
+  `git` returns a non-ok result.
 - Opens the resolved URL with `System.OpenExternal`.
-- Shows a toast when no web remote is found or the launch fails.
+- Shows a toast when no web remote is found; a rejected `Process.RunAsync` call is
+  reported as a generic actionable error toast instead of "No web remote found", and raw
+  exception messages or stderr are never shown.
 - Holds a per-session, per-directory busy guard so repeated clicks do not open several
-  tabs; the button is disabled while launching and the guard is always released.
+  tabs; the button is disabled while launching and the guard is always released,
+  including after disposal.
+- Ignores late results after the plugin is disposed: it stops updating the button and
+  skips toasts once `ctx.Disposing` fires.
 
 ## Requirements
 
