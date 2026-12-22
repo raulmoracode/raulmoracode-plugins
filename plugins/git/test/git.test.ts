@@ -227,4 +227,44 @@ describe("git plugin", () => {
     expect(messages.join("\n")).toMatch(/requireSafeGitForDestructive/);
     expect(messages.join("\n")).toMatch(/remind/);
   });
+
+  it("suppresses the reminder when remind is false", async () => {
+    const mock = createMock({ remind: false });
+    await plugin.setup(mock.ctx);
+
+    await runPromptHook(mock, { sessionID: "s1", prompt: { skills: [] } });
+    await runContextHook(mock, { sessionID: "s1", system: [] });
+
+    expect(mock.instructions.get("plugin.git.policy")).toBeUndefined();
+    expect(hasSessionFlag("s1", "git.reminded")).toBe(false);
+  });
+
+  it("allows destructive commands with only git-workflow when git-safe is not required", async () => {
+    const mock = createMock({ requireSafeGitForDestructive: false });
+    await plugin.setup(mock.ctx);
+    markSkillLoaded("s1", "git-workflow");
+
+    await expect(runToolBefore(mock, shell("git reset --hard"))).resolves.toBeUndefined();
+  });
+
+  it("ignores malformed prompt and context events without throwing", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await expect(runPromptHook(mock, null)).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, undefined)).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, "not-an-event")).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, { sessionID: "s1" })).resolves.toBeUndefined();
+    await expect(
+      runPromptHook(mock, { sessionID: "", prompt: { skills: [] } }),
+    ).resolves.toBeUndefined();
+    await expect(
+      runPromptHook(mock, { sessionID: 42, prompt: { skills: [] } }),
+    ).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, { sessionID: "s1", prompt: null })).resolves.toBeUndefined();
+    await expect(runContextHook(mock, null)).resolves.toBeUndefined();
+    await expect(runContextHook(mock, { sessionID: "" })).resolves.toBeUndefined();
+    await expect(runContextHook(mock, { sessionID: 42 })).resolves.toBeUndefined();
+    expect(mock.instructions.get("plugin.git.policy")).toBeUndefined();
+  });
 });

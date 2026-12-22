@@ -79,7 +79,7 @@ export default Plugin.define({
         }
         counts.set(skill.id, (counts.get(skill.id) ?? 0) + 1);
 
-        if (!skill.content?.trim()) {
+        if (typeof skill.content !== "string" || !skill.content.trim()) {
           issues.push({ level: "error", message: `Skill ${skill.id} has no content.` });
           continue;
         }

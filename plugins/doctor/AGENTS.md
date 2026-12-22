@@ -4,7 +4,9 @@
 
 This plugin registers `/doctor`, an offline validation command for the skill catalog and
 plugin configuration. It reports duplicate IDs, missing content, malformed composition
-blocks, missing required skills and path rules that reference unknown skills.
+blocks, missing required skills, invalid path rule entries and path rules that reference
+unknown skills as errors, and discarded invalid plugin option values and recorded advisory
+failures as `[warn]` diagnostics.
 
 ## Entrypoint
 
@@ -20,11 +22,13 @@ blocks, missing required skills and path rules that reference unknown skills.
 - Never make a network request. The report is built from `ctx.skill.list()`,
   `ctx.plugin.list()` and the registered plugin options.
 - A malformed composition block or malformed catalog response is an error, but a skill
-  without a composition block is valid.
-- Report invalid path rule diagnostics registered by the path plugin.
-- Report recorded advisory diagnostics from `getDiagnostics(locationScope(ctx))` as
-  `[warn]` entries, including discarded invalid option values from server plugins; never
-  turn a diagnostic into a blocking error.
+  without a composition block is valid. Report a skill whose `content` is missing,
+  non-string or blank as `Skill <id> has no content.` without aborting the report.
+- Report invalid path rule entries and path rules that reference unknown skills as
+  `[error]` entries.
+- Report discarded invalid plugin option values and recorded advisory diagnostics from
+  `getDiagnostics(locationScope(ctx))` as `[warn]` entries, including those from server
+  plugins; never turn a diagnostic into a blocking error.
 - The report is sent with `ctx.session.synthetic`, not a model prompt. A failure while
   running the checks is reported as text and a failure while sending the report must not
   throw.

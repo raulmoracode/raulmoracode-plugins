@@ -14,7 +14,7 @@ import {
 
 const PLUGIN_ID = "raulmoracode.path";
 
-export interface PathRule {
+interface PathRule {
   glob: string;
   skill: string;
 }
@@ -97,7 +97,21 @@ export default Plugin.define({
 
     await ctx.session.hook("prompt", (event) => {
       catalog.invalidate();
-      trackPromptSkills(event.sessionID, event.prompt.skills ?? []);
+      const promptEvent = event as { sessionID?: unknown; prompt?: unknown } | null | undefined;
+      const sessionID = promptEvent?.sessionID;
+      if (
+        !promptEvent ||
+        typeof promptEvent !== "object" ||
+        typeof sessionID !== "string" ||
+        !sessionID
+      ) {
+        return;
+      }
+      const prompt = promptEvent.prompt;
+      if (!prompt || typeof prompt !== "object") {
+        return;
+      }
+      trackPromptSkills(sessionID, (prompt as { skills?: unknown }).skills ?? []);
     });
 
     await ctx.tool.hook("execute.before", async (event) => {

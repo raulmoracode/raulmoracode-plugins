@@ -566,4 +566,22 @@ describe("policy plugin", () => {
       "Could not store policy warning instruction: storage unavailable",
     );
   });
+
+  it("ignores malformed prompt events without throwing", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await expect(runPromptHook(mock, null)).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, undefined)).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, "not-an-event")).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, { sessionID: "s1" })).resolves.toBeUndefined();
+    await expect(
+      runPromptHook(mock, { sessionID: "", prompt: { skills: [] } }),
+    ).resolves.toBeUndefined();
+    await expect(
+      runPromptHook(mock, { sessionID: 42, prompt: { skills: [] } }),
+    ).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, { sessionID: "s1", prompt: null })).resolves.toBeUndefined();
+    expect(getLoadedSkills("s1")).toEqual([]);
+  });
 });

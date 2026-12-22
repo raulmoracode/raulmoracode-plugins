@@ -375,4 +375,80 @@ describe("require plugin", () => {
     expect(secondContext.system[0]?.text).toContain("v2");
     expect(calls).toBe(2);
   });
+
+  it("starts a fresh catalog load on prompt during an in-flight context load", async () => {
+    const resolvers: Array<(value: unknown) => void> = [];
+    let calls = 0;
+    const mock = createMock();
+    Object.assign(mock.ctx.skill, {
+      list: () => {
+        calls += 1;
+        return new Promise((resolve) => {
+          resolvers.push(resolve);
+        });
+      },
+    });
+    await plugin.setup(mock.ctx);
+
+    const contextEvent = { sessionID: "s16", system: [] as Array<{ type: string; text: string }> };
+    const contextRun = runContextHook(mock, contextEvent);
+    expect(calls).toBe(1);
+
+    const promptEvent = { sessionID: "s16", prompt: { text: "fix it", skills: [] } };
+    const promptRun = runPromptHook(mock, promptEvent);
+    expect(calls).toBe(2);
+
+    resolvers[1]?.({
+      location: { directory: "/repo" },
+      data: [{ id: "raulmoracode-mode", content: "# Skill: raulmoracode-mode v2" }],
+    });
+    await promptRun;
+    expect(isApproved("s16")).toBe(true);
+
+    resolvers[0]?.({
+      location: { directory: "/repo" },
+      data: [{ id: "raulmoracode-mode", content: "# Skill: raulmoracode-mode v1" }],
+    });
+    await contextRun;
+
+    const nextContext = {
+      sessionID: "s17",
+      system: [] as Array<{ type: string; text: string }>,
+    };
+    await runContextHook(mock, nextContext);
+    expect(nextContext.system[0]?.text).toContain("v2");
+    expect(calls).toBe(2);
+  });
+
+  it("records a diagnostic for a non-array catalog response and fails closed", async () => {
+    const mock = createMock();
+    Object.assign(mock.ctx.skill, {
+      list: async () => ({ data: "not-a-list" }),
+    });
+    await plugin.setup(mock.ctx);
+
+    const event = { sessionID: "s18", prompt: { text: "fix it", skills: [] } };
+    await expect(runPromptHook(mock, event)).resolves.toBeUndefined();
+    expect(isApproved("s18")).toBe(false);
+    expect(getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message)).toContain(
+      "Could not load the skill catalog for raulmoracode-mode; failing closed: catalog data is not an array",
+    );
+  });
+
+  it("records a diagnostic for invalid orchestrator content and fails closed", async () => {
+    for (const content of [42, "", "   "]) {
+      resetDiagnostics();
+      const mock = createMock([
+        { id: "raulmoracode-mode", content } as unknown as { id: string; content: string },
+      ]);
+      await plugin.setup(mock.ctx);
+
+      const event = { sessionID: "s19", prompt: { text: "fix it", skills: [] } };
+      await expect(runPromptHook(mock, event)).resolves.toBeUndefined();
+      expect(isApproved("s19")).toBe(false);
+      expect(getDiagnostics(locationScope(mock.ctx)).map((entry) => entry.message)).toContain(
+        "Could not load the skill catalog for raulmoracode-mode; failing closed: orchestrator skill has empty or invalid content",
+      );
+    }
+  });
 });

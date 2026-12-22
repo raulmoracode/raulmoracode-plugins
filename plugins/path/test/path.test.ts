@@ -7,7 +7,11 @@ import {
   resetPluginOptions,
   resetSessionStore,
 } from "@raulmoracode/opencode-core";
-import { createMockContext, runToolBefore } from "@raulmoracode/opencode-core/testing";
+import {
+  createMockContext,
+  runPromptHook,
+  runToolBefore,
+} from "@raulmoracode/opencode-core/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 import plugin from "../src/index";
 
@@ -229,5 +233,71 @@ describe("path plugin", () => {
     expect(messages).toContain(
       "Could not store path warning instruction: instruction store unavailable",
     );
+  });
+
+  it("applies path rules to apply_patch Delete File and Move to targets", async () => {
+    const mock = createMock({ mode: "block" });
+    await plugin.setup(mock.ctx);
+    const input = {
+      input: [
+        "*** Begin Patch",
+        "*** Delete File: hardware/board.kicad_pcb",
+        "*** Update File: docs/readme.md",
+        "*** Move to: web/app.ts",
+        "*** End Patch",
+      ].join("\n"),
+    };
+
+    await expect(
+      runToolBefore(mock, { tool: "apply_patch", sessionID: "s1", input }),
+    ).rejects.toThrow(/kicad/);
+
+    markSkillLoaded("s1", "kicad");
+    await expect(
+      runToolBefore(mock, { tool: "apply_patch", sessionID: "s1", input }),
+    ).rejects.toThrow(/frontend-engineering/);
+
+    markSkillLoaded("s1", "frontend-engineering");
+    await expect(
+      runToolBefore(mock, { tool: "apply_patch", sessionID: "s1", input }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("resolves relative and absolute paths against the location directory", async () => {
+    const mock = createMock({ mode: "block" });
+    await plugin.setup(mock.ctx);
+
+    await expect(
+      runToolBefore(mock, {
+        tool: "write",
+        sessionID: "s1",
+        input: { path: "/repo/web/app.ts" },
+      }),
+    ).rejects.toThrow(/frontend-engineering/);
+
+    await expect(
+      runToolBefore(mock, {
+        tool: "write",
+        sessionID: "s1",
+        input: { path: "./web/app.ts" },
+      }),
+    ).rejects.toThrow(/frontend-engineering/);
+  });
+
+  it("ignores malformed prompt events without throwing", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await expect(runPromptHook(mock, null)).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, undefined)).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, "not-an-event")).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, { sessionID: "s1" })).resolves.toBeUndefined();
+    await expect(
+      runPromptHook(mock, { sessionID: "", prompt: { skills: [] } }),
+    ).resolves.toBeUndefined();
+    await expect(
+      runPromptHook(mock, { sessionID: 42, prompt: { skills: [] } }),
+    ).resolves.toBeUndefined();
+    await expect(runPromptHook(mock, { sessionID: "s1", prompt: null })).resolves.toBeUndefined();
   });
 });

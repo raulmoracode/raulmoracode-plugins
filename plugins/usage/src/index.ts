@@ -34,12 +34,36 @@ function isUsageEvent(value: unknown): value is UsageEvent {
   if (!value || typeof value !== "object") {
     return false;
   }
-  const event = value as Partial<UsageEvent>;
-  return (
-    typeof event.at === "number" &&
-    typeof event.sessionID === "string" &&
-    (event.type === "skill" || event.type === "error")
-  );
+  const event = value as Record<string, unknown>;
+  if (
+    typeof event.at !== "number" ||
+    !Number.isFinite(event.at) ||
+    Number.isNaN(new Date(event.at).getTime())
+  ) {
+    return false;
+  }
+  if (typeof event.sessionID !== "string" || !event.sessionID) {
+    return false;
+  }
+  if (event.type !== "skill" && event.type !== "error") {
+    return false;
+  }
+  if (event.skill !== undefined && typeof event.skill !== "string") {
+    return false;
+  }
+  if (event.type === "skill" && (typeof event.skill !== "string" || !event.skill)) {
+    return false;
+  }
+  if (event.tool !== undefined && typeof event.tool !== "string") {
+    return false;
+  }
+  if (event.message !== undefined && typeof event.message !== "string") {
+    return false;
+  }
+  if (event.source !== undefined && event.source !== "prompt" && event.source !== "tool") {
+    return false;
+  }
+  return true;
 }
 
 function isValidPositiveInteger(value: unknown): boolean {
@@ -113,10 +137,9 @@ export default Plugin.define({
           try {
             const stored = await ctx.storage.get(STORAGE_KEY);
             const loaded = Array.isArray(stored) ? stored.filter(isUsageEvent) : [];
-            if (events === null) {
-              events = trim(loaded);
-            }
-            return { ok: true, events: events ?? trim(loaded) };
+            const trimmed = trim(loaded);
+            events = trimmed;
+            return { ok: true, events: trimmed };
           } catch (error) {
             recordDiagnostic(PLUGIN_ID, "Usage storage read failed", error, scope);
             return { ok: false };

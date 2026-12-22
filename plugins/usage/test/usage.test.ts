@@ -515,4 +515,89 @@ describe("usage plugin", () => {
 
     expect(mock.storage.size).toBe(0);
   });
+
+  it("ignores malformed stored events when building the report", async () => {
+    const now = Date.now();
+    const storage = new Map<string, unknown>([
+      [
+        "events",
+        [
+          null,
+          42,
+          "bad",
+          { at: now, sessionID: "s1", type: "skill" },
+          { at: now, sessionID: "s1", type: "skill", skill: 42 },
+          { at: Number.NaN, sessionID: "s1", type: "skill", skill: "bad-nan" },
+          {
+            at: Number.POSITIVE_INFINITY,
+            sessionID: "s1",
+            type: "error",
+            tool: "bash",
+            message: "bad-infinite",
+          },
+          {
+            at: 1e300,
+            sessionID: "s1",
+            type: "error",
+            tool: "bash",
+            message: "bad-date",
+          },
+          { at: now, sessionID: "", type: "skill", skill: "bad-session" },
+          { at: now, sessionID: "s1", type: "skill", skill: "bad-tool", tool: 42 },
+          { at: now, sessionID: "s1", type: "skill", skill: "bad-source", source: "other" },
+          { at: now, sessionID: "s1", type: "error", tool: "bash", message: 42 },
+          { at: now, sessionID: "s1", type: "other" },
+          { at: now, sessionID: "s1", type: "skill", skill: "code", source: "prompt" },
+        ],
+      ],
+    ]);
+    const mock = createMockContext({ storage });
+    const report = await runUsage(mock);
+
+    expect(report).toContain("Usage: 1 event(s) in the local log.");
+    expect(report).toContain("- code: 1");
+    expect(report).not.toContain("bad-");
+  });
+
+  it("truncates error messages to 200 characters", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    await runToolAfter(mock, {
+      tool: "bash",
+      sessionID: "s1",
+      status: "error",
+      input: {},
+      error: { message: "x".repeat(250) },
+    });
+
+    const command = mock.commands.get("usage");
+    await command?.execute({ sessionID: "s1" });
+    const report = mock.messages[0] ?? "";
+    expect(report).toContain("x".repeat(200));
+    expect(report).not.toContain("x".repeat(201));
+  });
+
+  it("keeps only the five most recent errors in the report", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    for (let index = 1; index <= 6; index += 1) {
+      await runToolAfter(mock, {
+        tool: "bash",
+        sessionID: "s1",
+        status: "error",
+        input: {},
+        error: { message: `failure-${index}` },
+      });
+    }
+
+    const command = mock.commands.get("usage");
+    await command?.execute({ sessionID: "s1" });
+    const report = mock.messages[0] ?? "";
+    expect(report).toContain("Errors by tool:\n- bash: 6");
+    expect(report).toContain("failure-2");
+    expect(report).toContain("failure-6");
+    expect(report).not.toContain("failure-1");
+  });
 });
