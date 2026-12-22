@@ -81,6 +81,41 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Published server plugins declare `@opencode/plugin` as an optional peer dependency
   with a matching dev dependency instead of a production dependency, so installing a
   plugin no longer pulls in the OpenCode SDK tooling tree.
+- Desktop GUI entries (`plugins/*/gui`) are included in each GUI package's strict
+  TypeScript check through the shared ambient Desktop runtime declarations in
+  `types/desktop-gui.d.ts`, so `pnpm typecheck` covers GUI code and `pnpm check:gui`
+  still validates the bundles.
+- The `repository` Desktop button uses the provided repository icon in `icons/github.svg`.
+- The `desktop-sidebar` README documents the `ignore` and `showOrchestrator` options.
+- `usage` redacts underscore-prefixed token/secret keys and Basic/Bearer authorization
+  values in recorded tool errors.
+- The `desktop-sidebar` GitHub details show pull request and issue titles in bold with
+  the primary text color and the full branch name wrapped within its row.
+- The `links` Skills catalogue button uses the provided local `icons/book.svg` icon.
+- The `links` GitHub profile button uses the provided local `icons/person.svg` profile icon.
+- Session-store reads no longer create entries or refresh idle expiry; pending skill
+  reservations are released when a gate rejects or `execute.after` settles.
+- The `issues` Desktop plugin uses the local GitHub issue icon.
+- The `desktop-sidebar` plugin persists seeded skill state, resets it on a new user turn,
+  and no longer overrides a user-selected panel on the first sidebar observation after a
+  hot reload.
+- `pnpm check` now includes the Desktop GUI bundle check (`pnpm check:gui`), CI runs the
+  GUI check and build, and the release workflow runs `pnpm check` before publishing.
+- The `desktop-sidebar` GitHub panel only shows the `Open pull request` and `Open issue`
+  buttons when the active branch has the matching link; the `Create pull request` and
+  `No linked issue` placeholders were removed.
+- The `desktop-sidebar` skill list shows skill names without the leading `→` marker.
+- The `desktop-sidebar` `PR tags` and `Issue tags` rows show the local `icons/tag.svg`
+  icon beside their labels.
+- The `pull-requests` Desktop plugin uses the local GitHub pull-request icon.
+- Documentation now matches the 13-plugin suite, the esbuild bundle step, the service
+  restart needed for a new plugin directory, and the CI/release check set.
+- Documentation now matches the current plugin configuration schema, package entrypoints
+  and shipped plugin behavior.
+- The `vscode` Desktop plugin uses the provided local Visual Studio Code logo in
+  `icons/vscode.svg`.
+- The `desktop-sidebar` `Checks`, `Commits` and `Changes` rows show the local
+  `icons/check.svg`, `icons/commit.svg` and `icons/changes.svg` icons beside their labels.
 
 ### Removed
 
@@ -89,6 +124,26 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- `git` command classification marks `git checkout` paths and `git switch` force/discard
+  flags as destructive, handles shell command introducers, wrappers and attached
+  redirections, treats bare `gh`/help as read-only, keeps credentials out of error
+  labels, serializes reminders and registers normalized plugin options.
+- `packages/core` shares one broadened credential redactor with `usage`, isolates
+  diagnostics by exact location scope, and keeps usage history and skill deduplication
+  reliable across storage failures and concurrent events.
+- Core composition parsing strips backticked `supports` entries, session expiry is
+  checked per session, unused public session state is removed, and `policy`, `require`
+  and `doctor` follow their documented fail-open, prompt-skill and warning invariants.
+- `desktop-sidebar` preserves cached GitHub data while refreshing, retries failed
+  branch/repository directories, uses the authoritative session token total, renders
+  unavailable/loading issue state, holds the pull-request switch lock through the
+  derived refresh, prunes the issue cache and aligns option-toast documentation.
+- Desktop action plugins handle disposal, preserve process failure causes, use generic
+  toast messages, share labels and default link icons, and remove unused helpers;
+  terminal comments and architecture docs describe focusing existing iTerm2 sessions.
+- Check and release scripts fail on non-`ENOENT` errors, parse `-v` SemVer tags and
+  trailing newlines, validate `plugin.toml` contract/entry, add parser tests, and
+  workflows pin actions to commit SHAs and scope OIDC permissions to publishing.
 - `desktop-sidebar` pull request cards keep the icon and `#number` visible while the title
   collapses with an ellipsis when the sidebar narrows.
 - Core plugin option and diagnostic registries are scoped by `locationScope(ctx)` so
@@ -169,43 +224,5 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   destructive, and keeps only `git bundle list-heads`/`verify` and `git archive --list`
   read-only.
 - The `desktop-sidebar` merge icon path now matches the provided GitHub merge mark.
-
-### Changed
-
-- Desktop GUI entries (`plugins/*/gui`) are included in each GUI package's strict
-  TypeScript check through the shared ambient Desktop runtime declarations in
-  `types/desktop-gui.d.ts`, so `pnpm typecheck` covers GUI code and `pnpm check:gui`
-  still validates the bundles.
-- The `repository` Desktop button uses the provided repository icon in `icons/github.svg`.
-- The `desktop-sidebar` README documents the `ignore` and `showOrchestrator` options.
-- `usage` redacts underscore-prefixed token/secret keys and Basic/Bearer authorization
-  values in recorded tool errors.
-- The `desktop-sidebar` GitHub details show pull request and issue titles in bold with
-  the primary text color and the full branch name wrapped within its row.
-- The `links` Skills catalogue button uses the provided local `icons/book.svg` icon.
-- The `links` GitHub profile button uses the provided local `icons/person.svg` profile icon.
-- Session-store reads no longer create entries or refresh idle expiry; pending skill
-  reservations are released when a gate rejects or `execute.after` settles.
-- The `issues` Desktop plugin uses the local GitHub issue icon.
-- The `desktop-sidebar` plugin persists seeded skill state, resets it on a new user turn,
-  and no longer overrides a user-selected panel on the first sidebar observation after a
-  hot reload.
-- `pnpm check` now includes the Desktop GUI bundle check (`pnpm check:gui`), CI runs the
-  GUI check and build, and the release workflow runs `pnpm check` before publishing.
-- The `desktop-sidebar` GitHub panel only shows the `Open pull request` and `Open issue`
-  buttons when the active branch has the matching link; the `Create pull request` and
-  `No linked issue` placeholders were removed.
-- The `desktop-sidebar` skill list shows skill names without the leading `→` marker.
-- The `desktop-sidebar` `PR tags` and `Issue tags` rows show the local `icons/tag.svg`
-  icon beside their labels.
-- The `pull-requests` Desktop plugin uses the local GitHub pull-request icon.
-- Documentation now matches the 13-plugin suite, the esbuild bundle step, the service
-  restart needed for a new plugin directory, and the CI/release check set.
-- Documentation now matches the current plugin configuration schema, package entrypoints
-  and shipped plugin behavior.
-- The `vscode` Desktop plugin uses the provided local Visual Studio Code logo in
-  `icons/vscode.svg`.
-- The `desktop-sidebar` `Checks`, `Commits` and `Changes` rows show the local
-  `icons/check.svg`, `icons/commit.svg` and `icons/changes.svg` icons beside their labels.
 
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main
