@@ -219,4 +219,45 @@ describe("doctor plugin", () => {
     const report = await runDoctor(mock);
     expect(report).toContain("[error] Doctor failed: catalog down");
   });
+
+  it("does not report no issues when warnings exist", async () => {
+    const mock = createMock();
+    recordDiagnostic("raulmoracode.policy", "Advisory warning", undefined, locationScope(mock.ctx));
+
+    const report = await runDoctor(mock);
+    expect(report).toContain("[warn] raulmoracode.policy: Advisory warning");
+    expect(report).not.toContain("[ok] No issues found.");
+  });
+
+  it("reports skills with missing content", async () => {
+    const report = await runDoctor(
+      createMock([
+        { id: "raulmoracode-mode", content: ORCHESTRATOR },
+        { id: "empty", content: "   " },
+      ]),
+    );
+    expect(report).toContain("Skill empty has no content.");
+    expect(report).not.toContain("[ok] No issues found.");
+  });
+
+  it("reports a malformed catalog response", async () => {
+    const mock = createMock();
+    Object.assign(mock.ctx.skill, {
+      list: async () => ({ data: "not-a-list" }),
+    });
+    const report = await runDoctor(mock);
+    expect(report).toContain("Skill catalog did not return a list.");
+    expect(report).not.toContain("[ok] No issues found.");
+  });
+
+  it("reports invalid catalog entries", async () => {
+    const report = await runDoctor(
+      createMock([
+        { id: "raulmoracode-mode", content: ORCHESTRATOR },
+        null as unknown as { id: string; content: string },
+      ]),
+    );
+    expect(report).toContain("Skill catalog contains an invalid entry.");
+    expect(report).not.toContain("[ok] No issues found.");
+  });
 });

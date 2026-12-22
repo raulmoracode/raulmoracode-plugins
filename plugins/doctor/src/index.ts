@@ -136,7 +136,7 @@ export default Plugin.define({
           `Policy mode: ${policyOptions?.mode ?? "default"}. Path rules: ${rules.length}.`,
       });
 
-      if (!issues.some((issue) => issue.level === "error")) {
+      if (!issues.some((issue) => issue.level === "error" || issue.level === "warn")) {
         issues.push({ level: "ok", message: "No issues found." });
       }
 

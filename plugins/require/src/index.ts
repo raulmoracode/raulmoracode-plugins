@@ -1,5 +1,6 @@
 import { Plugin } from "@opencode/plugin";
 import {
+  getPromptSkillIDs,
   getSkillID,
   isApproved,
   locationScope,
@@ -16,10 +17,6 @@ import {
 
 const ORCHESTRATOR = "raulmoracode-mode";
 const PLUGIN_ID = "raulmoracode.require";
-
-function mentionsOrchestrator(text: string): boolean {
-  return mentionsSkill(text, ORCHESTRATOR);
-}
 
 export default Plugin.define({
   id: "raulmoracode.require",
@@ -65,10 +62,10 @@ export default Plugin.define({
     await ctx.session.hook("prompt", async (event) => {
       orchestratorContent = null;
       const text = event.prompt.text ?? "";
-      const selected = event.prompt.skills ?? [];
 
       const hasSkill =
-        mentionsOrchestrator(text) || selected.some((skill) => skill.id === ORCHESTRATOR);
+        mentionsSkill(text, ORCHESTRATOR) ||
+        getPromptSkillIDs(event.prompt.skills).includes(ORCHESTRATOR);
 
       if (!hasSkill) {
         event.prompt.text = `@${ORCHESTRATOR}\n\n${text}`;
