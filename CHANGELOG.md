@@ -85,6 +85,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Published server plugins declare `@opencode/plugin` as an optional peer dependency
   with a matching dev dependency instead of a production dependency, so installing a
   plugin no longer pulls in the OpenCode SDK tooling tree.
+- `desktop-sidebar` GitHub Branch row matches the bold, right-aligned, truncated title
+  style of the other rows and collapses the branch name with an ellipsis when the sidebar
+  narrows.
 - Desktop GUI entries (`plugins/*/gui`) are included in each GUI package's strict
   TypeScript check through the shared ambient Desktop runtime declarations in
   `types/desktop-gui.d.ts`, so `pnpm typecheck` covers GUI code and `pnpm check:gui`

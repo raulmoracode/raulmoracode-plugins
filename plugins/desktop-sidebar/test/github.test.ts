@@ -81,6 +81,38 @@ function rowValue(node: MockNode, label: string): string | undefined {
   return undefined;
 }
 
+function rowValueNode(node: MockNode, label: string): MockNode | undefined {
+  if (node.kind === "row") {
+    const texts = collectTexts(node);
+    if (texts[0] === label && texts.length > 1) {
+      const value = texts[texts.length - 1];
+      const findText = (current: MockNode): MockNode | undefined => {
+        if (current.kind === "text" && current.text === value) {
+          return current;
+        }
+        for (const child of current.children ?? []) {
+          const found = findText(child);
+          if (found) {
+            return found;
+          }
+        }
+        return undefined;
+      };
+      const found = findText(node);
+      if (found) {
+        return found;
+      }
+    }
+  }
+  for (const child of node.children ?? []) {
+    const found = rowValueNode(child, label);
+    if (found !== undefined) {
+      return found;
+    }
+  }
+  return undefined;
+}
+
 interface FakeGitHubOverrides {
   readonly System?: GuiServices["System"];
   readonly Toast?: GuiServices["Toast"];
@@ -621,6 +653,25 @@ describe("branch helpers", () => {
     expect(rowValue(after, "Issue")).toBe("#1 (open)");
     expect(collectTexts(after)).toContain("First PR");
     expect(collectTexts(after)).toContain("First issue");
+  });
+
+  it("styles the Branch row title like the other title rows", async () => {
+    const github = fakeGitHub((program, args) => githubResponse(program, args, "feat/1-sidebar"));
+    await github.refreshDirectory("/repo");
+    const branch = rowValueNode(renderSection(github, "/repo"), "Branch");
+    expect(branch?.text).toBe("feat/1-sidebar");
+    expect(branch?.props).toEqual({
+      size: 11,
+      weight: "bold",
+      color: "text-base",
+      truncate: true,
+      grow: 1,
+      shrink: true,
+      minW: 0,
+      textAlign: "end",
+    });
+    expect(branch?.props).not.toHaveProperty("wrap");
+    expect(branch?.props).not.toHaveProperty("mono");
   });
 
   it("clears branch-scoped cache only when the branch actually changes", async () => {
