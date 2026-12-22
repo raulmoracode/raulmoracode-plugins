@@ -1,3 +1,4 @@
+import { type PullRequestMergeable, parseMergeable, type StatusTone } from "./github";
 import { isRecord, readString } from "./shared";
 
 export const MAX_OPEN_PULL_REQUESTS = 100;
@@ -7,6 +8,22 @@ export interface OpenPullRequest {
   readonly title: string;
   readonly headRefName: string;
   readonly isCrossRepository: boolean;
+  readonly mergeable: PullRequestMergeable;
+}
+
+export interface MergeableStatus {
+  readonly label: string;
+  readonly tone: StatusTone;
+}
+
+export function mergeableStatus(mergeable: PullRequestMergeable): MergeableStatus {
+  if (mergeable === "MERGEABLE") {
+    return { label: "Mergeable", tone: "success" };
+  }
+  if (mergeable === "CONFLICTING") {
+    return { label: "Conflicts", tone: "danger" };
+  }
+  return { label: "Checking", tone: "warning" };
 }
 
 export function openPullRequestsArgs(): string[] {
@@ -18,7 +35,7 @@ export function openPullRequestsArgs(): string[] {
     "--limit",
     String(MAX_OPEN_PULL_REQUESTS),
     "--json",
-    "number,title,headRefName,isCrossRepository",
+    "number,title,headRefName,isCrossRepository,mergeable",
   ];
 }
 
@@ -61,6 +78,7 @@ export function parseOpenPullRequests(output: unknown): OpenPullRequest[] | null
       title: readString(item.title) ?? `#${number}`,
       headRefName: readString(item.headRefName) ?? "",
       isCrossRepository: item.isCrossRepository === true,
+      mergeable: parseMergeable(item.mergeable),
     });
   }
   return pullRequests;

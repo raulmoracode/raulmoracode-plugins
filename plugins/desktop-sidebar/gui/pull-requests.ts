@@ -3,10 +3,18 @@ import type { OpenPullRequest } from "../src/logic.ts";
 import {
   checkoutPullRequestArgs,
   isCurrentPullRequestBranch,
+  mergeableStatus,
   openPullRequestsArgs,
   otherOpenPullRequests,
   parseOpenPullRequests,
 } from "../src/logic.ts";
+
+const STATUS_COLOR = {
+  success: "status-success",
+  danger: "status-danger",
+  warning: "status-warning",
+  neutral: "text-muted",
+};
 
 interface PullRequestsDeps {
   readonly run: (
@@ -170,12 +178,13 @@ export function createPullRequests({
         ui.text("No other open pull requests.", { size: 12, color: "text-weak" }),
       ];
     } else {
-      pullRequestCards = otherItems.map((item) =>
-        ui.frame(
+      pullRequestCards = otherItems.map((item) => {
+        const status = mergeableStatus(item.mergeable);
+        return ui.frame(
           {
             key: `pr-card:${item.number}`,
             role: "button",
-            label: `#${item.number} ${item.title}`,
+            label: `#${item.number} ${item.title} · ${status.label}`,
             disabled: switchingNumber !== null,
             w: "full",
             px: 10,
@@ -190,27 +199,30 @@ export function createPullRequests({
             onPress: () => switchPullRequest(directory, item),
           },
           [
-            ui.row({ w: "full", gap: 8, align: "center", justify: "between" }, [
-              ui.row({ gap: 6, align: "center", grow: 1 }, [
-                ui.icon("pull-request", { size: 12, color: "text-weak" }),
-                ui.text(item.title, {
+            ui.col({ w: "full", gap: 4 }, [
+              ui.row({ w: "full", gap: 8, align: "center", justify: "between" }, [
+                ui.row({ gap: 6, align: "center", grow: 1 }, [
+                  ui.icon("pull-request", { size: 12, color: "text-weak" }),
+                  ui.text(item.title, {
+                    size: 12,
+                    weight: "medium",
+                    color: "text-base",
+                    truncate: true,
+                    grow: 1,
+                  }),
+                ]),
+                ui.text(`#${item.number}`, {
                   size: 12,
-                  weight: "medium",
-                  color: "text-base",
-                  truncate: true,
-                  grow: 1,
+                  color: "text-weak",
+                  tabular: true,
+                  shrink: false,
                 }),
               ]),
-              ui.text(`#${item.number}`, {
-                size: 12,
-                color: "text-weak",
-                tabular: true,
-                shrink: false,
-              }),
+              ui.text(status.label, { size: 11, color: STATUS_COLOR[status.tone] }),
             ]),
           ],
-        ),
-      );
+        );
+      });
     }
 
     return ui.col({ w: "full", gap: 8 }, [

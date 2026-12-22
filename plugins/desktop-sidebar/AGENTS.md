@@ -53,9 +53,10 @@ without extra clicks.
   the open pull request cards.
 - Show the other open pull requests as simple cards below the GitHub section, hiding
   the current branch's PR card, showing the local `icons/pull-request.svg` icon before
-  the title on the left and `#<number>` at the far right, with the number included in
-  the accessible card name, read with
-  `gh pr list --state open --limit 100 --json number,title,headRefName,isCrossRepository`,
+  the title on the left, `#<number>` at the far right, and a mergeable status line
+  (`Mergeable`, `Conflicts` or `Checking`) below in semantic theme colors, with the
+  number and status included in the accessible card name, read with
+  `gh pr list --state open --limit 100 --json number,title,headRefName,isCrossRepository,mergeable`,
   with loading, empty, error and refresh states. Hide a card by branch name only for
   same-repository PRs; hide a cross-repository (fork) PR card only by current PR number.
   Keep cards keyboard reachable with a button role and accessible name and use semantic

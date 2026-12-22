@@ -407,6 +407,12 @@ export function parseCompare(output: unknown): CompareInfo | null {
   };
 }
 
+export function parseMergeable(value: unknown): PullRequestMergeable {
+  return value === "MERGEABLE" || value === "CONFLICTING" || value === "UNKNOWN"
+    ? value
+    : "UNKNOWN";
+}
+
 export function parsePullRequest(output: unknown): PullRequestInfo | null {
   if (typeof output !== "string") {
     return null;
@@ -449,12 +455,7 @@ export function parsePullRequest(output: unknown): PullRequestInfo | null {
     return null;
   }
   const number = parsedUrl.number;
-  const mergeable: PullRequestMergeable =
-    record.mergeable === "MERGEABLE" ||
-    record.mergeable === "CONFLICTING" ||
-    record.mergeable === "UNKNOWN"
-      ? record.mergeable
-      : "UNKNOWN";
+  const mergeable = parseMergeable(record.mergeable);
   const reviewDecision: PullRequestReviewDecision =
     record.reviewDecision === "APPROVED" ||
     record.reviewDecision === "CHANGES_REQUESTED" ||

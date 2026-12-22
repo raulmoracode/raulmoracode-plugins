@@ -29,12 +29,12 @@ clicking cards.
   is no active branch or the matching link does not exist. A merged pull request hides the
   whole GitHub section, including the branch row, leaving only the open pull request cards.
 - Pull requests: the repository's other open pull requests listed as simple cards
-  showing the pull request icon before the title on the left and its number (`#number`)
-  at the far right,
-  below the GitHub section, hiding the current branch's PR card, with loading, empty,
-  error and refresh states. Clicking a card runs `gh pr checkout <number>` to switch to
-  that pull request's branch and refreshes the branch and GitHub details so the GitHub
-  section shows that branch's information.
+  showing the pull request icon before the title on the left, its number (`#number`) at
+  the far right, and a mergeable status line (`Mergeable`, `Conflicts` or `Checking`)
+  below the title. The cards appear below the GitHub section, hiding the current
+  branch's PR card, with loading, empty, error and refresh states. Clicking a card runs
+  `gh pr checkout <number>` to switch to that pull request's branch and refreshes the
+  branch and GitHub details so the GitHub section shows that branch's information.
 
 The panel is selected automatically whenever the session side sidebar opens (the collapsible
 preview sidebar), and stays available as a tab. Direct Terminal, VS Code, link, Pull
@@ -49,9 +49,10 @@ header (`session.panel.end`).
   additions/deletions, files, commits, refs, labels), compares base...head with the GitHub
   compare API for ahead/behind counts and reads issue state/title/labels. For the
   current branch it uses `gh pr list`; open pull requests for the cards come from
-  `gh pr list --state open --limit 100 --json number,title,headRefName,isCrossRepository`.
-  Cross-repository (fork) pull requests are not hidden by branch name alone; only the
-  current pull request number hides a fork card.
+  `gh pr list --state open --limit 100 --json number,title,headRefName,isCrossRepository,mergeable`.
+  Cards map `mergeable` to `Mergeable`, `Conflicts` or `Checking` with semantic theme
+  colors. Cross-repository (fork) pull requests are not hidden by branch name alone;
+  only the current pull request number hides a fork card.
 - Clicking an open pull request card runs `gh pr checkout <number>` through
   `Process.RunAsync` with an argument array, reports failures with a toast and refreshes
   the branch, repository, PR, issue and card data on success. A same-repository card whose
