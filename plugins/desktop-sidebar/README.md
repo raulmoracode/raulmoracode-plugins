@@ -8,8 +8,9 @@ clicking cards.
 
 - Context usage: progress bar, percentage, used tokens, context window and session cost.
 - Session Tokens: total tokens, cost and per-model rows (up to 10 plus `+N more`).
-- Skills: the skills activated in the current (or latest) turn, remaining visible after the
-  turn stops until a new turn starts; `ignore` and `showOrchestrator` options apply.
+- Skills: the skills activated during the currently active execution; the list clears when
+  the execution finishes or the session becomes idle, a periodic sweep prunes inactive
+  session state, and `ignore` and `showOrchestrator` options apply.
 - GitHub: branch, pull request number/state/title, checks summary, merge/review status,
   change size, commits ahead/behind the base branch, issue number/state/title and
   separate `PR tags` and `Issue tags` rows rendered in their GitHub label colors. Pull
@@ -60,10 +61,12 @@ header (`session.panel.end`).
   head branch is already checked out refreshes its data instead; fork cards always run
   checkout. The switching lock stays held until the full derived branch refresh finishes so
   another card cannot switch concurrently.
-- Follows skill events (`session.skill.activated`, `session.execution.started`,
-  `session.execution.succeeded`) and `vcs.branch.updated`, disconnecting subscriptions
-  and cancelling timers on `ctx.Disposing`. Loaders ignore stale results after a newer
-  refresh, retry queued loads, and always release their loading guards. Refreshes keep
+- Follows skill and execution state events (`session.skill.activated`, `session.status`,
+  `session.idle`, `session.execution.started`, `session.execution.succeeded`,
+  `session.execution.failed`, `session.execution.interrupted`) and `vcs.branch.updated`,
+  disconnecting subscriptions and cancelling timers on `ctx.Disposing`. Loaders ignore
+  stale results after a newer refresh, retry queued loads, and always release their
+  loading guards. Refreshes keep
   cached values visible while reloading so transient failures keep known-good data;
   branch-scoped cached pull request and issue data is cleared only when the branch
   actually changes, and issue cache entries are pruned when the repository or branch
@@ -80,8 +83,9 @@ header (`session.panel.end`).
 - A short post-start reload refreshes the routed session's GitHub data after a GUI hot
   reload while the sidebar is open, so branch switches that reload the plugin still update
   the PR details and cards.
-- Seeded skill state is kept in the in-memory per-session map for the plugin lifetime
-  and re-seeded from messages after reload; a new user turn resets the list.
+- Skill state is kept in an in-memory per-session map only while the session is active,
+  re-seeded from messages for the active execution, and swept periodically to prune
+  inactive session state; an execution start clears the previous turn's list.
 - Declares the `process` capability for git/gh launches; GUI code avoids Node built-ins
   and `Intl`.
 

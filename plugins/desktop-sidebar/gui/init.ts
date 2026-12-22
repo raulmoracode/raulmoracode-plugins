@@ -16,6 +16,7 @@ import { createUsage } from "./usage";
 
 const COMMAND_TIMEOUT_SECONDS = 8;
 const PULL_REQUEST_POLL_SECONDS = 30;
+const SKILL_SWEEP_SECONDS = 10;
 
 export default plugin.defineWindow((ctx) => {
   const Sessions = ctx.GetService("Sessions");
@@ -45,6 +46,7 @@ export default plugin.defineWindow((ctx) => {
   let watchTask: GuiTaskHandle | null = null;
   let startupTask: GuiTaskHandle | null = null;
   let pullRequestPollTask: GuiTaskHandle | null = null;
+  let skillSweepTask: GuiTaskHandle | null = null;
   const connections: GuiSignalConnection[] = [];
   function subscribe<Event>(
     signal: GuiEventSignal<Event>,
@@ -71,6 +73,10 @@ export default plugin.defineWindow((ctx) => {
     if (pullRequestPollTask) {
       task.cancel(pullRequestPollTask);
       pullRequestPollTask = null;
+    }
+    if (skillSweepTask) {
+      task.cancel(skillSweepTask);
+      skillSweepTask = null;
     }
   });
 
@@ -217,6 +223,23 @@ export default plugin.defineWindow((ctx) => {
   }
   pollPullRequests();
 
+  function sweepSkills() {
+    if (disposed) {
+      return;
+    }
+    skillSweepTask = task.delay(SKILL_SWEEP_SECONDS, () => {
+      skillSweepTask = null;
+      if (disposed) {
+        return;
+      }
+      if (skills.sweep()) {
+        notify();
+      }
+      sweepSkills();
+    });
+  }
+  sweepSkills();
+
   ctx.AddPanel({
     id: "main",
     title: "Sidebar",
@@ -247,7 +270,11 @@ export default plugin.defineWindow((ctx) => {
           const messageData = messageResource.json?.data;
           const rawMessages: readonly unknown[] = Array.isArray(messageData) ? messageData : [];
           const tokensSection = usage.renderSessionTokens(props.sessionId, session, rawMessages);
-          const skillsSection = skills.renderSection(props.sessionId, rawMessages);
+          const skillsSection = skills.renderSection(
+            props.sessionId,
+            rawMessages,
+            session.messagesVersion,
+          );
           const githubView = github.renderSection(directory);
           const cardsSection = cards.renderSection(
             directory,
