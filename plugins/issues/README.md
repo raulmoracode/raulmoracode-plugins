@@ -21,6 +21,20 @@ session folder and opens the project's issues page in the system browser.
 - Declares only the `process` capability; GUI code avoids Node built-ins and `Intl`.
 - Uses the local `icons/issue.svg` icon and semantic theme tokens.
 
+## Install
+
+Requires OpenCode 2.0 or newer. Add the published package to the `plugins` array in
+`opencode.json(c)`:
+
+```json
+{
+  "plugins": ["@raulmoracode/opencode-issues"]
+}
+```
+
+See the [installation guide](../../README.md#install) for Desktop requirements and the
+full setup.
+
 ## Package
 
 - Name: `@raulmoracode/opencode-issues`

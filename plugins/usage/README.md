@@ -21,11 +21,14 @@ are replaced with `[redacted]` before an error message is stored.
 
 ## Configuration
 
+Configure the published package; see the [installation guide](../../README.md#install)
+for setup.
+
 ```json
 {
   "plugins": [
     {
-      "package": "../plugins/usage",
+      "package": "@raulmoracode/opencode-usage",
       "options": {
         "enabled": true,
         "retentionDays": 30,

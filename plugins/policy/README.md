@@ -25,11 +25,14 @@ storage failures also leave a diagnostic while still failing open.
 
 ## Configuration
 
+Configure the published package; see the [installation guide](../../README.md#install)
+for setup.
+
 ```json
 {
   "plugins": [
     {
-      "package": "../plugins/policy",
+      "package": "@raulmoracode/opencode-policy",
       "options": {
         "mode": "warn",
         "defaultSupportLimit": 2,

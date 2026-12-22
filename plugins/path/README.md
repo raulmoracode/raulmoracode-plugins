@@ -15,11 +15,14 @@ OpenCode plugin that requires a domain skill before editing matching files.
 
 ## Configuration
 
+Configure the published package; see the [installation guide](../../README.md#install)
+for setup.
+
 ```json
 {
   "plugins": [
     {
-      "package": "../plugins/path",
+      "package": "@raulmoracode/opencode-path",
       "options": {
         "mode": "warn",
         "rules": [

@@ -97,13 +97,27 @@ header (`session.panel.end`).
 - Declares the `process` capability for git/gh launches; GUI code avoids Node built-ins
   and `Intl`.
 
+## Install
+
+Requires OpenCode 2.0 or newer and OpenCode Desktop. Add the published package to the
+`plugins` array in your project or global `opencode.json(c)`:
+
+```json
+{
+  "plugins": ["@raulmoracode/opencode-desktop-sidebar"]
+}
+```
+
+See the [installation guide](../../README.md#install) for Desktop requirements and
+limits.
+
 ## Options
 
 ```json
 {
   "plugins": [
     {
-      "package": "../plugins/desktop-sidebar",
+      "package": "@raulmoracode/opencode-desktop-sidebar",
       "options": {
         "ignore": ["code"],
         "showOrchestrator": true
