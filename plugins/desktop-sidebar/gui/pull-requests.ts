@@ -191,21 +191,22 @@ export function createPullRequests({
           },
           [
             ui.row({ w: "full", gap: 8, align: "center", justify: "between" }, [
-              ui.text(item.title, {
-                size: 12,
-                weight: "medium",
-                color: "text-base",
-                truncate: true,
-                grow: 1,
-              }),
-              ui.row({ gap: 4, align: "center", shrink: false }, [
+              ui.row({ gap: 6, align: "center", grow: 1 }, [
                 ui.icon("pull-request", { size: 12, color: "text-weak" }),
-                ui.text(`#${item.number}`, {
+                ui.text(item.title, {
                   size: 12,
-                  color: "text-weak",
-                  tabular: true,
+                  weight: "medium",
+                  color: "text-base",
+                  truncate: true,
+                  grow: 1,
                 }),
               ]),
+              ui.text(`#${item.number}`, {
+                size: 12,
+                color: "text-weak",
+                tabular: true,
+                shrink: false,
+              }),
             ]),
           ],
         ),

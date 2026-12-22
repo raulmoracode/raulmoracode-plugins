@@ -29,8 +29,8 @@ clicking cards.
   is no active branch or the matching link does not exist. A merged pull request hides the
   whole GitHub section, including the branch row, leaving only the open pull request cards.
 - Pull requests: the repository's other open pull requests listed as simple cards
-  showing the pull request title on the left and the pull request icon with its number
-  (`#number`) at the far right,
+  showing the pull request icon before the title on the left and its number (`#number`)
+  at the far right,
   below the GitHub section, hiding the current branch's PR card, with loading, empty,
   error and refresh states. Clicking a card runs `gh pr checkout <number>` to switch to
   that pull request's branch and refreshes the branch and GitHub details so the GitHub
