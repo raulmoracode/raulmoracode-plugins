@@ -18,9 +18,9 @@ Code from the session sidebar header with one click.
   relative session directory or a non-POSIX path, or the launch fails; raw exception
   messages and stderr are never shown. Only absolute POSIX paths starting with `/` are
   accepted; Windows drive paths and UNC paths are rejected.
-- Holds a per-session busy guard so repeated clicks do not launch several windows; the
-  button is disabled while a launch is in flight and the guard is always released,
-  including after disposal.
+- Holds a per-session, per-directory busy guard so repeated clicks do not launch several
+  windows; the button is disabled while a launch is in flight and the guard is always
+  released, including after disposal.
 - Ignores late results after the plugin is disposed: it stops updating the button and
   skips error toasts once `ctx.Disposing` fires.
 

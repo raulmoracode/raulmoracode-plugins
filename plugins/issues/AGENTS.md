@@ -43,6 +43,7 @@ and opens the project's issues page.
 ```sh
 pnpm --filter @raulmoracode/opencode-issues typecheck
 pnpm test
+pnpm check:gui
 pnpm build
 opencode plugin list
 ```

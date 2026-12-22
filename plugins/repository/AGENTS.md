@@ -12,7 +12,8 @@ contains the current session folder.
 - Plugin ID: `raulmoracode-repository`
 - Desktop GUI: `plugin.toml` -> `gui/init.ts`, contract `1.22`, capability `process`.
 - Package entrypoint: `plugin.toml` (`./gui-experimental`)
-- Pure helpers: `src/logic.ts`, tested in `test/logic.test.ts`.
+- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts`, tested in
+  `test/logic.test.ts`.
 
 ## Invariants
 

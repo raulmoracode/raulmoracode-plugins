@@ -25,7 +25,7 @@ A pnpm workspace of OpenCode plugins.
 ├── commitlint.config.mjs          # commit-msg validation
 ├── docs/adr/                      # architecture decision records and template
 ├── packages/
-│   ├── core/                      # shared runtime, bundled into each plugin
+│   ├── core/                      # shared runtime, bundled into each server plugin
 │   └── gui-shared/                # canonical GUI helpers vendored into GUI plugins
 ├── plugins/                       # one package per plugin (server and Desktop GUI)
 ├── scripts/
@@ -34,6 +34,7 @@ A pnpm workspace of OpenCode plugins.
 │   ├── check-manifests.mjs        # plugin manifest and config consistency check
 │   ├── check-release.mjs          # release metadata, tag and published version guard
 │   └── sync-gui-shared.mjs        # syncs canonical GUI helpers into GUI plugins
+├── specs/                         # formal TLA+ models and TLC configuration
 ├── package.json                   # workspace scripts and shared tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
 ├── tsconfig.base.json             # shared TypeScript settings
