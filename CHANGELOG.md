@@ -136,6 +136,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- `issues` and `pull-requests` reject malformed repository URLs (unsupported schemes,
+  credentials, queries, fragments, whitespace, traversal and missing owner/repo) before
+  opening their pages, and `parseRemoteUrl` rejects unsupported URL schemes such as
+  `file:` and `ftp:`.
 - `desktop-sidebar` shows only skills active in the current execution, clears the list
   when the session becomes idle or execution completes/fails/is interrupted, guards
   against re-seeding a stale turn after execution starts, and sweeps inactive session
