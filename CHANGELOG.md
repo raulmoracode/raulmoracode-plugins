@@ -136,6 +136,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- `links` suppresses `OpenExternal` error toasts after the Desktop plugin is disposed.
 - `desktop-sidebar` shows only skills active in the current execution, clears the list
   when the session becomes idle or execution completes/fails/is interrupted, guards
   against re-seeding a stale turn after execution starts, and sweeps inactive session
