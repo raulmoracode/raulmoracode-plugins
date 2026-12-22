@@ -50,8 +50,8 @@ declares only `process` as a capability and restricts the plugin to macOS; the b
 the local `icons/terminal.svg` icon and semantic theme tokens.
 The GUI code avoids Node built-ins and `Intl` and stays self-contained in the plugin
 folder. Path resolution, launch step ordering, timeout budgeting and error formatting are
-pure functions in `src/logic.ts` and the generated `src/desktop.ts`, unit tested in
-`test/logic.test.ts`.
+pure functions in `src/logic.ts` and the generated `src/desktop.ts` barrel plus
+`src/desktop/*.ts` helper modules, unit tested in `test/logic.test.ts`.
 
 ## Install
 
@@ -71,5 +71,5 @@ The published package is `@raulmoracode/opencode-terminal`.
 - Plugin ID: `raulmoracode-terminal`
 - Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
 - Capabilities: `process`
-- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts`, tested in
-  `test/logic.test.ts`
+- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts` barrel plus
+  `src/desktop/*.ts` modules, tested in `test/logic.test.ts`

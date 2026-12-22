@@ -19,9 +19,11 @@ Terminal.
 ## Invariants
 
 - Keep the plugin self-contained in `gui/` plus pure helpers in `src/logic.ts` and the
-  generated `src/desktop.ts`; do not import `packages/core` or another plugin package.
-- Edit shared helpers in `packages/gui-shared/src/desktop.ts` and run `pnpm sync:gui-shared`;
-  never edit the generated `src/desktop.ts` copy by hand.
+  generated `src/desktop.ts` barrel plus `src/desktop/*.ts` modules; do not import
+  `packages/core` or another plugin package.
+- Edit shared helpers in `packages/gui-shared/src/desktop.ts` or
+  `packages/gui-shared/src/desktop/*.ts` and run `pnpm sync:gui-shared`; never edit the
+  generated `src/desktop.ts` or `src/desktop/*.ts` copies by hand.
 - Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/logic.ts`
   and are unit tested.
 - Contribute a direct terminal icon button to `session.panel.end` in slot order 20 using

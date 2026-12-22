@@ -12,15 +12,17 @@ contains the current session folder.
 - Plugin ID: `raulmoracode-repository`
 - Desktop GUI: `plugin.toml` -> `gui/init.ts`, contract `1.22`, capability `process`.
 - Package entrypoint: `plugin.toml` (`./gui-experimental`)
-- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts`, tested in
-  `test/logic.test.ts`.
+- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts` barrel plus
+  `src/desktop/*.ts` modules, tested in `test/logic.test.ts`.
 
 ## Invariants
 
 - Keep the plugin self-contained in `gui/` plus pure helpers in `src/logic.ts` and the
-  generated `src/desktop.ts`; do not import `packages/core` or another plugin package.
-- Edit shared helpers in `packages/gui-shared/src/desktop.ts` and run `pnpm sync:gui-shared`;
-  never edit the generated `src/desktop.ts` copy by hand.
+  generated `src/desktop.ts` barrel plus `src/desktop/*.ts` modules; do not import
+  `packages/core` or another plugin package.
+- Edit shared helpers in `packages/gui-shared/src/desktop.ts` or
+  `packages/gui-shared/src/desktop/*.ts` and run `pnpm sync:gui-shared`; never edit the
+  generated `src/desktop.ts` or `src/desktop/*.ts` copies by hand.
 - Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/logic.ts`
   and are unit tested.
 - Contribute a direct repository icon button to `session.panel.end` in slot order 50;
@@ -28,7 +30,8 @@ contains the current session folder.
 - Render the button when the session directory and session id are known; resolve the
   repository from the session directory, never from the process cwd.
 - Keep remote parsing and the shared repository action-slot helper in the generated
-  `src/desktop.ts` re-exported by `src/logic.ts` and unit tested. SSH, `ssh://`, `git://`
+  `src/desktop.ts` barrel and `src/desktop/*.ts` modules, re-exported by `src/logic.ts`
+  and unit tested. SSH, `ssh://`, `git://`
   and HTTPS remotes must normalize to the same `https://host/owner/repo` URL.
 - Never let credentials from an HTTPS remote reach the URL, a log or an error. The parser
   strips the userinfo component.
@@ -49,8 +52,8 @@ contains the current session folder.
 - Track disposal through `ctx.Disposing.Connect`: after disposal, do not fire the change
   signal, show toasts or open URLs, but still release the busy guard in `finally`.
 - Keep the action label in `src/logic.ts` (`LABEL`) and re-export the shared
-  `LABEL_BUSY` and `buttonHelp` from the generated `src/desktop.ts`; never inline them in
-  the GUI.
+  `LABEL_BUSY` and `buttonHelp` from the generated `src/desktop.ts` barrel; never inline
+  them in the GUI.
 - Use semantic theme tokens and the local repository icon in `icons/github.svg`; never
   hardcode colors.
 - Never log URLs, prompts, file content or credentials.

@@ -42,7 +42,8 @@ id `raulmoracode-repository` and the `process` capability. The button uses the l
 repository icon in `icons/github.svg` and semantic theme tokens. The GUI code avoids
 Node built-ins and `Intl` and stays self-contained in the plugin folder. Remote parsing,
 the shared timeout budget, the `gh` fallback and error formatting are pure functions in
-`src/logic.ts` and the generated `src/desktop.ts`, unit tested in `test/logic.test.ts`.
+`src/logic.ts` and the generated `src/desktop.ts` barrel plus `src/desktop/*.ts` helper
+modules, unit tested in `test/logic.test.ts`.
 
 ## Install
 
@@ -62,5 +63,5 @@ The published package is `@raulmoracode/opencode-repository`.
 - Plugin ID: `raulmoracode-repository`
 - Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
 - Capabilities: `process`
-- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts`, tested in
-  `test/logic.test.ts`
+- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts` barrel plus
+  `src/desktop/*.ts` modules, tested in `test/logic.test.ts`

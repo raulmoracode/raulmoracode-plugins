@@ -60,5 +60,5 @@ module-local state copy back for shared data. Do not add it as a runtime depende
 published plugin.
 Server plugins should use these helpers instead of copying them; Desktop GUI packages
 cannot import the core, so plugin-specific pure helpers live in `src/logic.ts` while
-shared GUI helpers are vendored into `src/desktop.ts` from
-`packages/gui-shared/src/desktop.ts`.
+shared GUI helpers are vendored into `src/desktop.ts` and `src/desktop/*.ts` from
+`packages/gui-shared/src/desktop.ts` and `packages/gui-shared/src/desktop/*.ts`.

@@ -26,6 +26,6 @@ the session folder and opens the project's pull requests page in the system brow
 - Name: `@raulmoracode/opencode-pull-requests`
 - Plugin ID: `raulmoracode-pull-requests`
 - Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
-- Pure helpers live in `src/logic.ts` and the generated `src/desktop.ts` (shared remote
-  parsing and timeout budget synced from `packages/gui-shared`), unit tested in
-  `test/logic.test.ts`.
+- Pure helpers live in `src/logic.ts` and the generated `src/desktop.ts` barrel plus
+  `src/desktop/*.ts` modules (shared remote parsing and timeout budget synced from
+  `packages/gui-shared`), unit tested in `test/logic.test.ts`.
