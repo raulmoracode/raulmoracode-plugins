@@ -242,6 +242,25 @@ describe("skills sidebar controller", () => {
     expect(seeded).not.toContain("OldSkill");
   });
 
+  it("blocks stale seeding when execution start is the first event for a session", () => {
+    const harness = createHarness();
+    const oldMessages = [{ id: "u1", type: "user", skills: [{ id: "old", name: "OldSkill" }] }];
+    const newMessages = [{ id: "u2", type: "user", skills: [{ id: "new", name: "NewSkill" }] }];
+
+    harness.emit("session.execution.started", { data: { sessionID: "s1" } });
+    const blockedFirst = collectTexts(harness.render("s1", oldMessages, 5));
+    expect(blockedFirst).toContain("No skills active in this turn.");
+    expect(blockedFirst).not.toContain("OldSkill");
+
+    const blockedAgain = collectTexts(harness.render("s1", oldMessages, 5));
+    expect(blockedAgain).toContain("No skills active in this turn.");
+    expect(blockedAgain).not.toContain("OldSkill");
+
+    const seeded = collectTexts(harness.render("s1", newMessages, 6));
+    expect(seeded).toContain("NewSkill");
+    expect(seeded).not.toContain("OldSkill");
+  });
+
   it("sweeps inactive session state and disposes safely", () => {
     const harness = createHarness();
     harness.emit("session.status", statusEvent("s1", "busy"));

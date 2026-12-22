@@ -1,13 +1,5 @@
 import { safeNumber } from "./shared";
 
-export interface TokenUsage {
-  readonly input: number;
-  readonly output: number;
-  readonly reasoning: number;
-  readonly cacheRead: number;
-  readonly cacheWrite: number;
-}
-
 export function formatInt(value: number): string {
   const rounded = Math.max(0, Math.round(safeNumber(value)));
   return String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, ",");

@@ -7,7 +7,6 @@ import {
   formatModelTotals,
   formatMoney,
   isRecord,
-  messageTokens,
   safeNumber,
   sessionContextTokens,
   sessionUsageTokens,
@@ -43,15 +42,10 @@ export function createUsage({ Models, Server }: UsageDeps) {
     const sessionData = sessionResource.json?.data;
     const messages = Array.isArray(rawMessages) ? rawMessages.filter(isAssistantMessage) : [];
     const tokens = sessionData?.tokens ?? sessionUsageTokens(session.usage);
-    const data = aggregateUsage(messages, {
+    return aggregateUsage(messages, {
       cost: sessionData?.cost ?? session.cost,
       tokens,
     });
-    const totalTokens = messageTokens(tokens);
-    if (totalTokens > 0) {
-      return { ...data, totalTokens };
-    }
-    return data;
   }
 
   function renderContext(session: GuiSession) {

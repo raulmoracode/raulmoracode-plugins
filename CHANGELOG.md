@@ -136,6 +136,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- `desktop-sidebar` blocks stale skill seeding when `session.execution.started` is the
+  first event for a session, treats branch output with missing or non-string `stdout` as
+  an unavailable query instead of crashing, rejects JSON arrays when parsing issue info so
+  cached issue details survive malformed output, and drains queued keyed tasks after the
+  active task rejects.
+- `usage` removes the unused `TokenUsage` export and redundant session token total
+  override.
 - `issues` and `pull-requests` reject malformed repository URLs (unsupported schemes,
   credentials, queries, fragments, whitespace, traversal and missing owner/repo) before
   opening their pages, and `parseRemoteUrl` rejects unsupported URL schemes such as

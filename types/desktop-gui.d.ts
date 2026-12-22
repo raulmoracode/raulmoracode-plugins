@@ -47,6 +47,10 @@ type GuiProps = Record<string, unknown> & {
   readonly textAlign?: string;
   readonly scrollY?: boolean;
   readonly onPress?: () => void;
+  readonly value?: number;
+  readonly max?: number;
+  readonly tone?: string;
+  readonly height?: number;
 };
 
 interface GuiUi {
