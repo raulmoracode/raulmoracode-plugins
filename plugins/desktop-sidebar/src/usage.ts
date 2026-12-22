@@ -170,7 +170,7 @@ export function aggregateUsage(messages: readonly UsageMessage[], session: unkno
 
   const sessionTokens = messageTokens(property(session, "tokens"));
   const sessionCost = readCost(session);
-  const totalTokens = breakdownTokenTotal > 0 ? breakdownTokenTotal : sessionTokens;
+  const totalTokens = sessionTokens > 0 ? sessionTokens : breakdownTokenTotal;
   const totalCost = hasBreakdownCost ? breakdownCostTotal : sessionCost.value;
 
   return {

@@ -2,6 +2,7 @@ import ui from "@opencode/ui";
 import type { OpenPullRequest } from "../src/logic.ts";
 import {
   checkoutPullRequestArgs,
+  createKeyedTaskQueue,
   isCurrentPullRequestBranch,
   openPullRequestsArgs,
   otherOpenPullRequests,
@@ -20,14 +21,13 @@ interface PullRequestsDeps {
   readonly isDisposed: () => boolean;
   readonly epochFor: (directory: string) => number;
   readonly branchFor: (directory: string) => string | null | undefined;
-  readonly refreshDirectory: (directory: string) => void;
-  readonly waitForBranch: (directory: string) => Promise<void>;
+  readonly refreshDirectory: (directory: string) => Promise<void>;
+  readonly reloadDirectory: (directory: string) => Promise<void>;
 }
 
 export interface PullRequestsController {
   load(directory: string, force?: boolean): Promise<void>;
   check(directory: string | null | undefined): void;
-  clear(directory: string): void;
   renderSection(
     directory: string | null | undefined,
     branch: string | null | undefined,
@@ -43,51 +43,40 @@ export function createPullRequests({
   epochFor,
   branchFor,
   refreshDirectory,
-  waitForBranch,
+  reloadDirectory,
 }: PullRequestsDeps): PullRequestsController {
   const openPullRequests = new Map<string, OpenPullRequest[] | null>();
-  const openPullRequestsLoading = new Set<string>();
-  const openPullRequestsPending = new Set<string>();
+  const loadQueue = createKeyedTaskQueue();
   const switchingPullRequests = new Map<string, number>();
 
-  async function loadOpenPullRequests(directory: string, force = false) {
-    if (openPullRequestsLoading.has(directory)) {
-      if (force) {
-        openPullRequestsPending.add(directory);
-      }
-      return;
+  function loadOpenPullRequests(directory: string, force = false): Promise<void> {
+    if (!force && (openPullRequests.has(directory) || loadQueue.isRunning(directory))) {
+      return Promise.resolve();
     }
-    if (!force && openPullRequests.has(directory)) {
-      return;
-    }
-    openPullRequestsLoading.add(directory);
-    const epoch = epochFor(directory);
-    try {
-      notify();
-      const output = await run("gh", openPullRequestsArgs(), directory);
-      if (isDisposed() || epoch !== epochFor(directory)) {
-        return;
-      }
-      if (output?.ok) {
-        const items = parseOpenPullRequests(output.stdout);
-        if (items) {
-          openPullRequests.set(directory, items);
+    return loadQueue.run(directory, async () => {
+      const epoch = epochFor(directory);
+      try {
+        notify();
+        const output = await run("gh", openPullRequestsArgs(), directory);
+        if (isDisposed() || epoch !== epochFor(directory)) {
+          return;
+        }
+        if (output?.ok) {
+          const items = parseOpenPullRequests(output.stdout);
+          if (items) {
+            openPullRequests.set(directory, items);
+          } else if (!openPullRequests.has(directory)) {
+            openPullRequests.set(directory, null);
+          }
         } else if (!openPullRequests.has(directory)) {
           openPullRequests.set(directory, null);
         }
-      } else if (!openPullRequests.has(directory)) {
-        openPullRequests.set(directory, null);
+      } finally {
+        if (!isDisposed()) {
+          notify();
+        }
       }
-    } finally {
-      openPullRequestsLoading.delete(directory);
-      const retry = openPullRequestsPending.delete(directory);
-      if (!isDisposed()) {
-        notify();
-      }
-      if (!isDisposed() && retry) {
-        void loadOpenPullRequests(directory, true);
-      }
-    }
+    });
   }
 
   function check(directory: string | null | undefined) {
@@ -97,12 +86,11 @@ export function createPullRequests({
   }
 
   async function checkOpenPullRequests(directory: string) {
-    if (openPullRequestsLoading.has(directory) || isDisposed()) {
+    if (loadQueue.isRunning(directory) || isDisposed()) {
       return;
     }
-    openPullRequestsLoading.add(directory);
-    const epoch = epochFor(directory);
-    try {
+    await loadQueue.run(directory, async () => {
+      const epoch = epochFor(directory);
       const output = await run("gh", openPullRequestsArgs(), directory);
       if (isDisposed() || epoch !== epochFor(directory)) {
         return;
@@ -122,13 +110,7 @@ export function createPullRequests({
       }
       openPullRequests.set(directory, items);
       notify();
-    } finally {
-      openPullRequestsLoading.delete(directory);
-      const retry = openPullRequestsPending.delete(directory);
-      if (!isDisposed() && retry) {
-        void loadOpenPullRequests(directory, true);
-      }
-    }
+    });
   }
 
   async function switchPullRequest(
@@ -140,7 +122,7 @@ export function createPullRequests({
     }
     const currentBranch = branchFor(directory);
     if (isCurrentPullRequestBranch(currentBranch, pullRequest)) {
-      refreshDirectory(directory);
+      await reloadDirectory(directory);
       return;
     }
     switchingPullRequests.set(directory, pullRequest.number);
@@ -158,8 +140,7 @@ export function createPullRequests({
         });
         return;
       }
-      refreshDirectory(directory);
-      await waitForBranch(directory);
+      await refreshDirectory(directory);
     } finally {
       switchingPullRequests.delete(directory);
       notify();
@@ -173,14 +154,14 @@ export function createPullRequests({
   ): GuiNode {
     const openItems =
       directory && openPullRequests.has(directory) ? openPullRequests.get(directory) : undefined;
-    const openLoading = Boolean(directory && openPullRequestsLoading.has(directory));
+    const openLoading = Boolean(directory && loadQueue.isRunning(directory));
     if (
       directory &&
       !openPullRequests.has(directory) &&
-      !openPullRequestsLoading.has(directory) &&
+      !loadQueue.isRunning(directory) &&
       !isDisposed()
     ) {
-      task.spawn(loadOpenPullRequests, directory);
+      void loadOpenPullRequests(directory);
     }
     const otherItems =
       openItems && openItems.length > 0
@@ -254,14 +235,9 @@ export function createPullRequests({
     ]);
   }
 
-  function clear(directory: string) {
-    openPullRequests.delete(directory);
-  }
-
   return {
     load: loadOpenPullRequests,
     check,
-    clear,
     renderSection,
   };
 }

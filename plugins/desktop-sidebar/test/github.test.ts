@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   checkStatusTone,
   compareArgs,
+  createKeyedTaskQueue,
   formatBranchLabel,
   formatCheckSummary,
   formatCommitSummary,
@@ -30,6 +31,142 @@ import {
   summarizeChecks,
   visiblePullRequest,
 } from "../src/github";
+
+vi.mock("@opencode/ui", () => ({
+  default: {
+    row: (props: unknown, children: unknown) => ({ kind: "row", props, children }),
+    col: (props: unknown, children: unknown) => ({ kind: "col", props, children }),
+    frame: (props: unknown, children: unknown) => ({ kind: "frame", props, children }),
+    text: (text: string, props: unknown) => ({ kind: "text", text, props }),
+    icon: (name: string, props: unknown) => ({ kind: "icon", name, props }),
+    divider: (props: unknown) => ({ kind: "divider", props }),
+    badge: (props: unknown) => ({ kind: "badge", props }),
+    button: (props: unknown) => ({ kind: "button", props }),
+  },
+}));
+
+const { createGitHub } = await import("../gui/github");
+
+interface MockNode {
+  readonly kind: string;
+  readonly props?: Record<string, unknown>;
+  readonly text?: string;
+  readonly children?: readonly MockNode[];
+}
+
+function collectTexts(node: MockNode): string[] {
+  const texts: string[] = [];
+  if (node.kind === "text" && typeof node.text === "string") {
+    texts.push(node.text);
+  }
+  for (const child of node.children ?? []) {
+    texts.push(...collectTexts(child));
+  }
+  return texts;
+}
+
+function rowValue(node: MockNode, label: string): string | undefined {
+  if (node.kind === "row") {
+    const texts = collectTexts(node);
+    if (texts[0] === label && texts.length > 1) {
+      return texts[texts.length - 1];
+    }
+  }
+  for (const child of node.children ?? []) {
+    const found = rowValue(child, label);
+    if (found !== undefined) {
+      return found;
+    }
+  }
+  return undefined;
+}
+
+function fakeGitHub(
+  respond: (program: string, args: readonly string[]) => GuiProcessResult | null,
+  routedDirectory?: string,
+) {
+  const epochs = new Map<string, number>();
+  return createGitHub({
+    Server: {
+      OnEvent: () => ({ Connect: () => ({ Disconnect() {} }) }),
+      EncodeUri: (value: string) => value,
+      Resource: () => ({}),
+    } as unknown as GuiServices["Server"],
+    Sessions: {
+      Routed: () =>
+        routedDirectory ? ({ directory: routedDirectory } as unknown as GuiSession) : null,
+      Get: () => null,
+    } as unknown as GuiServices["Sessions"],
+    Layout: {
+      RegionOpen: () => false,
+      PanelState: () => null,
+      OpenPanel: () => {},
+    },
+    System: { OpenExternal: () => {} },
+    Toast: { Show: () => {} },
+    run: async (program, args) => respond(program, args),
+    subscribe: () => ({ Disconnect() {} }),
+    isDisposed: () => false,
+    notify: () => {},
+    epochFor: (directory) => epochs.get(directory) ?? 0,
+    bumpEpoch: (directory) => {
+      const next = (epochs.get(directory) ?? 0) + 1;
+      epochs.set(directory, next);
+      return next;
+    },
+    cards: {
+      load: async () => {},
+      check: () => {},
+      renderSection: () => ({ kind: "col", children: [] }) as unknown as GuiNode,
+    },
+  });
+}
+
+function renderSection(github: ReturnType<typeof fakeGitHub>, directory: string): MockNode {
+  const section = github.renderSection(directory);
+  return { kind: "root", children: section.nodes as unknown as readonly MockNode[] };
+}
+
+function githubResponse(
+  program: string,
+  args: readonly string[],
+  branch: string,
+): GuiProcessResult {
+  if (program === "git" && args[0] === "branch") {
+    return { ok: true, stdout: `${branch}\n` };
+  }
+  if (program === "git" && args[0] === "remote") {
+    return { ok: true, stdout: "https://github.com/owner/repo.git" };
+  }
+  if (program === "gh" && args[0] === "pr") {
+    const number = branch.startsWith("feat/1") ? 5 : 6;
+    const title = branch.startsWith("feat/1") ? "First PR" : "Second PR";
+    return {
+      ok: true,
+      stdout: JSON.stringify([
+        {
+          url: `https://github.com/owner/repo/pull/${number}`,
+          state: "OPEN",
+          title,
+          baseRefName: "main",
+          headRefName: branch,
+        },
+      ]),
+    };
+  }
+  if (program === "gh" && args[0] === "api") {
+    return { ok: true, stdout: '{"ahead_by":1,"behind_by":0}' };
+  }
+  if (program === "gh" && args[0] === "issue") {
+    const number = args[2] === "2" ? 2 : 1;
+    const title = number === 1 ? "First issue" : "Second issue";
+    return {
+      ok: true,
+      stdout: JSON.stringify({ state: "OPEN", title, labels: [] }),
+    };
+  }
+  return { ok: true, stdout: "" };
+}
 
 describe("branch helpers", () => {
   it("parses issue branches, remotes, PRs and issues", () => {
@@ -319,10 +456,45 @@ describe("branch helpers", () => {
     expect(isPullRequestQueryUnavailable(false, true)).toBe(true);
     expect(isPullRequestQueryUnavailable(true, true)).toBe(true);
     expect(formatIssueLabel(null, null)).toBe("None");
+    expect(formatIssueLabel(null, null, true)).toBe("Unavailable");
     expect(formatIssueLabel(12, null)).toBe("#12 (loading)");
+    expect(formatIssueLabel(12, null, true)).toBe("Unavailable");
     expect(formatIssueLabel(12, { closed: null, title: "", labels: [] })).toBe("#12 (unknown)");
     expect(formatIssueLabel(12, { closed: false, title: "", labels: [] })).toBe("#12 (open)");
     expect(formatIssueLabel(12, { closed: true, title: "", labels: [] })).toBe("#12 (closed)");
+  });
+
+  it("queues a coalesced task and resolves its caller after the queued task finishes", async () => {
+    const queue = createKeyedTaskQueue();
+    const order: string[] = [];
+    let releaseFirst: (() => void) | undefined;
+    const first = queue.run("dir", async () => {
+      order.push("first:start");
+      await new Promise<void>((resolve) => {
+        releaseFirst = resolve;
+      });
+      order.push("first:end");
+    });
+    expect(queue.isRunning("dir")).toBe(true);
+    let queuedResolved = false;
+    const queued = queue
+      .run("dir", async () => {
+        order.push("queued:start");
+        await Promise.resolve();
+        order.push("queued:end");
+      })
+      .then(() => {
+        queuedResolved = true;
+      });
+    await Promise.resolve();
+    expect(order).toEqual(["first:start"]);
+    expect(releaseFirst).toBeDefined();
+    releaseFirst?.();
+    await queued;
+    expect(queuedResolved).toBe(true);
+    expect(order).toEqual(["first:start", "first:end", "queued:start", "queued:end"]);
+    await first;
+    expect(queue.isRunning("dir")).toBe(false);
   });
 
   it("refreshes visible GitHub directories for sidebar events and reloads", () => {
@@ -354,5 +526,79 @@ describe("branch helpers", () => {
     expect(visiblePullRequest(closed)).toEqual(closed);
     expect(visiblePullRequest(merged)).toBeNull();
     expect(visiblePullRequest(null)).toBeNull();
+  });
+
+  it("keeps known-good GitHub data when a refresh fails transiently", async () => {
+    let fail = false;
+    const github = fakeGitHub((program, args) =>
+      fail ? { ok: false, stdout: "" } : githubResponse(program, args, "feat/1-sidebar"),
+    );
+    await github.refreshDirectory("/repo");
+    const before = renderSection(github, "/repo");
+    expect(rowValue(before, "Branch")).toBe("feat/1-sidebar");
+    expect(rowValue(before, "Pull request")).toBe("#5 (open)");
+    expect(rowValue(before, "Issue")).toBe("#1 (open)");
+
+    fail = true;
+    await github.refreshDirectory("/repo");
+    const after = renderSection(github, "/repo");
+    expect(rowValue(after, "Branch")).toBe("feat/1-sidebar");
+    expect(rowValue(after, "Pull request")).toBe("#5 (open)");
+    expect(rowValue(after, "Issue")).toBe("#1 (open)");
+    expect(collectTexts(after)).toContain("First PR");
+    expect(collectTexts(after)).toContain("First issue");
+  });
+
+  it("clears branch-scoped cache only when the branch actually changes", async () => {
+    let branch = "feat/1-sidebar";
+    let failIssue = false;
+    const github = fakeGitHub((program, args) => {
+      if (failIssue && program === "gh" && args[0] === "issue") {
+        return { ok: false, stdout: "" };
+      }
+      return githubResponse(program, args, branch);
+    });
+    await github.refreshDirectory("/repo");
+    const first = renderSection(github, "/repo");
+    expect(rowValue(first, "Issue")).toBe("#1 (open)");
+    expect(collectTexts(first)).toContain("First issue");
+
+    branch = "feat/2-other";
+    await github.refreshDirectory("/repo");
+    const second = renderSection(github, "/repo");
+    expect(rowValue(second, "Branch")).toBe("feat/2-other");
+    expect(rowValue(second, "Pull request")).toBe("#6 (open)");
+    expect(rowValue(second, "Issue")).toBe("#2 (open)");
+    expect(collectTexts(second)).toContain("Second PR");
+    expect(collectTexts(second)).not.toContain("First PR");
+    expect(collectTexts(second)).not.toContain("First issue");
+
+    branch = "feat/1-sidebar";
+    failIssue = true;
+    await github.refreshDirectory("/repo");
+    const back = renderSection(github, "/repo");
+    expect(rowValue(back, "Issue")).toBe("#1 (unknown)");
+    expect(collectTexts(back)).not.toContain("First issue");
+  });
+
+  it("includes failed and routed directories in knownDirectories", async () => {
+    const github = fakeGitHub(() => ({ ok: false, stdout: "" }), "/routed");
+    await github.refreshDirectory("/failed");
+    const known = github.knownDirectories();
+    expect(known.has("/failed")).toBe(true);
+    expect(known.has("/routed")).toBe(true);
+  });
+
+  it("renders loading and unavailable Issue rows instead of None", async () => {
+    const idle = fakeGitHub(() => ({ ok: true, stdout: "" }));
+    const loading = renderSection(idle, "/fresh");
+    expect(rowValue(loading, "Branch")).toBe("…");
+    expect(rowValue(loading, "Issue")).toBe("…");
+
+    const failing = fakeGitHub(() => ({ ok: false, stdout: "" }));
+    await failing.refreshDirectory("/failed");
+    const unavailable = renderSection(failing, "/failed");
+    expect(rowValue(unavailable, "Branch")).toBe("Unavailable");
+    expect(rowValue(unavailable, "Issue")).toBe("Unavailable");
   });
 });

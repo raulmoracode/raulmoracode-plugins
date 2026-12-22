@@ -64,9 +64,26 @@ describe("token usage", () => {
       },
     );
 
-    expect(summary.totalTokens).toBe(18);
+    expect(summary.totalTokens).toBe(123);
     expect(summary.totalCost).toBe(0.25);
     expect(summary.hasPerModelCost).toBe(true);
     expect(summary.perModel.map((row) => row.model)).toEqual(["m1", "m2"]);
+    expect(summary.perModel.map((row) => row.tokens)).toEqual([16, 2]);
+  });
+
+  it("prefers the session token total and falls back to the breakdown", () => {
+    const messages = [
+      { id: "a", model: { id: "m1" }, tokens: { input: 10, output: 5, cache: { write: 1 } } },
+      { id: "b", model: { id: "m2" }, tokens: { input: 2 } },
+    ];
+    const withSession = aggregateUsage(messages, {
+      tokens: sessionUsageTokens({ input: 100, output: 20, reasoning: 4, cacheWrite: 3 }),
+    });
+    expect(withSession.totalTokens).toBe(127);
+    expect(withSession.perModel.map((row) => row.tokens)).toEqual([16, 2]);
+
+    const withoutSession = aggregateUsage(messages, {});
+    expect(withoutSession.totalTokens).toBe(18);
+    expect(withoutSession.perModel.map((row) => row.tokens)).toEqual([16, 2]);
   });
 });

@@ -133,11 +133,7 @@ export function seedFromMessages(state: SkillsState, messages: unknown): SkillsS
 export function visibleSkills(
   state: SkillsState,
   ignore: readonly string[] = [],
-  running = true,
 ): readonly SkillRef[] {
-  if (!running) {
-    return [];
-  }
   const ignored = new Set(ignore);
   return state.skills.filter((skill) => !ignored.has(skill.name)).slice(0, MAX_SKILLS);
 }
@@ -169,10 +165,6 @@ export function inspectIgnore(value: unknown): IgnoreInspection {
     }
   });
   return { ignore: [...names], diagnostics };
-}
-
-export function parseIgnore(value: unknown): string[] {
-  return inspectIgnore(value).ignore;
 }
 
 export interface ShowOrchestratorInspection {

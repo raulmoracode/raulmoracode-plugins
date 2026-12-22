@@ -168,8 +168,7 @@ export function parseIssueNumber(branch: unknown): number | null {
 }
 
 function cleanRepo(owner: string, name: string): string | null {
-  const repoName = name.endsWith(".git") ? name.slice(0, -4) : name;
-  return normalizeGitHubRepo(`${owner}/${repoName}`);
+  return normalizeGitHubRepo(`${owner}/${name}`);
 }
 
 function normalizeRepoPath(rawPath: string): string | null {
@@ -305,6 +304,73 @@ export function pullRequestArgs(branch: string): string[] {
     "--limit",
     "1",
   ];
+}
+
+export interface KeyedTaskQueue {
+  run(key: string, task: () => Promise<void>): Promise<void>;
+  isRunning(key: string): boolean;
+}
+
+/**
+ * Runs one task per key at a time. Calls made while a task is running queue the latest
+ * task and resolve only after the queued work finishes, so callers can await a refresh
+ * that was coalesced with an in-flight load.
+ */
+export function createKeyedTaskQueue(): KeyedTaskQueue {
+  const running = new Map<string, Promise<void>>();
+  const pendingTasks = new Map<string, () => Promise<void>>();
+  const waiters = new Map<string, (() => void)[]>();
+
+  function wait(key: string): Promise<void> {
+    return new Promise((resolve) => {
+      const list = waiters.get(key) ?? [];
+      list.push(resolve);
+      waiters.set(key, list);
+    });
+  }
+
+  function finish(key: string) {
+    const list = waiters.get(key);
+    if (!list) {
+      return;
+    }
+    waiters.delete(key);
+    for (const resolve of list) {
+      resolve();
+    }
+  }
+
+  function run(key: string, task: () => Promise<void>): Promise<void> {
+    if (running.has(key)) {
+      pendingTasks.set(key, task);
+      return wait(key);
+    }
+    const promise = (async () => {
+      let current = task;
+      try {
+        while (true) {
+          pendingTasks.delete(key);
+          await Promise.resolve().then(current);
+          const next = pendingTasks.get(key);
+          if (!next) {
+            break;
+          }
+          pendingTasks.delete(key);
+          current = next;
+        }
+      } finally {
+        running.delete(key);
+        finish(key);
+      }
+    })();
+    running.set(key, promise);
+    return promise;
+  }
+
+  return {
+    run,
+    isRunning: (key) => running.has(key),
+  };
 }
 
 /**
@@ -548,7 +614,11 @@ export function pullRequestLabel(pullRequest: PullRequestInfo | null, failed = f
 export function formatIssueLabel(
   issueNumber: number | null,
   issue: IssueInfo | null | undefined,
+  failed = false,
 ): string {
+  if (failed) {
+    return "Unavailable";
+  }
   if (issueNumber === null) {
     return "None";
   }

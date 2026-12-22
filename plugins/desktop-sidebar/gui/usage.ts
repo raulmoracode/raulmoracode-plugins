@@ -42,11 +42,12 @@ export function createUsage({ Models, Server }: UsageDeps) {
     );
     const sessionData = sessionResource.json?.data;
     const messages = Array.isArray(rawMessages) ? rawMessages.filter(isAssistantMessage) : [];
+    const tokens = sessionData?.tokens ?? sessionUsageTokens(session.usage);
     const data = aggregateUsage(messages, {
       cost: sessionData?.cost ?? session.cost,
-      tokens: sessionData?.tokens ?? sessionUsageTokens(session.usage),
+      tokens,
     });
-    const totalTokens = messageTokens(sessionData?.tokens);
+    const totalTokens = messageTokens(tokens);
     if (totalTokens > 0) {
       return { ...data, totalTokens };
     }

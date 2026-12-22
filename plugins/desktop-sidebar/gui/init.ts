@@ -123,7 +123,7 @@ export default plugin.defineWindow((ctx) => {
     epochFor,
     branchFor: (directory) => github.branchFor(directory),
     refreshDirectory: (directory) => github.refreshDirectory(directory),
-    waitForBranch: (directory) => github.waitForBranch(directory),
+    reloadDirectory: (directory) => github.reloadDirectory(directory),
   });
   const github: GitHubController = createGitHub({
     Server,
@@ -162,8 +162,13 @@ export default plugin.defineWindow((ctx) => {
         if (state !== "visible" && state !== "selected") {
           Layout.OpenPanel("main", { sessionId: session.id });
         }
-        for (const directory of github.knownDirectories()) {
-          github.refreshDirectory(directory);
+        const directories = refreshDirectoriesForVisibleSidebar(
+          session,
+          true,
+          github.knownDirectories(),
+        );
+        for (const directory of directories) {
+          void github.reloadDirectory(directory);
         }
       }
       wasRegionOpen = open;
@@ -187,7 +192,7 @@ export default plugin.defineWindow((ctx) => {
       github.knownDirectories(),
     );
     for (const directory of directories) {
-      github.reloadDirectory(directory);
+      void github.reloadDirectory(directory);
     }
   });
 

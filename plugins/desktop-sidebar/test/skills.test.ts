@@ -6,7 +6,6 @@ import {
   inspectIgnore,
   inspectShowOrchestrator,
   parseActivation,
-  parseIgnore,
   parseSkill,
   seedFromMessages,
   visibleSkills,
@@ -34,13 +33,39 @@ describe("skills helpers", () => {
     ]);
 
     expect(seeded.skills.map((skill) => skill.name)).toEqual(["alpha", "Prompt", "tool-skill"]);
-    expect(
-      visibleSkills(seeded, hiddenSkills([], false), true).map((skill) => skill.name),
-    ).toContain("alpha");
-    expect(visibleSkills(seeded, [], false)).toEqual([]);
+    expect(visibleSkills(seeded, hiddenSkills([], false)).map((skill) => skill.name)).toContain(
+      "alpha",
+    );
   });
 
-  it("parses skills, activations and ignore lists", () => {
+  it("filters ignored skills and the orchestrator unless showOrchestrator is enabled", () => {
+    let state = addSkill(emptyState(), { name: "alpha" });
+    state = addSkill(state, { name: "raulmoracode-mode" });
+    state = addSkill(state, { name: "beta" });
+
+    expect(hiddenSkills([], false)).toEqual(["raulmoracode-mode"]);
+    expect(hiddenSkills([], true)).toEqual([]);
+    expect(hiddenSkills(["alpha"], false)).toEqual(["alpha", "raulmoracode-mode"]);
+    expect(hiddenSkills(["alpha"], true)).toEqual(["alpha"]);
+
+    expect(visibleSkills(state, hiddenSkills([], false)).map((skill) => skill.name)).toEqual([
+      "alpha",
+      "beta",
+    ]);
+    expect(visibleSkills(state, hiddenSkills([], true)).map((skill) => skill.name)).toEqual([
+      "alpha",
+      "raulmoracode-mode",
+      "beta",
+    ]);
+    expect(
+      visibleSkills(state, hiddenSkills(["alpha", "beta"], true)).map((skill) => skill.name),
+    ).toEqual(["raulmoracode-mode"]);
+    expect(visibleSkills(state, hiddenSkills(["alpha"], false)).map((skill) => skill.name)).toEqual(
+      ["beta"],
+    );
+  });
+
+  it("parses skills and activations", () => {
     expect(parseSkill({ name: "Alpha", skill: "alpha-id" })).toEqual({
       id: "alpha-id",
       name: "Alpha",
@@ -57,8 +82,6 @@ describe("skills helpers", () => {
     });
     expect(parseActivation({ sessionID: 1, name: "Alpha" })).toBeUndefined();
     expect(parseActivation({ sessionID: "s1" })).toBeUndefined();
-    expect(parseIgnore(["alpha", " alpha ", "beta", 1, null, ""])).toEqual(["alpha", "beta"]);
-    expect(parseIgnore(undefined)).toEqual([]);
   });
 
   it("reports discarded ignore option entries", () => {

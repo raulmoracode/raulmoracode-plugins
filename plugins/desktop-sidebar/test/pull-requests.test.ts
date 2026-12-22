@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { OpenPullRequest } from "../src/pull-requests";
 import {
   checkoutPullRequestArgs,
@@ -8,6 +8,34 @@ import {
   parseOpenPullRequests,
   sameOpenPullRequests,
 } from "../src/pull-requests";
+
+vi.mock("@opencode/ui", () => ({
+  default: {
+    frame: (props: unknown, children: unknown) => ({ kind: "frame", props, children }),
+    text: (text: string, props: unknown) => ({ kind: "text", text, props }),
+    icon: (name: string, props: unknown) => ({ kind: "icon", name, props }),
+    row: (props: unknown, children: unknown) => ({ kind: "row", props, children }),
+    col: (props: unknown, children: unknown) => ({ kind: "col", props, children }),
+  },
+}));
+
+const { createPullRequests } = await import("../gui/pull-requests");
+
+interface MockNode {
+  readonly kind: string;
+  readonly props?: Record<string, unknown>;
+  readonly children?: readonly MockNode[];
+}
+
+function cardsOf(node: MockNode): MockNode[] {
+  return (node.children ?? []).filter((child) => child.kind === "frame");
+}
+
+async function flushMicrotasks(turns = 10) {
+  for (let index = 0; index < turns; index++) {
+    await Promise.resolve();
+  }
+}
 
 describe("open pull request helpers", () => {
   it("builds open pull request arguments and parses cards", () => {
@@ -114,5 +142,72 @@ describe("open pull request helpers", () => {
     expect(sameOpenPullRequests([first], [{ ...first, isCrossRepository: true }])).toBe(false);
     expect(sameOpenPullRequests([first], [second])).toBe(false);
     expect(sameOpenPullRequests([], [])).toBe(true);
+  });
+
+  it("keeps the pull request switch lock until the derived refresh resolves", async () => {
+    const checkouts: number[] = [];
+    let releaseRefresh: (() => void) | undefined;
+    const refreshCalls: string[] = [];
+    let refreshCount = 0;
+    const controller = createPullRequests({
+      run: async (_program, args) => {
+        if (args[0] === "pr" && args[1] === "checkout") {
+          checkouts.push(Number(args[2]));
+          return { ok: true, stdout: "" };
+        }
+        return {
+          ok: true,
+          stdout: JSON.stringify([
+            { number: 71, title: "First", headRefName: "feat/71-first" },
+            { number: 72, title: "Second", headRefName: "feat/72-second" },
+          ]),
+        };
+      },
+      Toast: { Show: vi.fn() },
+      notify: () => {},
+      isDisposed: () => false,
+      epochFor: () => 0,
+      branchFor: () => "main",
+      refreshDirectory: (directory) => {
+        refreshCalls.push(directory);
+        refreshCount++;
+        if (refreshCount === 1) {
+          return new Promise<void>((resolve) => {
+            releaseRefresh = resolve;
+          });
+        }
+        return Promise.resolve();
+      },
+      reloadDirectory: async () => {},
+    });
+
+    await controller.load("/repo", true);
+    const render = () => controller.renderSection("/repo", "main", null) as unknown as MockNode;
+    const initialCards = cardsOf(render());
+    expect(initialCards).toHaveLength(2);
+    const firstPress = initialCards[0]?.props?.onPress as (() => void) | undefined;
+    expect(firstPress).toBeDefined();
+    firstPress?.();
+    await flushMicrotasks();
+
+    expect(checkouts).toEqual([71]);
+    expect(refreshCalls).toEqual(["/repo"]);
+    expect(releaseRefresh).toBeDefined();
+    const lockedCards = cardsOf(render());
+    expect(lockedCards.every((card) => card.props?.disabled === true)).toBe(true);
+
+    const secondPress = lockedCards[1]?.props?.onPress as (() => void) | undefined;
+    secondPress?.();
+    await flushMicrotasks();
+    expect(checkouts).toEqual([71]);
+
+    releaseRefresh?.();
+    await flushMicrotasks();
+    const unlockedCards = cardsOf(render());
+    expect(unlockedCards.every((card) => card.props?.disabled === false)).toBe(true);
+    const retryPress = unlockedCards[1]?.props?.onPress as (() => void) | undefined;
+    retryPress?.();
+    await flushMicrotasks();
+    expect(checkouts).toEqual([71, 72]);
   });
 });
