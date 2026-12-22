@@ -32,9 +32,9 @@ session sidebar header (`session.panel.end`). Each click opens its URL with
 - An absent `links` option keeps the three defaults (Skills catalogue, OpenCode console,
   GitHub profile); an explicit empty array hides the buttons. Derive the default icon map
   from `DEFAULT_LINKS` via `linkIcon`; never duplicate default URLs in the GUI.
-- Use `System.OpenExternal` with the validated URL and show a generic actionable error
-  toast when opening fails; do not swallow failures and never include raw exception
-  messages in toasts. No process capability is needed.
+- Use `System.OpenExternal` with the validated URL, await the call and catch sync or
+  rejected promises with a generic actionable error toast; do not swallow failures and
+  never include raw exception messages in toasts. No process capability is needed.
 - Use semantic theme tokens and local SVG icons: `icons/book.svg`, `icons/opencode.svg`
   and `icons/person.svg` for the default links and `arrow-up-right` for other URLs. Never
   use icon fonts or hardcoded colors.
@@ -51,7 +51,8 @@ opencode plugin list
 ```
 
 `test/logic.test.ts` covers the defaults, URL validation, `inspectLinks` diagnostics,
-diagnostic summary, default icon lookup, the limits and error formatting. The rendered
+diagnostic summary, default icon lookup, the limits and error formatting. `test/gui.test.ts`
+covers the warning diagnostic toast and rejected `OpenExternal` error toast. The rendered
 buttons and the actual browser launch are manual checks with OpenCode Desktop.
 
 ## Change guidance
