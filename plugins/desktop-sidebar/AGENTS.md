@@ -40,8 +40,10 @@ without extra clicks.
   `… N pending`), merge/review status, change size and commits ahead/behind when a PR
   exists. Issue state must render as loading/unknown when not known, never as `open`;
   failed branch/PR queries must not render as `detached`/`None` when avoidable. A failed
-  branch query marks the Pull request, Issue, Merge, Checks and Commits rows `Unavailable`,
-  and a loading branch shows loading instead of `None` on the Issue row.
+  branch query marks the Pull request, Issue, Merge, Checks and Commits rows `Unavailable`;
+  a failed PR query with a known branch marks the Pull request, Merge, Checks and Commits
+  rows `Unavailable`, and a loading branch shows loading instead of `None` on the Issue
+  row.
 - Parse GitHub remotes with credentials stripped, SSH/git ports dropped, nested paths
   rejected, and `.git` matched case-insensitively; reject `.`/`..` segments in GitHub
   repository and PR URL parsing and `githubActionLinks`; validate `githubActionLinks` as
@@ -88,12 +90,14 @@ without extra clicks.
   whose branch is already current still refreshes its data; cross-repository (fork) cards
   always run `gh pr checkout`.
 - Keep skills state per session, reset by turn/user message (return unchanged when there
-  is no user message), seed from completed skill tool parts, persist the seeded state,
-  and respect `ignore`/`showOrchestrator`. Keep the latest turn's list visible after the
-  turn stops so the sidebar does not go blank while idle. Invalid `ignore` entries and a
-  non-boolean `showOrchestrator` must be reported with a Desktop toast via `inspectIgnore`
-  (listing the first three diagnostics plus a `(+N more)` count when there are more)
-  rather than dropped silently; Desktop-only options are outside server `/doctor`.
+  is no user message), seed from completed skill tool parts, keep the seeded state in the
+  in-memory per-session map for the plugin lifetime and re-seed it from messages after
+  reload, and respect `ignore`/`showOrchestrator`. Keep the latest turn's list visible
+  after the turn stops so the sidebar does not go blank while idle. Invalid `ignore` entries
+  and a non-boolean `showOrchestrator` must be reported with a Desktop warning toast via
+  `inspectIgnore` (listing the first three diagnostics plus a `(+N more)` count when there
+  are more) rather than dropped silently; Desktop-only options are outside server
+  `/doctor`.
 - Never log prompts, file content, URLs or credentials.
 
 ## Testing
