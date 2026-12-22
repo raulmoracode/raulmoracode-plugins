@@ -11,6 +11,8 @@ OpenCode plugin that records local skill usage and recent tool errors.
   time.
 - Stores events in `ctx.storage`; nothing is sent over the network.
 - Applies `retentionDays` and `maxEvents` when writing and when reporting.
+- Summarizes retained tool errors by tool in `/usage`, sorted by descending count and then
+  by tool name, before the recent error lines.
 - Registers `/usage` for a summary.
 
 It never records prompts, file content or credentials; URL credentials, bearer/Basic
