@@ -136,6 +136,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- `terminal` names the iTerm2 branch session variable `user.RAULMORACODE_BRANCH` so the
+  AppleScript getter/setter use a valid user-defined variable and branch-tagged sessions
+  work instead of throwing AppleScript errors.
 - `desktop-sidebar` shows only skills active in the current execution, clears the list
   when the session becomes idle or execution completes/fails/is interrupted, guards
   against re-seeding a stale turn after execution starts, and sweeps inactive session
