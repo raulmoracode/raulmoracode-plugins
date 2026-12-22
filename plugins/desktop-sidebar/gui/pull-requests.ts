@@ -198,11 +198,14 @@ export function createPullRequests({
                 truncate: true,
                 grow: 1,
               }),
-              ui.text(`#${item.number}`, {
-                size: 12,
-                color: "text-weak",
-                tabular: true,
-              }),
+              ui.row({ gap: 4, align: "center", shrink: false }, [
+                ui.icon("pull-request", { size: 12, color: "text-weak" }),
+                ui.text(`#${item.number}`, {
+                  size: 12,
+                  color: "text-weak",
+                  tabular: true,
+                }),
+              ]),
             ]),
           ],
         ),
