@@ -17,20 +17,20 @@ clicking cards.
   request and issue titles are bold in the primary text color and right-aligned in their
   rows; the Pull request and Issue rows keep their number/state beside the row label
   while the bold title truncates at the far right where the number used to sit. Open PR
-  and issue labels show just `#N` (drafts `#N (draft)`), while closed/loading/unknown
-  states keep their suffix. The branch name uses the same bold, right-aligned, truncated
-  style so it collapses with an ellipsis when the sidebar narrows. The Merge and Changes
-  rows appear above Branch. Issue
-  state shows `loading` or `unknown` until a state is known instead of assuming `open`,
-  and failed branch or pull request queries show `Unavailable` instead of `detached` or
-  `None`; a loading branch also shows loading on the Issue row. The `Branch`, `Pull request`, `Issue` and `Merge` rows show the local
-  `icons/branch.svg`, `icons/pull-request.svg`, `icons/issue.svg` and `icons/merge.svg`
-  icons beside their labels, the `Checks`, `Commits` and `Changes` rows show the local
-  `icons/check.svg`, `icons/commit.svg` and `icons/changes.svg` icons, and the `PR tags`
-  and `Issue tags` rows show the local `icons/tag.svg` icon. When the current branch has
-  a pull request or a linked
-  issue, an `Open pull request` or `Open issue` button opens it in the browser using the
-  local `icons/pull-request.svg` and `icons/issue.svg` icons; links are validated as GitHub
+  and issue labels show just `#N` (drafts `#N (draft)`), while closed states keep their
+  suffix. The branch name uses the same bold, right-aligned, truncated style so it
+  collapses with an ellipsis when the sidebar narrows. The Merge and Changes rows appear
+  above Branch. While the branch is loading, the Branch and Issue rows show `…`; once the
+  branch is known, issue state shows `#N (loading)` or `#N (unknown)` until a state is
+  known instead of assuming `open`, and failed branch or pull request queries show
+  `Unavailable` instead of `detached` or `None`. The `Branch`, `Pull request`, `Issue`
+  and `Merge` rows show the local `icons/branch.svg`, `icons/pull-request.svg`,
+  `icons/issue.svg` and `icons/merge.svg` icons beside their labels, the `Checks`,
+  `Commits` and `Changes` rows show the local `icons/check.svg`, `icons/commit.svg` and
+  `icons/changes.svg` icons, and the `PR tags` and `Issue tags` rows show the local
+  `icons/tag.svg` icon. When the current branch has a pull request or a linked issue, an
+  `Open pull request` or `Open issue` button opens it in the browser using the local
+  `icons/pull-request.svg` and `icons/issue.svg` icons; links are validated as GitHub
   `http`/`https` URLs without credentials before opening. Buttons are hidden when there
   is no active branch or the matching link does not exist. A merged pull request hides the
   whole GitHub section, including the branch row, leaving only the open pull request cards.

@@ -48,6 +48,7 @@ function mount(
   const toasts: ToastCall[] = [];
   let slot: GuiSlotOptions | undefined;
   const pressedUrls: string[] = [];
+  let disposeHandler: (() => void) | undefined;
   const ctx = {
     options,
     GetService: (name: string) => {
@@ -71,12 +72,27 @@ function mount(
     AddSlot: (value: GuiSlotOptions) => {
       slot = value;
     },
+    Disposing: {
+      Connect: (handler: () => void) => {
+        disposeHandler = handler;
+      },
+    },
   } as unknown as GuiWindowContext;
   if (!harness.setup) {
     throw new Error("gui setup was not registered");
   }
   harness.setup(ctx);
-  return { toasts, slot, pressedUrls };
+  return {
+    toasts,
+    slot,
+    pressedUrls,
+    dispose: () => {
+      if (!disposeHandler) {
+        throw new Error("Disposing handler was not registered");
+      }
+      disposeHandler();
+    },
+  };
 }
 
 function collectButtons(node: MockNode, buttons: MockNode[] = []): MockNode[] {
@@ -154,5 +170,65 @@ describe("links gui", () => {
         variant: "error",
       },
     ]);
+  });
+
+  it("does not show an error toast when OpenExternal rejects after disposal", async () => {
+    let rejectOpen: ((error: unknown) => void) | undefined;
+    const { toasts, slot, dispose } = mount(
+      {},
+      () =>
+        new Promise<void>((_, reject) => {
+          rejectOpen = reject;
+        }),
+    );
+    expect(slot).toBeDefined();
+    if (!slot) {
+      throw new Error("links slot was not registered");
+    }
+    const buttons = renderButtons(slot);
+    const onPress = buttons[0]?.props?.onPress;
+    expect(typeof onPress).toBe("function");
+    (onPress as () => void)();
+
+    dispose();
+    rejectOpen?.(new Error("raw failure /secret"));
+    await flushMicrotasks();
+
+    expect(toasts).toEqual([]);
+  });
+
+  it("shows the error toast when OpenExternal throws synchronously", async () => {
+    const error = new Error("raw failure /secret");
+    const { toasts, slot } = mount({}, () => {
+      throw error;
+    });
+    expect(slot).toBeDefined();
+    if (!slot) {
+      throw new Error("links slot was not registered");
+    }
+    const buttons = renderButtons(slot);
+    const onPress = buttons[0]?.props?.onPress;
+    expect(typeof onPress).toBe("function");
+    (onPress as () => void)();
+    await flushMicrotasks();
+
+    expect(toasts).toEqual([
+      {
+        title: "Links",
+        description: formatError(error),
+        variant: "error",
+      },
+    ]);
+  });
+
+  it("renders no buttons when links is an explicit empty array", () => {
+    const { toasts, slot } = mount({ links: [] }, () => {});
+    expect(slot).toBeDefined();
+    if (!slot) {
+      throw new Error("links slot was not registered");
+    }
+
+    expect(renderButtons(slot)).toEqual([]);
+    expect(toasts).toEqual([]);
   });
 });

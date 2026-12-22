@@ -48,12 +48,12 @@ without extra clicks.
   (size 11, weight bold, color text-base, grow, shrink, minW 0, truncate, textAlign end)
   so it collapses with an ellipsis when the sidebar narrows; show checks (`✓ N/N`, `× N failing`,
   `… N pending`), merge/review status, change size and commits ahead/behind when a PR
-  exists. Issue state must render as loading/unknown when not known, never as `open`;
-  failed branch/PR queries must not render as `detached`/`None` when avoidable. A failed
-  branch query marks the Pull request, Issue, Merge, Checks and Commits rows `Unavailable`;
-  a failed PR query with a known branch marks the Pull request, Merge, Checks and Commits
-  rows `Unavailable`, and a loading branch shows loading instead of `None` on the Issue
-  row.
+  exists. While the branch is loading, show `…` on both the Branch and Issue rows; once
+  the branch is known, issue state must render `#N (loading)` or `#N (unknown)` when not
+  known, never as `open`. Failed branch/PR queries must not render as `detached`/`None`
+  when avoidable. A failed branch query marks the Pull request, Issue, Merge, Checks and
+  Commits rows `Unavailable`; a failed PR query with a known branch marks the Pull
+  request, Merge, Checks and Commits rows `Unavailable`.
 - Parse GitHub remotes with credentials stripped, SSH/git ports dropped, nested paths
   rejected, and `.git` matched case-insensitively; reject `.`/`..` segments in GitHub
   repository and PR URL parsing and `githubActionLinks`; validate `githubActionLinks` as

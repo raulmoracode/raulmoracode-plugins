@@ -76,6 +76,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- Documentation now matches the current release metadata check, the six GUI plugins that
+  vendor `src/desktop.ts`, per-session/per-directory busy guards, VS Code fallback
+  behavior and `desktop-sidebar` loading states.
 - `desktop-sidebar` GitHub section renders the Merge and Changes rows above Branch.
 - `desktop-sidebar` GitHub Pull request and Issue rows keep their number/state beside the
   row label and right-align the bold title at the far right where the number used to sit.
@@ -102,7 +105,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `usage` redacts underscore-prefixed token/secret keys and Basic/Bearer authorization
   values in recorded tool errors.
 - The `desktop-sidebar` GitHub details show pull request and issue titles in bold with
-  the primary text color and the full branch name wrapped within its row.
+  the primary text color, and the branch name bold, right-aligned and truncated with an
+  ellipsis when the sidebar narrows.
 - The `links` Skills catalogue button uses the provided local `icons/book.svg` icon.
 - The `links` GitHub profile button uses the provided local `icons/person.svg` profile icon.
 - Session-store reads no longer create entries or refresh idle expiry; pending skill
@@ -132,7 +136,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Removed
 
 - The terminal-sidebar plugins (`context`, `tokens`, `skills`, `branch`) and
-  terminal-sidebar entrypoints were removed; all plugins now target OpenCode Desktop only.
+  terminal-sidebar entrypoints were removed; all remaining Desktop GUI plugins target
+  OpenCode Desktop only.
 
 ### Fixed
 
@@ -147,6 +152,25 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   cold-load cache assignment.
 - `specs/SkillGate.cfg` includes four support skills so the bounded model covers exceeding
   the support budget.
+- `git` command classification no longer treats `--help`/`--version` option values as
+  help, recognizes `gh api --method GET`/`-X GET` as read-only, handles absolute-path and
+  `env -S`/`--split-string` wrapper prefixes, treats scoped/file `git config` reads,
+  branch listing queries, and dry-run `git clean` correctly.
+- `desktop-sidebar` blocks stale skill seeding when `session.execution.started` is the
+  first event for a session, treats branch output with missing or non-string `stdout` as
+  an unavailable query instead of crashing, rejects JSON arrays when parsing issue info so
+  cached issue details survive malformed output, and drains queued keyed tasks after the
+  active task rejects.
+- `usage` removes the unused `TokenUsage` export and redundant session token total
+  override.
+- `issues` and `pull-requests` reject malformed repository URLs (unsupported schemes,
+  credentials, queries, fragments, whitespace, traversal and missing owner/repo) before
+  opening their pages, and `parseRemoteUrl` rejects unsupported URL schemes such as
+  `file:` and `ftp:`.
+- `terminal` names the iTerm2 branch session variable `user.RAULMORACODE_BRANCH` so the
+  AppleScript getter/setter use a valid user-defined variable and branch-tagged sessions
+  work instead of throwing AppleScript errors.
+- `links` suppresses `OpenExternal` error toasts after the Desktop plugin is disposed.
 - `desktop-sidebar` shows only skills active in the current execution, clears the list
   when the session becomes idle or execution completes/fails/is interrupted, guards
   against re-seeding a stale turn after execution starts, and sweeps inactive session
@@ -219,7 +243,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Composition parsing now rejects malformed syntax/values and ignores YAML outside
   `## Composition`; catalog reads deduplicate, validate responses and fail open.
 - The `vscode` Desktop button falls back to `open -a "Visual Studio Code"` when the `code`
-  CLI rejects or fails, and tolerates missing process output fields instead of throwing.
+  CLI returns a non-ok result, reports a rejected `Process.RunAsync` call as an error
+  toast instead of falling back, and tolerates missing process output fields instead of
+  throwing.
 - The `desktop-sidebar` plugin retries missing branch/repository data, queues refreshes
   instead of dropping them, ignores stale refresh results, releases loaders and
   subscriptions on errors or disposal, and keeps the pull-request switch lock through the

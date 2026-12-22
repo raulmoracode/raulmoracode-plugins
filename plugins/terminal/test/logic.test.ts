@@ -40,7 +40,8 @@ describe("terminal helpers", () => {
   it("builds the iTerm2 AppleScript arguments with quoted paths and branch matching", () => {
     const args = iTermLaunchArgs("/Users/raul/my project");
     expect(args).toEqual(["-e", ITERM_SCRIPT, "/Users/raul/my project"]);
-    expect(ITERM_BRANCH_VARIABLE).toBe("RAULMORACODE_BRANCH");
+    expect(ITERM_BRANCH_VARIABLE).toBe("user.RAULMORACODE_BRANCH");
+    expect(ITERM_BRANCH_VARIABLE.startsWith("user.")).toBe(true);
     expect(ITERM_SCRIPT).toContain("quoted form of targetPath");
     expect(ITERM_SCRIPT).toContain('tell application "iTerm"');
     expect(ITERM_SCRIPT).toContain('variable named "path"');

@@ -58,5 +58,7 @@ registry and diagnostics registry) on `globalThis` under a `Symbol.for` key so e
 bundle in the same process shares one registry and one session store. Do not add a
 module-local state copy back for shared data. Do not add it as a runtime dependency of a
 published plugin.
-Server plugins should use these helpers instead of copying them; Desktop GUI
-packages cannot import the core and keep their pure helpers in `src/logic.ts`.
+Server plugins should use these helpers instead of copying them; Desktop GUI packages
+cannot import the core, so plugin-specific pure helpers live in `src/logic.ts` while
+shared GUI helpers are vendored into `src/desktop.ts` from
+`packages/gui-shared/src/desktop.ts`.
