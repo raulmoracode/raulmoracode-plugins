@@ -28,6 +28,7 @@ copying shared tooling into every project that uses it.
 │   ├── check-manifests.mjs        # plugin manifest and config consistency check
 │   ├── check-release.mjs          # release metadata, tag and published version guard
 │   └── sync-gui-shared.mjs        # syncs canonical GUI helpers into self-contained plugins
+├── specs/                         # formal TLA+ models and TLC configuration
 ├── package.json                   # workspace scripts and shared dev tooling
 ├── pnpm-workspace.yaml            # workspace globs, catalog and release-age policy
 ├── tsconfig.base.json             # shared TypeScript compiler options
@@ -97,7 +98,8 @@ runtime is not Node). Seven packages export `"./gui-experimental"`: `terminal`, 
 `links`, `pull-requests`, `issues`, `repository` and `desktop-sidebar`. Pure logic lives in
 `src/logic.ts` (unit tested in `test/logic.test.ts`); `desktop-sidebar` splits its helpers
 into section modules under `src/` re-exported through `src/logic.ts` and tested per
-section. Six GUI packages import a generated `src/desktop.ts` copy of
+section. Six GUI packages (`terminal`, `vscode`, `pull-requests`, `issues`, `repository`
+and `desktop-sidebar`) import a generated `src/desktop.ts` copy of
 `packages/gui-shared/src/desktop.ts` for shared pure helpers such as remote parsing and
 the timeout budget; `pnpm sync:gui-shared` generates the copies and `pnpm check:gui` fails
 when one is out of date. Keeping committed copies inside each plugin folder preserves the
@@ -227,11 +229,10 @@ AppleScript via `osascript`, falling back to macOS Terminal with `open -a Termin
 <path>` when the iTerm2 command returns non-ok, through `Process.RunAsync` with a
 10-second total timeout budget shared across both launch attempts; non-git or detached
 folders keep folder-only matching, and untagged sessions do not match a known branch. It
-shows a generic error toast when the folder is missing or both
-launches fail. It declares the `process` capability and holds a per-session busy guard
-while launching. Target path resolution, launch arguments and fallback ordering, button
-labels and error formatting are pure functions in `src/logic.ts`, unit tested in
-`test/logic.test.ts`.
+shows a generic error toast when the folder is missing or both launches fail. It declares
+the `process` capability and holds a per-session, per-directory busy guard while launching.
+Target path resolution, launch arguments and fallback ordering, button labels and error
+formatting are pure functions in `src/logic.ts`, unit tested in `test/logic.test.ts`.
 
 ## vscode
 
@@ -239,10 +240,11 @@ labels and error formatting are pure functions in `src/logic.ts`, unit tested in
 (`icons/vscode.svg`) to the Desktop session sidebar header (`session.panel.end`), so one
 click opens the session folder in Visual Studio Code on macOS. It prefers the `code` CLI
 through `Process.RunAsync` and falls back to `open -a "Visual Studio Code" <path>` when
-the CLI is missing, rejects or fails; it shows an error toast when the folder cannot be
-resolved or both launches fail. It declares the `process` capability. Target path
-resolution and error formatting are pure functions in `src/logic.ts`, unit tested in
-`test/logic.test.ts`.
+the CLI is missing or returns a non-ok result; a rejected `Process.RunAsync` call is
+reported as an error toast instead of trying the fallback. It shows an error toast when
+the folder cannot be resolved or both launches fail. It declares the `process` capability.
+Target path resolution and error formatting are pure functions in `src/logic.ts`, unit
+tested in `test/logic.test.ts`.
 
 ## links
 
@@ -301,8 +303,8 @@ and GUI code.
   `packages/core` declares the same shape because it imports SDK types. Desktop GUI-only
   packages rely on the Desktop runtime and declare no SDK dependency.
 - `packages/gui-shared` is a private canonical source for pure Desktop GUI helpers that
-  copies into self-contained plugin folders cannot import from a shared package at
-  runtime. `scripts/sync-gui-shared.mjs` writes the generated `src/desktop.ts` copies and
+  self-contained plugin folders cannot import from a shared package at runtime.
+  `scripts/sync-gui-shared.mjs` writes the generated `src/desktop.ts` copies and
   `pnpm check:gui` rejects drift.
 - The root package stays private. Plugin packages are versioned and published
   independently, and every published plugin declares `repository` metadata (`type`, the

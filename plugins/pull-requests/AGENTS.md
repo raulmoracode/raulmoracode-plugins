@@ -44,6 +44,7 @@ folder and opens the project's pull requests page.
 ```sh
 pnpm --filter @raulmoracode/opencode-pull-requests typecheck
 pnpm test
+pnpm check:gui
 pnpm build
 opencode plugin list
 ```

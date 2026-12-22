@@ -13,7 +13,8 @@ on macOS.
 - Desktop GUI: `plugin.toml` -> `gui/init.ts`, contract `1.22`, capability `process`,
   `os = ["macos"]`.
 - Package entrypoint: `plugin.toml` (`./gui-experimental`)
-- Pure helpers: `src/logic.ts`, tested in `test/logic.test.ts`.
+- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts`, tested in
+  `test/logic.test.ts`.
 
 ## Invariants
 
@@ -38,8 +39,8 @@ on macOS.
   missing output fields must not throw.
 - Map failures to a short generic actionable user message (`formatError`); never include
   raw exception messages or stderr text in toasts.
-- Keep a per-session busy guard so a double click cannot start two launches; disable the
-  button while launching and always release the guard in `finally`.
+- Keep a per-session, per-directory busy guard so a double click cannot start two
+  launches; disable the button while launching and always release the guard in `finally`.
 - Track disposal through `ctx.Disposing.Connect`: after disposal, do not fire the change
   signal or show toasts, but still release the busy guard in `finally`.
 - Keep the scope to macOS and Visual Studio Code. No Zed, Cursor, Linux or WSL paths.
