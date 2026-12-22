@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,8 @@ import {
 const scriptPath = join(dirname(fileURLToPath(import.meta.url)), "check-manifests.mjs");
 const repoRoot = resolve(dirname(scriptPath), "..");
 
+const LICENSE_TEXT = "MIT License\n\nCopyright (c) 2026 example\n";
+
 async function writeServerPlugin(root, name) {
   const dir = join(root, "plugins", name);
   await mkdir(join(dir, "src"), { recursive: true });
@@ -27,10 +29,11 @@ async function writeServerPlugin(root, name) {
       license: "MIT",
       type: "module",
       exports: { ".": "./dist/index.js" },
-      files: ["dist"],
+      files: ["dist", "LICENSE"],
       scripts: { typecheck: "tsc --project tsconfig.json" },
     }),
   );
+  await writeFile(join(dir, "LICENSE"), LICENSE_TEXT);
   await writeFile(join(dir, "src", "index.ts"), "export default {};\n");
 }
 
@@ -44,6 +47,7 @@ async function writeConfig(root, names) {
 
 async function createWorkspace(root, options = {}) {
   const names = options.names ?? ["require", "policy", "path", "doctor"];
+  await writeFile(join(root, "LICENSE"), LICENSE_TEXT);
   for (const name of names) {
     await writeServerPlugin(root, name);
   }
@@ -355,6 +359,38 @@ describe("check-manifests CLI", () => {
     const doctorOrder = runManifestScript(tempDir);
     expect(doctorOrder.status).toBe(1);
     expect(doctorOrder.stderr).toContain('"doctor" must be listed after "policy" and "path"');
+  });
+
+  it("requires every plugin to ship a root-matching LICENSE", async () => {
+    await createWorkspace(tempDir);
+
+    await rm(join(tempDir, "plugins", "policy", "LICENSE"));
+    const missing = runManifestScript(tempDir);
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain("plugins/policy: missing LICENSE file");
+
+    await writeFile(join(tempDir, "plugins", "policy", "LICENSE"), LICENSE_TEXT);
+    const manifestPath = join(tempDir, "plugins", "policy", "package.json");
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    manifest.files = ["dist"];
+    await writeFile(manifestPath, JSON.stringify(manifest));
+    const uncovered = runManifestScript(tempDir);
+    expect(uncovered.status).toBe(1);
+    expect(uncovered.stderr).toContain(
+      'plugins/policy: package.json "files" must include "LICENSE"',
+    );
+
+    manifest.files = ["dist", "LICENSE"];
+    await writeFile(manifestPath, JSON.stringify(manifest));
+    await writeFile(join(tempDir, "plugins", "policy", "LICENSE"), "different license\n");
+    const mismatched = runManifestScript(tempDir);
+    expect(mismatched.status).toBe(1);
+    expect(mismatched.stderr).toContain(
+      "plugins/policy: LICENSE content must match the repository root LICENSE",
+    );
+
+    await writeFile(join(tempDir, "plugins", "policy", "LICENSE"), LICENSE_TEXT);
+    expect(runManifestScript(tempDir).status).toBe(0);
   });
 
   it("fails with useful errors when a package manifest is invalid", async () => {

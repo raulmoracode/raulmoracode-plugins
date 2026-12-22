@@ -17,7 +17,8 @@
     "gui",
     "icons",
     "src",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "typecheck": "tsc --project tsconfig.json"
