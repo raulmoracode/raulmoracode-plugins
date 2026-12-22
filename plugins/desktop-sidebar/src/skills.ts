@@ -41,6 +41,52 @@ export function parseActivation(
   return { sessionID: data.sessionID, skill };
 }
 
+export type SessionActivity = "active" | "inactive";
+
+export interface SessionStatusEvent {
+  readonly sessionID: string;
+  readonly activity: SessionActivity;
+  readonly executionStarted: boolean;
+}
+
+export function parseSessionStatus(
+  eventName: string,
+  data: unknown,
+): SessionStatusEvent | undefined {
+  if (!isRecord(data)) {
+    return undefined;
+  }
+  const sessionID = readString(data.sessionID);
+  if (!sessionID) {
+    return undefined;
+  }
+  switch (eventName) {
+    case "session.status": {
+      if (!isRecord(data.status)) {
+        return undefined;
+      }
+      const type = readString(data.status.type);
+      if (type === "idle") {
+        return { sessionID, activity: "inactive", executionStarted: false };
+      }
+      if (type === "busy" || type === "retry") {
+        return { sessionID, activity: "active", executionStarted: false };
+      }
+      return undefined;
+    }
+    case "session.idle":
+      return { sessionID, activity: "inactive", executionStarted: false };
+    case "session.execution.started":
+      return { sessionID, activity: "active", executionStarted: true };
+    case "session.execution.succeeded":
+    case "session.execution.failed":
+    case "session.execution.interrupted":
+      return { sessionID, activity: "inactive", executionStarted: false };
+    default:
+      return undefined;
+  }
+}
+
 export function addSkill(state: SkillsState, value: unknown): SkillsState {
   const skill = parseSkill(value);
   if (!skill) {

@@ -124,6 +124,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- `desktop-sidebar` shows only skills active in the current execution, clears the list
+  when the session becomes idle or execution completes/fails/is interrupted, guards
+  against re-seeding a stale turn after execution starts, and sweeps inactive session
+  state every 10 seconds.
 - `policy` registers only normalized effective options instead of leaking an invalid raw
   `maxDepth`; `require` and `usage` hooks tolerate malformed events, and `require`
   recovers from synchronous catalog failures without poisoning its cached load.

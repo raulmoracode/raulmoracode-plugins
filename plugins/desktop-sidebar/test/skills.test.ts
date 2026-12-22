@@ -6,6 +6,7 @@ import {
   inspectIgnore,
   inspectShowOrchestrator,
   parseActivation,
+  parseSessionStatus,
   parseSkill,
   seedFromMessages,
   visibleSkills,
@@ -82,6 +83,54 @@ describe("skills helpers", () => {
     });
     expect(parseActivation({ sessionID: 1, name: "Alpha" })).toBeUndefined();
     expect(parseActivation({ sessionID: "s1" })).toBeUndefined();
+  });
+
+  it("parses session lifecycle status events", () => {
+    expect(
+      parseSessionStatus("session.status", { sessionID: "s1", status: { type: "busy" } }),
+    ).toEqual({ sessionID: "s1", activity: "active", executionStarted: false });
+    expect(
+      parseSessionStatus("session.status", { sessionID: "s1", status: { type: "retry" } }),
+    ).toEqual({ sessionID: "s1", activity: "active", executionStarted: false });
+    expect(
+      parseSessionStatus("session.status", { sessionID: "s1", status: { type: "idle" } }),
+    ).toEqual({ sessionID: "s1", activity: "inactive", executionStarted: false });
+    expect(parseSessionStatus("session.idle", { sessionID: "s1" })).toEqual({
+      sessionID: "s1",
+      activity: "inactive",
+      executionStarted: false,
+    });
+    expect(parseSessionStatus("session.execution.started", { sessionID: "s1" })).toEqual({
+      sessionID: "s1",
+      activity: "active",
+      executionStarted: true,
+    });
+    for (const name of [
+      "session.execution.succeeded",
+      "session.execution.failed",
+      "session.execution.interrupted",
+    ]) {
+      expect(parseSessionStatus(name, { sessionID: "s1" })).toEqual({
+        sessionID: "s1",
+        activity: "inactive",
+        executionStarted: false,
+      });
+    }
+    expect(parseSessionStatus("session.status", undefined)).toBeUndefined();
+    expect(parseSessionStatus("session.status", null)).toBeUndefined();
+    expect(parseSessionStatus("session.status", "busy")).toBeUndefined();
+    expect(
+      parseSessionStatus("session.status", { sessionID: 1, status: { type: "busy" } }),
+    ).toBeUndefined();
+    expect(parseSessionStatus("session.status", { sessionID: "s1" })).toBeUndefined();
+    expect(
+      parseSessionStatus("session.status", { sessionID: "s1", status: { type: "unknown" } }),
+    ).toBeUndefined();
+    expect(
+      parseSessionStatus("session.status", { sessionID: "s1", status: "busy" }),
+    ).toBeUndefined();
+    expect(parseSessionStatus("session.idle", {})).toBeUndefined();
+    expect(parseSessionStatus("session.unknown", { sessionID: "s1" })).toBeUndefined();
   });
 
   it("reports discarded ignore option entries", () => {

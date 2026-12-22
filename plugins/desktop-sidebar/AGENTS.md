@@ -97,11 +97,17 @@ without extra clicks.
   absent. Clicking a same-repository card
   whose branch is already current still refreshes its data; cross-repository (fork) cards
   always run `gh pr checkout`.
-- Keep skills state per session, reset by turn/user message (return unchanged when there
-  is no user message), seed from completed skill tool parts, keep the seeded state in the
-  in-memory per-session map for the plugin lifetime and re-seed it from messages after
-  reload, and respect `ignore`/`showOrchestrator`. Keep the latest turn's list visible
-  after the turn stops so the sidebar does not go blank while idle. Invalid `ignore` entries
+- Show only skills in use during the currently active execution, kept per session: treat
+  `session.status` (`busy`/`retry`) and `session.execution.started` as active, and
+  `session.status` (`idle`), `session.idle`, `session.execution.succeeded`,
+  `session.execution.failed` and `session.execution.interrupted` as inactive, clearing the
+  visible list and inactive state. On execution start clear the previous turn's state and
+  block message seeding while the rendered `messagesVersion` stays unchanged so a stale
+  message page cannot restore the previous turn; seed from messages and skill events
+  while active (return unchanged when there is no user message) and respect
+  `ignore`/`showOrchestrator`. Run a 10-second sweep to prune inactive session state and
+  notify when it removes data; cancel the sweep timer on `ctx.Disposing`. Invalid
+  `ignore` entries
   and a non-boolean `showOrchestrator` must be reported with a Desktop warning toast via
   `inspectIgnore` (listing the first three diagnostics plus a `(+N more)` count when there
   are more) rather than dropped silently; Desktop-only options are outside server

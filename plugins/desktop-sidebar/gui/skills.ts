@@ -1,10 +1,11 @@
 import ui from "@opencode/ui";
-import type { SkillsState } from "../src/logic.ts";
+import type { SkillRef, SkillsState } from "../src/logic.ts";
 import {
   addSkill,
   emptyState,
   isRecord,
   parseActivation,
+  parseSessionStatus,
   seedFromMessages,
   visibleSkills,
 } from "../src/logic.ts";
@@ -22,58 +23,176 @@ interface SkillsDeps {
   readonly ignore: readonly string[];
 }
 
-export function createSkills({ Server, subscribe, isDisposed, notify, ignore }: SkillsDeps) {
-  const skillStates = new Map<string, SkillsState>();
+const SESSION_EVENTS = [
+  "session.status",
+  "session.idle",
+  "session.execution.started",
+  "session.execution.succeeded",
+  "session.execution.failed",
+  "session.execution.interrupted",
+] as const;
 
-  function updateSkillSession(sessionId: string, reduce: (state: SkillsState) => SkillsState) {
-    const before = skillStates.get(sessionId) ?? emptyState();
-    const next = reduce(before);
-    if (next !== before) {
-      skillStates.set(sessionId, next);
+interface SessionRecord {
+  readonly active: boolean;
+  readonly skills: SkillsState;
+  readonly blockedVersion: number | null;
+  readonly lastRenderedVersion: number | null;
+}
+
+export function createSkills({ Server, subscribe, isDisposed, notify, ignore }: SkillsDeps) {
+  const records = new Map<string, SessionRecord>();
+
+  function activate(sessionId: string, executionStarted: boolean) {
+    const existing = records.get(sessionId);
+    if (!existing) {
+      records.set(sessionId, {
+        active: true,
+        skills: emptyState(),
+        blockedVersion: null,
+        lastRenderedVersion: null,
+      });
+      notify();
+      return;
+    }
+    if (existing.active && !executionStarted) {
+      return;
+    }
+    const blockedVersion = existing.lastRenderedVersion;
+    const changed =
+      !existing.active ||
+      existing.skills.skills.length > 0 ||
+      existing.skills.turnID !== undefined ||
+      existing.blockedVersion !== blockedVersion;
+    records.set(sessionId, {
+      active: true,
+      skills: emptyState(),
+      blockedVersion,
+      lastRenderedVersion: existing.lastRenderedVersion,
+    });
+    if (changed) {
       notify();
     }
   }
 
-  subscribe(Server.OnEvent("session.skill.activated", { allServers: true }), (event) => {
+  function deactivate(sessionId: string) {
+    const existing = records.get(sessionId);
+    if (!existing) {
+      return;
+    }
+    const changed =
+      existing.active ||
+      existing.skills.skills.length > 0 ||
+      existing.skills.turnID !== undefined ||
+      existing.blockedVersion !== null;
+    if (!changed) {
+      return;
+    }
+    records.set(sessionId, {
+      ...existing,
+      active: false,
+      skills: emptyState(),
+      blockedVersion: null,
+    });
+    notify();
+  }
+
+  for (const eventName of SESSION_EVENTS) {
+    subscribe(Server.OnEvent(eventName, { allServers: true }), (event: unknown) => {
+      if (isDisposed()) {
+        return;
+      }
+      const data = isRecord(event) ? event.data : undefined;
+      const status = parseSessionStatus(eventName, data);
+      if (!status) {
+        return;
+      }
+      if (status.activity === "active") {
+        activate(status.sessionID, status.executionStarted);
+      } else {
+        deactivate(status.sessionID);
+      }
+    });
+  }
+
+  subscribe(Server.OnEvent("session.skill.activated", { allServers: true }), (event: unknown) => {
     if (isDisposed()) {
       return;
     }
-    const activation = parseActivation(event.data);
+    const data = isRecord(event) ? event.data : undefined;
+    const activation = parseActivation(data);
     if (!activation) {
       return;
     }
-    updateSkillSession(activation.sessionID, (state) => addSkill(state, activation.skill));
-  });
-
-  subscribe(Server.OnEvent("session.execution.started", { allServers: true }), (event) => {
-    if (isDisposed()) {
+    const existing = records.get(activation.sessionID);
+    if (!existing?.active) {
       return;
     }
-    const data = event.data;
-    if (!isRecord(data) || typeof data.sessionID !== "string") {
-      return;
-    }
-    if (skillStates.delete(data.sessionID)) {
+    const next = addSkill(existing.skills, activation.skill);
+    if (next !== existing.skills) {
+      records.set(activation.sessionID, { ...existing, skills: next });
       notify();
     }
   });
 
-  function renderSection(sessionId: string, rawMessages: readonly unknown[]) {
-    const rawSkills = [...rawMessages].reverse();
-    const currentSkills = skillStates.get(sessionId) ?? emptyState();
-    const seeded = seedFromMessages(currentSkills, rawSkills);
-    if (seeded !== currentSkills) {
-      skillStates.set(sessionId, seeded);
+  function renderSection(
+    sessionId: string,
+    rawMessages: readonly unknown[],
+    messagesVersion: number,
+  ) {
+    const existing = records.get(sessionId);
+    let record = existing;
+    let activeSkills: readonly SkillRef[] = [];
+
+    if (record) {
+      if (record.lastRenderedVersion !== messagesVersion) {
+        record = { ...record, lastRenderedVersion: messagesVersion };
+      }
+      if (record.active) {
+        if (record.blockedVersion === messagesVersion) {
+          activeSkills = visibleSkills(record.skills, ignore);
+        } else {
+          if (record.blockedVersion !== null) {
+            record = { ...record, blockedVersion: null };
+          }
+          const rawSkills = [...rawMessages].reverse();
+          const seeded = seedFromMessages(record.skills, rawSkills);
+          if (seeded !== record.skills) {
+            record = { ...record, skills: seeded };
+          }
+          activeSkills = visibleSkills(seeded, ignore);
+        }
+      }
+      if (record !== existing) {
+        records.set(sessionId, record);
+      }
     }
-    const activeSkills = visibleSkills(seeded, ignore);
 
     return ui.col({ w: "full", gap: 6 }, [
       ui.text("Skills", { size: 13, weight: "semibold" }),
       ...(activeSkills.length > 0
         ? activeSkills.map((skill) => ui.text(skill.name, { size: 12, color: "text-weak" }))
-        : [ui.text("No skills active in this turn.", { size: 12, color: "text-weak" })]),
+        : [
+            ui.text(record?.active ? "No skills active in this turn." : "No skills in use.", {
+              size: 12,
+              color: "text-weak",
+            }),
+          ]),
     ]);
   }
 
-  return { renderSection };
+  function sweep(): boolean {
+    if (isDisposed()) {
+      return false;
+    }
+    let removed = false;
+    for (const [sessionId, record] of [...records.entries()]) {
+      if (!record.active) {
+        records.delete(sessionId);
+        removed = true;
+      }
+    }
+    return removed;
+  }
+
+  return { renderSection, sweep };
 }
