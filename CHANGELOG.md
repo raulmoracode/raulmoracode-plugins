@@ -9,6 +9,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- `CONTRIBUTING.md` now documents the complete release preflight, dry-run and pilot
+  sequence, clean-install verification, release record, and a fix-forward rollback
+  procedure with `npm deprecate` and token-rotation steps.
 - The root README now documents installing published plugins from npm, the required
   skills catalog, Desktop plugin requirements and limits, and plugin package names; plugin
   READMEs link to that canonical installation guide and show npm package entries.
