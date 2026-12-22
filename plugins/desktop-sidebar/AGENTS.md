@@ -25,8 +25,9 @@ without extra clicks.
 - Keep GUI code free of Node built-ins and `Intl`; pure helpers live in `src/` split by
   section (`shared.ts`, `usage.ts`, `skills.ts`, `github.ts`, `pull-requests.ts`), with
   `src/logic.ts` as the barrel re-exporting them, and are unit tested under `test/`.
-  `src/desktop.ts` is a generated shared helper synced from `packages/gui-shared/src/desktop.ts`;
-  do not edit it by hand.
+  `src/desktop.ts` and `src/desktop/*.ts` are generated shared helpers synced from
+  `packages/gui-shared/src/desktop.ts` and `packages/gui-shared/src/desktop/*.ts`; do not
+  edit them by hand.
 - Keep only `process` as a capability; links use `System.OpenExternal`, not a browser
   launcher command. Keep the GitHub `Branch`, `Pull request`, `Issue`, `Merge`, `Checks`,
   `Commits`, `Changes`, `PR tags` and `Issue tags` row labels on the local

@@ -65,8 +65,9 @@ local `icons/book.svg`, `icons/opencode.svg` and `icons/person.svg` marks; other
 use `arrow-up-right`. The GUI code avoids Node built-ins and `Intl` and stays self-contained
 in the plugin folder. URL validation, `options.links` inspection, diagnostic summary,
 default icon lookup and error formatting are pure functions in `src/logic.ts`, unit
-tested in `test/logic.test.ts`. The generated `src/desktop.ts` copy of
-`packages/gui-shared/src/desktop.ts` provides the shared `openExternalSafely` helper used
+tested in `test/logic.test.ts`. The generated `src/desktop.ts` barrel and
+`src/desktop/*.ts` modules copied from `packages/gui-shared/src/desktop.ts` and
+`packages/gui-shared/src/desktop/*.ts` provide the shared `openExternalSafely` helper used
 to open links and suppress disposal-time error toasts.
 
 ## Install
@@ -87,5 +88,5 @@ The published package is `@raulmoracode/opencode-links`.
 - Plugin ID: `raulmoracode-links`
 - Desktop entrypoint: `plugin.toml` -> `gui/init.ts` (`./gui-experimental`)
 - Capabilities: none
-- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts`, tested in
-  `test/logic.test.ts`
+- Pure helpers: `src/logic.ts` and the generated `src/desktop.ts` barrel plus
+  `src/desktop/*.ts` modules, tested in `test/logic.test.ts`

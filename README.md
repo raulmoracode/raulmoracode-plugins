@@ -34,6 +34,7 @@ A pnpm workspace of OpenCode plugins.
 │   ├── check-gui.mjs              # esbuild check for Desktop GUI entries
 │   ├── check-manifests.mjs        # plugin manifest and config consistency check
 │   ├── check-release.mjs          # release metadata, tag and published version guard
+│   ├── check-tla.mjs              # pinned TLC model check for specs/SkillGate.tla
 │   └── sync-gui-shared.mjs        # syncs canonical GUI helpers into GUI plugins
 ├── specs/                         # formal TLA+ models and TLC configuration
 ├── package.json                   # workspace scripts and shared tooling
@@ -133,11 +134,14 @@ pnpm check
 
 `pnpm check` runs Biome, the workspace type check, the tests, the Desktop GUI bundle
 check (including the generated shared-helper sync check), the plugin manifest check, the
-release metadata check and the plugin build. `pnpm check:desktop` is a separate native
-macOS smoke check, not part of `pnpm check` or Linux CI, that loads every Desktop GUI
-plugin through the installed OpenCode Desktop app and validates its plugin index. Run
-`pnpm build` alone after changing a server plugin source file, then reload OpenCode. Edit
-shared Desktop GUI helpers in `packages/gui-shared/src/desktop.ts` and run
+release metadata check and the plugin build. `pnpm check:tla` runs TLC on
+`specs/SkillGate.tla` using the pinned TLA+ tools v1.8.0 jar downloaded and
+checksum-verified into `node_modules/.cache`; it requires Java 21+ (or `JAVA_BIN`) and is
+not part of `pnpm check`, but CI runs it as a separate step. `pnpm check:desktop` is a
+separate native macOS smoke check, not part of `pnpm check` or Linux CI, that loads every
+Desktop GUI plugin through the installed OpenCode Desktop app and validates its plugin
+index. Run `pnpm build` alone after changing a server plugin source file, then reload
+OpenCode. Edit shared Desktop GUI helpers in `packages/gui-shared/src/desktop.ts` and run
 `pnpm sync:gui-shared`.
 
 OpenCode reloads project config and local files when watched files change. Use

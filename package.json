@@ -15,6 +15,7 @@
     "check:manifests": "node scripts/check-manifests.mjs",
     "check:desktop": "node scripts/check-desktop.mjs",
     "check:release": "node scripts/check-release.mjs",
+    "check:tla": "node scripts/check-tla.mjs",
     "typecheck": "pnpm --recursive typecheck",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",

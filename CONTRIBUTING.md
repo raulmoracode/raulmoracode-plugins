@@ -52,6 +52,13 @@ honors `OPENCODE_DESKTOP_BIN` and `OPENCODE_DESKTOP_TIMEOUT_MS`. `pnpm check:rel
 validates published plugin versions and `repository` metadata. Biome uses the shared
 `biome.json`; run `pnpm lint:fix` to apply safe fixes.
 
+`pnpm check:tla` runs TLC on `specs/SkillGate.tla`, downloading the pinned TLA+ tools
+v1.8.0 jar into `node_modules/.cache` and verifying its SHA-256 checksum first. It needs
+Java 21 or newer on `PATH` (set `JAVA_BIN` to override, or `TLA2TOOLS_JAR` to use an
+existing jar without downloading). Java is an optional local prerequisite, so
+`pnpm check:tla` is not part of `pnpm check`; CI sets up Temurin Java 21 and runs it as a
+separate step.
+
 ## Adding a plugin
 
 1. Create `plugins/<name>/` with `package.json`, `tsconfig.json`, `README.md`,

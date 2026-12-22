@@ -9,6 +9,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- `pnpm check:tla` runs TLC on `specs/SkillGate.tla` using the pinned TLA+ tools v1.8.0
+  jar downloaded into `node_modules/.cache` with SHA-256 verification (corrupted caches
+  are replaced), with `JAVA_BIN` (Java 21+) and `TLA2TOOLS_JAR` overrides. CI sets up
+  Temurin Java 21 and runs it as a separate check step; `pnpm check` remains usable
+  without Java.
 - `pnpm check:desktop` runs `scripts/check-desktop.mjs`, a native macOS smoke check that
   loads every Desktop GUI plugin through OpenCode Desktop's `--plugin-index` and validates
   the reported plugin, contract and panel/slot entries. It requires the installed app
