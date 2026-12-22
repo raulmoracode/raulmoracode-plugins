@@ -81,9 +81,15 @@ function rowValue(node: MockNode, label: string): string | undefined {
   return undefined;
 }
 
+interface FakeGitHubOverrides {
+  readonly System?: GuiServices["System"];
+  readonly Toast?: GuiServices["Toast"];
+}
+
 function fakeGitHub(
   respond: (program: string, args: readonly string[]) => GuiProcessResult | null,
   routedDirectory?: string,
+  overrides: FakeGitHubOverrides = {},
 ) {
   const epochs = new Map<string, number>();
   return createGitHub({
@@ -102,8 +108,8 @@ function fakeGitHub(
       PanelState: () => null,
       OpenPanel: () => {},
     },
-    System: { OpenExternal: () => {} },
-    Toast: { Show: () => {} },
+    System: overrides.System ?? { OpenExternal: () => {} },
+    Toast: overrides.Toast ?? { Show: () => {} },
     run: async (program, args) => respond(program, args),
     subscribe: () => ({ Disconnect() {} }),
     isDisposed: () => false,
@@ -120,6 +126,25 @@ function fakeGitHub(
       renderSection: () => ({ kind: "col", children: [] }) as unknown as GuiNode,
     },
   });
+}
+
+async function flushMicrotasks(turns = 5) {
+  for (let index = 0; index < turns; index++) {
+    await Promise.resolve();
+  }
+}
+
+function findButton(node: MockNode, text: string): MockNode | undefined {
+  if (node.kind === "button" && node.props?.text === text) {
+    return node;
+  }
+  for (const child of node.children ?? []) {
+    const found = findButton(child, text);
+    if (found) {
+      return found;
+    }
+  }
+  return undefined;
 }
 
 function renderSection(github: ReturnType<typeof fakeGitHub>, directory: string): MockNode {
@@ -181,9 +206,13 @@ describe("branch helpers", () => {
     expect(parseRemoteUrl("https://github.com/owner/repo/")).toBe("owner/repo");
     expect(parseRemoteUrl("git@github.com:owner/repo.git/")).toBe("owner/repo");
     expect(parseRemoteUrl("https://github.com/owner/repo/tree/main")).toBeNull();
+    expect(parseRemoteUrl("https://github.com:443/owner/repo")).toBeNull();
+    expect(parseRemoteUrl("http://github.com:8080/owner/repo")).toBeNull();
     expect(parseRemoteUrl("https://gitlab.com/owner/repo.git")).toBeNull();
     expect(parseRemoteUrl("not a remote")).toBeNull();
     expect(parseRemoteUrl("https://github.com/../repo")).toBeNull();
+    expect(parseRemoteUrl("git@github.com:owner/repo/nested")).toBeNull();
+    expect(parseRemoteUrl("git@GITHUB.COM:owner/repo.GIT?x=1#y")).toBe("owner/repo");
     expect(parseRemoteUrl("")).toBeNull();
     expect(parseRemoteUrl(undefined)).toBeNull();
     expect(formatBranchLabel("  main  ")).toBe("main");
@@ -589,7 +618,7 @@ describe("branch helpers", () => {
     expect(known.has("/routed")).toBe(true);
   });
 
-  it("renders loading and unavailable Issue rows instead of None", async () => {
+  it("renders loading, unavailable and action rows", async () => {
     const idle = fakeGitHub(() => ({ ok: true, stdout: "" }));
     const loading = renderSection(idle, "/fresh");
     expect(rowValue(loading, "Branch")).toBe("…");
@@ -599,6 +628,74 @@ describe("branch helpers", () => {
     await failing.refreshDirectory("/failed");
     const unavailable = renderSection(failing, "/failed");
     expect(rowValue(unavailable, "Branch")).toBe("Unavailable");
+    expect(rowValue(unavailable, "Pull request")).toBe("Unavailable");
     expect(rowValue(unavailable, "Issue")).toBe("Unavailable");
+    expect(rowValue(unavailable, "Merge")).toBe("Unavailable");
+    expect(rowValue(unavailable, "Checks")).toBe("Unavailable");
+    expect(rowValue(unavailable, "Commits")).toBe("Unavailable");
+    expect(rowValue(unavailable, "Changes")).toBeUndefined();
+  });
+
+  it("marks PR rows unavailable when a known branch's PR query fails", async () => {
+    const github = fakeGitHub((program, args) => {
+      if (program === "gh" && args[0] === "pr") {
+        return { ok: false, stdout: "" };
+      }
+      return githubResponse(program, args, "feat/1-sidebar");
+    });
+    await github.refreshDirectory("/repo");
+    const section = renderSection(github, "/repo");
+    expect(rowValue(section, "Branch")).toBe("feat/1-sidebar");
+    expect(rowValue(section, "Pull request")).toBe("Unavailable");
+    expect(rowValue(section, "Merge")).toBe("Unavailable");
+    expect(rowValue(section, "Checks")).toBe("Unavailable");
+    expect(rowValue(section, "Commits")).toBe("Unavailable");
+    expect(rowValue(section, "Changes")).toBeUndefined();
+    expect(findButton(section, "Open pull request")).toBeUndefined();
+  });
+
+  it("shows the Sidebar error toast when OpenExternal rejects", async () => {
+    const toasts: {
+      readonly title: string;
+      readonly description: string;
+      readonly variant?: string;
+    }[] = [];
+    let rejectOpen: ((error: unknown) => void) | undefined;
+    const opened: string[] = [];
+    const github = fakeGitHub(
+      (program, args) => githubResponse(program, args, "feat/1-sidebar"),
+      undefined,
+      {
+        System: {
+          OpenExternal: (url) => {
+            opened.push(url);
+            return new Promise<void>((_, reject) => {
+              rejectOpen = reject;
+            });
+          },
+        },
+        Toast: {
+          Show: (toast) => {
+            toasts.push(toast);
+          },
+        },
+      },
+    );
+    await github.refreshDirectory("/repo");
+    const section = renderSection(github, "/repo");
+    const openButton = findButton(section, "Open pull request");
+    expect(openButton).toBeDefined();
+    const onPress = openButton?.props?.onPress;
+    expect(typeof onPress).toBe("function");
+    (onPress as () => void)();
+    expect(opened).toEqual(["https://github.com/owner/repo/pull/5"]);
+    expect(toasts).toEqual([]);
+
+    rejectOpen?.(new Error("no browser"));
+    await flushMicrotasks();
+
+    expect(toasts).toEqual([
+      { title: "Sidebar", description: "Could not open the link.", variant: "error" },
+    ]);
   });
 });

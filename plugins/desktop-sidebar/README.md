@@ -80,8 +80,8 @@ header (`session.panel.end`).
 - A short post-start reload refreshes the routed session's GitHub data after a GUI hot
   reload while the sidebar is open, so branch switches that reload the plugin still update
   the PR details and cards.
-- Seeded skill state is persisted back to the per-session store, and a new user turn
-  resets the list.
+- Seeded skill state is kept in the in-memory per-session map for the plugin lifetime
+  and re-seeded from messages after reload; a new user turn resets the list.
 - Declares the `process` capability for git/gh launches; GUI code avoids Node built-ins
   and `Intl`.
 
@@ -107,9 +107,9 @@ header (`session.panel.end`).
   `raulmoracode-mode` orchestrator in the Skills section; otherwise it is hidden.
 
 Invalid `ignore` entries and a non-boolean `showOrchestrator` value are discarded and
-reported with a Desktop toast at plugin load, listing the first three diagnostics and a
-`(+N more)` count when there are more. Because this is a Desktop GUI-only
-plugin, those option diagnostics are not visible to the server `/doctor` command.
+reported with a Desktop warning toast at plugin load, listing the first three diagnostics
+and a `(+N more)` count when there are more. Because this is a Desktop GUI-only plugin,
+those option diagnostics are not visible to the server `/doctor` command.
 
 ## Package
 

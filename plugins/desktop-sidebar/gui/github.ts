@@ -225,12 +225,12 @@ export function createGitHub({
     }
   });
 
-  function openExternal(url: string | null | undefined) {
+  async function openExternal(url: string | null | undefined) {
     if (!url) {
       return;
     }
     try {
-      System.OpenExternal(url);
+      await System.OpenExternal(url);
     } catch {
       Toast.Show({
         title: "Sidebar",
@@ -540,7 +540,7 @@ export function createGitHub({
           ui.divider({ w: "full" }),
           ui.col({ w: "full", gap: 8 }, [
             ui.text("GitHub", { size: 13, weight: "semibold" }),
-            ...(pullRequest
+            ...(pullRequest || pullRequestUnavailable
               ? [
                   ui.row({ w: "full", gap: 12, justify: "between" }, [
                     renderRowLabel("check", "Checks"),
@@ -596,32 +596,36 @@ export function createGitHub({
                 : []),
               ui.text(issueLabel, { size: 12 }),
             ]),
-            ...(pullRequest
+            ...(pullRequest || pullRequestUnavailable
               ? [
                   ui.row({ w: "full", gap: 12, justify: "between" }, [
                     renderRowLabel("merge", "Merge"),
                     ui.text(mergeText, { size: 12, color: mergeColor }),
                   ]),
-                  ui.row({ w: "full", gap: 12, justify: "between" }, [
-                    renderRowLabel("changes", "Changes"),
-                    ui.row({ gap: 4, align: "center" }, [
-                      ui.text(`+${formatInt(pullRequest.additions)}`, {
-                        size: 12,
-                        color: "status-success",
-                        tabular: true,
-                      }),
-                      ui.text(`−${formatInt(pullRequest.deletions)}`, {
-                        size: 12,
-                        color: "status-danger",
-                        tabular: true,
-                      }),
-                      ui.text(`· ${formatFileCount(pullRequest.changedFiles)}`, {
-                        size: 12,
-                        color: "text-weak",
-                        tabular: true,
-                      }),
-                    ]),
-                  ]),
+                  ...(pullRequest
+                    ? [
+                        ui.row({ w: "full", gap: 12, justify: "between" }, [
+                          renderRowLabel("changes", "Changes"),
+                          ui.row({ gap: 4, align: "center" }, [
+                            ui.text(`+${formatInt(pullRequest.additions)}`, {
+                              size: 12,
+                              color: "status-success",
+                              tabular: true,
+                            }),
+                            ui.text(`−${formatInt(pullRequest.deletions)}`, {
+                              size: 12,
+                              color: "status-danger",
+                              tabular: true,
+                            }),
+                            ui.text(`· ${formatFileCount(pullRequest.changedFiles)}`, {
+                              size: 12,
+                              color: "text-weak",
+                              tabular: true,
+                            }),
+                          ]),
+                        ]),
+                      ]
+                    : []),
                 ]
               : []),
             ui.row({ w: "full", gap: 12, justify: "between", align: "start", mt: 4 }, [
@@ -647,7 +651,9 @@ export function createGitHub({
                     size: "small",
                     w: "full",
                     mt: 4,
-                    onPress: () => openExternal(pullRequestAction),
+                    onPress: () => {
+                      void openExternal(pullRequestAction);
+                    },
                   }),
                 ]
               : []),
@@ -660,7 +666,9 @@ export function createGitHub({
                     size: "small",
                     w: "full",
                     mt: pullRequestAction ? 0 : 4,
-                    onPress: () => openExternal(issueAction),
+                    onPress: () => {
+                      void openExternal(issueAction);
+                    },
                   }),
                 ]
               : []),

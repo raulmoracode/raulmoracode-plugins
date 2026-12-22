@@ -141,6 +141,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   branch/repository directories, uses the authoritative session token total, renders
   unavailable/loading issue state, holds the pull-request switch lock through the
   derived refresh, prunes the issue cache and aligns option-toast documentation.
+- `desktop-sidebar` renders the `Merge`, `Checks` and `Commits` rows as `Unavailable` on
+  failed GitHub queries, awaits rejected `System.OpenExternal` promises with an error
+  toast, reports option diagnostics as a warning toast, and documents that seeded skill
+  state stays in memory per session.
 - Desktop action plugins handle disposal, preserve process failure causes, use generic
   toast messages, share labels and default link icons, and remove unused helpers;
   terminal comments and architecture docs describe focusing existing iTerm2 sessions.
