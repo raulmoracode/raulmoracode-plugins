@@ -109,6 +109,9 @@ jobs:
           node-version-file: .node-version
           registry-url: https://registry.npmjs.org
 
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
       - name: Download build output
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
