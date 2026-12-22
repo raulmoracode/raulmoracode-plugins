@@ -1,5 +1,6 @@
 import {
   getDiagnostics,
+  getPluginOptions,
   hasSessionFlag,
   locationScope,
   markSkillLoaded,
@@ -124,6 +125,65 @@ describe("git plugin", () => {
 
     expect(error?.message).toContain("git clone");
     expect(error?.message).not.toContain("secret-token");
+  });
+
+  it("does not leak a credential URL used as the subcommand", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+
+    let error: Error | undefined;
+    try {
+      await runToolBefore(mock, shell("git https://user:secret-token@example.com/repo.git"));
+    } catch (caught) {
+      error = caught as Error;
+    }
+
+    expect(error?.message).toContain("git <redacted>");
+    expect(error?.message).not.toContain("secret-token");
+    expect(error?.message).not.toContain("example.com");
+  });
+
+  it("writes the reminder once for concurrent prompt and context hooks", async () => {
+    const mock = createMock();
+    await plugin.setup(mock.ctx);
+    const entry = mock.ctx.session.instructions.entry;
+    const originalPut = entry.put;
+    let attempts = 0;
+    let release: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    Object.assign(entry, {
+      put: async (input: never) => {
+        attempts += 1;
+        await gate;
+        return originalPut(input);
+      },
+    });
+
+    const promptRun = runPromptHook(mock, { sessionID: "s1", prompt: { skills: [] } });
+    const contextRun = runContextHook(mock, { sessionID: "s1", system: [] });
+    expect(attempts).toBe(1);
+    release?.();
+    await Promise.all([promptRun, contextRun]);
+
+    expect(attempts).toBe(1);
+    expect(hasSessionFlag("s1", "git.reminded")).toBe(true);
+  });
+
+  it("registers normalized options", async () => {
+    const mock = createMock({
+      requireForReadOnly: "yes",
+      requireSafeGitForDestructive: false,
+      remind: "no",
+    });
+    await plugin.setup(mock.ctx);
+
+    expect(getPluginOptions("raulmoracode.git", locationScope(mock.ctx))).toEqual({
+      requireForReadOnly: false,
+      requireSafeGitForDestructive: false,
+      remind: true,
+    });
   });
 
   it("retries the reminder after an advisory storage failure", async () => {

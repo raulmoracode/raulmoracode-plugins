@@ -109,6 +109,23 @@ describe("parseGitCommands", () => {
     expect(parse("gh api -X POST repos/owner/repo")).toMatchObject({ mutating: true });
   });
 
+  it("treats bare and help GitHub CLI invocations as read-only", () => {
+    for (const command of [
+      "gh",
+      "gh --help",
+      "gh -h",
+      "gh --version",
+      "gh pr",
+      "gh pr create --help",
+    ]) {
+      expect(parse(command)).toMatchObject({
+        kind: "gh",
+        readOnly: true,
+        mutating: false,
+      });
+    }
+  });
+
   it("ignores commands that are not git or gh", () => {
     expect(parseGitCommands("pnpm typecheck")).toEqual([]);
   });
@@ -160,6 +177,22 @@ describe("parseGitCommands", () => {
       subcommand: "checkout",
       destructive: false,
     });
+    expect(parse("git checkout README")).toMatchObject({
+      subcommand: "checkout",
+      destructive: true,
+    });
+    expect(parse("git checkout feat/topic")).toMatchObject({
+      subcommand: "checkout",
+      destructive: true,
+    });
+    expect(parse("git switch --discard-changes main")).toMatchObject({
+      subcommand: "switch",
+      destructive: true,
+    });
+    expect(parse("git switch -f main")).toMatchObject({
+      subcommand: "switch",
+      destructive: true,
+    });
   });
 
   it("strips wrapper prefixes and their options", () => {
@@ -196,5 +229,21 @@ describe("parseGitCommands", () => {
       const commands = parseGitCommands(command);
       expect(commands.some((info) => info.subcommand === "reset" && info.destructive)).toBe(true);
     }
+  });
+
+  it("finds commands after shell introducers, wrappers and redirections", () => {
+    for (const command of [
+      "if true; then git reset --hard; fi",
+      "! git reset --hard",
+      "timeout 5 git reset --hard",
+      "timeout -s KILL 5 git reset --hard",
+    ]) {
+      const commands = parseGitCommands(command);
+      expect(commands.some((info) => info.subcommand === "reset" && info.destructive)).toBe(true);
+    }
+    expect(parse("git reset --hard>out")).toMatchObject({
+      subcommand: "reset",
+      destructive: true,
+    });
   });
 });
