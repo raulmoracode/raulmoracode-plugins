@@ -43,7 +43,7 @@ The skill must be available from the configured skills catalog, for example:
 
 ```json
 {
-  "skills": ["https://raulmoracode.github.io/raulmoracode-skills/"]
+  "skills": ["https://skills.raulmoracode.com/"]
 }
 ```
 

@@ -31,7 +31,7 @@ Add published packages to the `plugins` array in your project or global
     "@raulmoracode/opencode-usage",
     "@raulmoracode/opencode-git"
   ],
-  "skills": ["https://raulmoracode.github.io/raulmoracode-skills/"]
+  "skills": ["https://skills.raulmoracode.com/"]
 }
 ```
 

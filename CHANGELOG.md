@@ -7,6 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+
+- Updated the skills catalog URL to `https://skills.raulmoracode.com/` in the
+  repository configuration and installation documentation.
+
 ## [0.1.0] - 2026-12-22
 
 First public release of all 13 plugins, each versioned independently.

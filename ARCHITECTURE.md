@@ -172,7 +172,7 @@ Desktop GUI action is gated by a server hook or rely on those hooks to enforce i
 - Approval and loaded-skill state live in the core session store, per session ID.
 
 The skill itself must be available from the configured skills catalog. This repository
-uses `https://raulmoracode.github.io/raulmoracode-skills/`. If the catalog cannot resolve
+uses `https://skills.raulmoracode.com/`. If the catalog cannot resolve
 the `raulmoracode-mode` content, `require` fails closed for mutating file tools and
 `subagent`/`task` launches, injects a fallback warning into context, and records no
 approval.
