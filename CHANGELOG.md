@@ -7,7 +7,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
-### Changed
+## [0.1.1] - 2026-12-24
+
+### links
+
+- Updated the default `Skills catalogue` button URL to
+  `https://skills.raulmoracode.com/catalogue.html`.
+
+### Repository
 
 - Updated the skills catalog URL to `https://skills.raulmoracode.com/` in the
   repository configuration and installation documentation.
@@ -197,4 +204,5 @@ First public release of all 13 plugins, each versioned independently.
   credential-redacted diagnostics scoped by location, plus a mock context and test suite.
 
 [Unreleased]: https://github.com/raulmoracode/raulmoracode-plugins/commits/main
+[0.1.1]: https://github.com/raulmoracode/raulmoracode-plugins/releases/tag/links-v0.1.1
 [0.1.0]: https://github.com/raulmoracode/raulmoracode-plugins/releases

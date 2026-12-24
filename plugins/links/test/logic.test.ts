@@ -15,7 +15,7 @@ describe("defaults", () => {
     expect(DEFAULT_LINKS).toEqual([
       {
         label: "Skills catalogue",
-        url: "https://raulmoracode.github.io/raulmoracode-skills/catalogue.html",
+        url: "https://skills.raulmoracode.com/catalogue.html",
         icon: "book",
       },
       {

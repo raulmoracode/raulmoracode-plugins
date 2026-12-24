@@ -16,11 +16,11 @@ session sidebar header.
 
 Without a `links` option the plugin renders three default links:
 
-| Label              | Icon                 | URL                                                               |
-| ------------------ | -------------------- | ----------------------------------------------------------------- |
-| `Skills catalogue` | `icons/book.svg`     | https://raulmoracode.github.io/raulmoracode-skills/catalogue.html |
-| `OpenCode console` | `icons/opencode.svg` | https://opencode.ai/console                                       |
-| `GitHub profile`   | `icons/person.svg`   | https://github.com/raulmoracode                                   |
+| Label              | Icon                 | URL                                            |
+| ------------------ | -------------------- | ---------------------------------------------- |
+| `Skills catalogue` | `icons/book.svg`     | https://skills.raulmoracode.com/catalogue.html |
+| `OpenCode console` | `icons/opencode.svg` | https://opencode.ai/console                    |
+| `GitHub profile`   | `icons/person.svg`   | https://github.com/raulmoracode                |
 
 Other links use the `arrow-up-right` icon.
 
@@ -37,7 +37,7 @@ See the [installation guide](../../README.md#install) for setup.
         "links": [
           {
             "label": "Skills catalogue",
-            "url": "https://raulmoracode.github.io/raulmoracode-skills/catalogue.html"
+            "url": "https://skills.raulmoracode.com/catalogue.html"
           },
           { "label": "OpenCode console", "url": "https://opencode.ai/console" },
           { "label": "GitHub profile", "url": "https://github.com/raulmoracode" }
