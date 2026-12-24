@@ -32,7 +32,7 @@ describe("check-tla helpers", () => {
     expect(TLA_DOWNLOAD_URL).toBe(
       "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar",
     );
-    expect(TLA_SHA256).toBe("b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7");
+    expect(TLA_SHA256).toBe("146093074e502bcb04763af8c32bb70d29f7ce7bc1a0f1107b139725385dcf89");
   });
 
   it("computes SHA-256 hex digests", () => {
