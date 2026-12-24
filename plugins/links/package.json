@@ -1,6 +1,6 @@
 {
   "name": "@raulmoracode/opencode-links",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "OpenCode Desktop plugin that opens configured external links from the sidebar header",
   "license": "MIT",
   "repository": {

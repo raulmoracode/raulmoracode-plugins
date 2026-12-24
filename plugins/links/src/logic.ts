@@ -19,7 +19,7 @@ export interface LinkConfig {
 export const DEFAULT_LINKS: readonly LinkConfig[] = [
   {
     label: "Skills catalogue",
-    url: "https://raulmoracode.github.io/raulmoracode-skills/catalogue.html",
+    url: "https://skills.raulmoracode.com/catalogue.html",
     icon: "book",
   },
   {
